@@ -354,7 +354,7 @@ describe('server-transport-stdio / 16-error-handling', () => {
       const callResult = result as {
         content: Array<{ type: string; text: string }>;
       };
-      expect(callResult.content[0].text).toBe('still-working');
+      expect(callResult.content[0]!.text).toBe('still-working');
     });
 
     it('should handle error then successful request in sequence [ERROR-005]', async () => {
@@ -379,7 +379,7 @@ describe('server-transport-stdio / 16-error-handling', () => {
       const callResult = result as {
         content: Array<{ type: string; text: string }>;
       };
-      expect(callResult.content[0].text).toBe('after-error-recovery');
+      expect(callResult.content[0]!.text).toBe('after-error-recovery');
     });
   });
 });

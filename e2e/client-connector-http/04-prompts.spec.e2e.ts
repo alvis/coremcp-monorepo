@@ -68,7 +68,7 @@ describe('client-connector-http / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const firstMessage = result.messages[0];
+      const firstMessage = result.messages[0]!;
       expect(firstMessage.role).toBe('user');
       expect(firstMessage.content).toBeDefined();
     });
@@ -81,7 +81,7 @@ describe('client-connector-http / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const firstMessage = result.messages[0];
+      const firstMessage = result.messages[0]!;
       expect(firstMessage.role).toBe('user');
 
       // the prompt should include the city value
@@ -98,7 +98,7 @@ describe('client-connector-http / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const content = result.messages[0].content as TextContent;
+      const content = result.messages[0]!.content as TextContent;
       expect(content.text).toContain('Portland');
       expect(content.text).toContain('Oregon');
     });
@@ -112,7 +112,7 @@ describe('client-connector-http / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const content = result.messages[0].content as TextContent;
+      const content = result.messages[0]!.content as TextContent;
       expect(content.text).toContain('Alice');
       expect(content.text).toContain('Engineering');
     });

@@ -142,7 +142,7 @@ describe('ToolManager', () => {
 
       expect(mockServer2.listTools).toHaveBeenCalled();
       expect(result).toHaveLength(1);
-      expect(result[0].serverName).toBe('server2');
+      expect(result[0]!.serverName).toBe('server2');
     });
   });
 

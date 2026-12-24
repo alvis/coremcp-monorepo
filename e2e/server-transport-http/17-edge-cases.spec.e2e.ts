@@ -77,7 +77,7 @@ describe('server-transport-http / 17-edge-cases', () => {
       const results = await Promise.all(requests);
 
       // verify each response is valid
-      const texts = results.map((r) => (r as ToolCallResult).content[0].text);
+      const texts = results.map((r) => (r as ToolCallResult).content[0]!.text);
 
       // all concurrent texts should be present
       for (let i = 0; i < 6; i++) {
@@ -269,7 +269,7 @@ describe('server-transport-http / 17-edge-cases', () => {
         text: 'before-restart',
       });
       const toolResult = result as ToolCallResult;
-      expect(toolResult.content[0].text).toBe('before-restart');
+      expect(toolResult.content[0]!.text).toBe('before-restart');
 
       // disconnect and kill
       await tempCtx.teardown();
@@ -282,7 +282,7 @@ describe('server-transport-http / 17-edge-cases', () => {
         text: 'after-restart',
       });
       const newToolResult = newResult as ToolCallResult;
-      expect(newToolResult.content[0].text).toBe('after-restart');
+      expect(newToolResult.content[0]!.text).toBe('after-restart');
 
       await newCtx.teardown();
     }, 60_000);
@@ -307,7 +307,7 @@ describe('server-transport-http / 17-edge-cases', () => {
         });
 
         const toolResult = result as ToolCallResult;
-        results.push(toolResult.content[0].text);
+        results.push(toolResult.content[0]!.text);
       }
 
       // sequential requests should return in order

@@ -280,7 +280,7 @@ export class LocalSessionStore extends SessionStore {
     return files
       .map((file) => SESSION_TIMESTAMP_REGEX.exec(file))
       .filter((match): match is RegExpExecArray => match?.[2] === sessionId)
-      .map((match) => parseInt(match[1], 10))
+      .map((match) => parseInt(match[1]!, 10))
       .filter((timestamp) => !isNaN(timestamp));
   }
 
@@ -365,12 +365,11 @@ export class LocalSessionStore extends SessionStore {
     const now = Date.now();
     await this.#ensureTimestampIndex();
     for (const file of await readdir(this.#timestampIndexDir)) {
-      const match = SESSION_TIMESTAMP_REGEX.exec(file);
-      if (!match) {
+      const [, timestamp, sessionId] = SESSION_TIMESTAMP_REGEX.exec(file) ?? [];
+      if (!timestamp || !sessionId) {
         continue;
       }
-      const lastActivity = parseInt(match[1], 10);
-      const sessionId = match[2];
+      const lastActivity = parseInt(timestamp, 10);
       if (isNaN(lastActivity)) {
         continue;
       }

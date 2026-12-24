@@ -510,7 +510,8 @@ export class Session {
     const newEvents =
       (await this.#store?.pullEvents(
         this.#id,
-        this.events[this.events.length - 1].id,
+        // an unknown id makes the store return every event
+        this.events.at(-1)?.id ?? '',
       )) ?? [];
 
     for (const event of newEvents) {

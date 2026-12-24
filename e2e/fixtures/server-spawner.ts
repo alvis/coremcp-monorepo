@@ -1,4 +1,5 @@
-import { execSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 
@@ -7,21 +8,23 @@ import type { AddressInfo } from 'node:net';
 
 // MODULE PATH RESOLUTION //
 
+const require = createRequire(import.meta.url);
+
 /** absolute path to the e2e directory */
 const E2E_ROOT = resolve(import.meta.dirname, '..');
 
+/** absolute path to the tsx loader, passed to `--import` when spawning servers */
+const TSX_LOADER_PATH = require.resolve('tsx');
+
 /**
- * absolute path to the tsx loader module resolved via npx
+ * absolute path to the server-everything entry point
  *
- * In pnpm monorepos tsx may not be directly resolvable as a bare specifier
- * because it is a transitive peer dependency. This resolves the actual loader
- * path once at module load time so it can be passed to `--import` when
- * spawning child processes.
+ * the tests run it with node directly, as a signal sent to an npx wrapper
+ * never reaches the server and would leave it running
  */
-const TSX_LOADER_PATH = execSync('npx tsx -e \'console.log(require.resolve("tsx"))\'', {
-  encoding: 'utf8',
-  cwd: E2E_ROOT,
-}).trim();
+export const EVERYTHING_SERVER_PATH = require.resolve(
+  '@modelcontextprotocol/server-everything/dist/index.js',
+);
 
 // CONSTANTS //
 

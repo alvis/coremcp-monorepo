@@ -32,7 +32,7 @@ describe('client-connector-http / 10-roots', () => {
       expect(content.length).toBeGreaterThan(0);
 
       // the result should contain the roots that our connector provides
-      const textContent = content[0];
+      const textContent = content[0]!;
       expect(textContent.type).toBe('text');
     });
   });

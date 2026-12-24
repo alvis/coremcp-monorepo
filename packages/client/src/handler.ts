@@ -1,4 +1,4 @@
-import { mapMcpLogLevel } from '@coremcp/core';
+import { jsonifyError, mapMcpLogLevel } from '@coremcp/core';
 import { MCP_ERROR_CODES } from '@coremcp/protocol';
 
 import type { Log } from '@coremcp/core';
@@ -165,7 +165,7 @@ export function createServerRequestHandler(
     } catch (error) {
       log?.('error', 'Error handling server request', {
         method: request.method,
-        error,
+        error: jsonifyError(error),
       });
 
       return {
@@ -197,7 +197,7 @@ export function createServerNotificationHandler(
     } catch (error) {
       params.log?.('error', 'Failed to handle server notification', {
         method: notification.method,
-        error,
+        error: jsonifyError(error),
       });
     }
   };
@@ -472,7 +472,7 @@ export function createListRefresher(
       log?.('error', 'Failed to refresh list cache', {
         serverName,
         listType,
-        error,
+        error: jsonifyError(error),
       });
     }
   };

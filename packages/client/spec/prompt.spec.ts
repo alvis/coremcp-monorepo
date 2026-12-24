@@ -133,7 +133,7 @@ describe('PromptManager', () => {
 
       expect(mockServer2.listPrompts).toHaveBeenCalled();
       expect(result).toHaveLength(1);
-      expect(result[0].serverName).toBe('server2');
+      expect(result[0]!.serverName).toBe('server2');
     });
 
     it('should return cached prompts when available', async () => {

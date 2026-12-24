@@ -8,8 +8,10 @@ export function negotiateProtocolVersion<T extends readonly string[]>(
   requestedVersion: string,
   supportedVersions: T,
 ): T[number] {
+  const [preferredVersion] = supportedVersions;
+
   // Ensure supportedVersions is not empty
-  if (supportedVersions.length === 0) {
+  if (preferredVersion === undefined) {
     throw new Error('supportedVersions array cannot be empty');
   }
 
@@ -20,5 +22,5 @@ export function negotiateProtocolVersion<T extends readonly string[]>(
 
   // Fall back to the highest supported version (first in array)
   // this ensures the server can always communicate using its preferred version
-  return supportedVersions[0];
+  return preferredVersion;
 }

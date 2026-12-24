@@ -6,7 +6,7 @@
  * @module
  */
 
-import { generateBase62Uuid } from '@coremcp/core';
+import { generateBase62Uuid, jsonifyError } from '@coremcp/core';
 
 import type { Log } from '@coremcp/core';
 
@@ -43,7 +43,7 @@ export function generateSessionId(options?: {
       return id;
     } catch (error) {
       log?.('error', 'sessionIdGenerator failed, using default', {
-        error,
+        error: jsonifyError(error),
       });
 
       return generateBase62Uuid();

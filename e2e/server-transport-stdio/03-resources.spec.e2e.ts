@@ -79,7 +79,7 @@ describe('server-transport-stdio / resources', () => {
 
       expect(result.contents).toHaveLength(1);
 
-      const content = result.contents[0];
+      const content = result.contents[0]!;
       expect(content.uri).toBe('test://text/1');
       expect(content.mimeType).toBe('text/plain');
       expect('text' in content && content.text).toContain(
@@ -100,7 +100,7 @@ describe('server-transport-stdio / resources', () => {
 
       expect(result.contents).toHaveLength(1);
 
-      const content = result.contents[0];
+      const content = result.contents[0]!;
       expect(content.uri).toBe('test://binary/1');
       expect(content.mimeType).toBe('image/png');
       expect('blob' in content ? content.blob : undefined).toBe(
@@ -127,7 +127,7 @@ describe('server-transport-stdio / resources', () => {
 
       expect(result.contents).toHaveLength(1);
 
-      const content = result.contents[0];
+      const content = result.contents[0]!;
       expect(content.uri).toBe('test://info');
       expect(content.mimeType).toBe('application/json');
       expect('text' in content && content.text).toBeDefined();
@@ -278,7 +278,7 @@ describe('server-transport-stdio / resources', () => {
         expect(updatedNotifications.length).toBeGreaterThanOrEqual(1);
 
         // verify the notification references the correct subscribed URI
-        const params = updatedNotifications[0].params as { uri: string };
+        const params = updatedNotifications[0]!.params as { uri: string };
         expect(params.uri).toBe('test://text/1');
 
         // re-read the resource to verify it is still readable after the cycle

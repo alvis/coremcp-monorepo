@@ -110,7 +110,7 @@ export async function makeRequest<T = unknown>(
     if (text.startsWith('data:')) {
       // eslint-disable-next-line sonarjs/slow-regex -- safe for SSE parsing in tests, input limited to single SSE event
       const sseMatch = /^data:\s*([^\n]+)(?:\n\n|$)/.exec(text);
-      data = sseMatch ? (JSON.parse(sseMatch[1]) as T) : ({} as T);
+      data = sseMatch ? (JSON.parse(sseMatch[1]!) as T) : ({} as T);
     } else {
       data = text ? (JSON.parse(text) as T) : ({} as T);
     }

@@ -68,7 +68,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
       const texts = results.map((r) => {
         const toolResult = r as ToolCallResult;
 
-        return toolResult.content[0].text;
+        return toolResult.content[0]!.text;
       });
 
       for (let i = 0; i < 5; i++) {
@@ -205,7 +205,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
           text: `rapid-${i}`,
         })) as ToolCallResult;
 
-        results.push(result.content[0].text);
+        results.push(result.content[0]!.text);
       }
 
       // all rapid messages should be processed
@@ -233,7 +233,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
           text: `order-${i}`,
         })) as ToolCallResult;
 
-        results.push(result.content[0].text);
+        results.push(result.content[0]!.text);
       }
 
       expect(results).toEqual([

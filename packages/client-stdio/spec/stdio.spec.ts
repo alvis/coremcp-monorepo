@@ -46,7 +46,7 @@ describe('cl:StdioConnector', () => {
       expect(connector.info.isConnected).toBe(true);
 
       // verify initialize message and initialized notification were sent
-      const serverProcess = spawn.mock.results[0].value as FakeProcess;
+      const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
       const messages = serverProcess.stdin.getMessages();
 
       expect(messages.length).toBeGreaterThanOrEqual(1);
@@ -57,7 +57,7 @@ describe('cl:StdioConnector', () => {
       });
       // base class also sends notifications/initialized after connection
       if (messages.length > 1) {
-        expect(messages[1].method).toBe('notifications/initialized');
+        expect(messages[1]!.method).toBe('notifications/initialized');
       }
     });
 
@@ -111,7 +111,7 @@ describe('cl:StdioConnector', () => {
       expect(spawn).toHaveBeenCalledTimes(1);
 
       // verify process is still alive
-      const serverProcess = spawn.mock.results[0].value as FakeProcess;
+      const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
       expect(serverProcess.killed).toBe(false);
     });
 
@@ -124,7 +124,7 @@ describe('cl:StdioConnector', () => {
 
       await connector.disconnect();
 
-      const serverProcess = spawn.mock.results[0].value as FakeProcess;
+      const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
 
       expect(connector.info.isConnected).toBe(false);
       expect(serverProcess.killed).toBe(true);
@@ -150,7 +150,7 @@ describe('cl:StdioConnector', () => {
       await new Promise((resolve) => setTimeout(resolve, 150));
 
       // process should be considered terminated
-      const serverProcess = spawn.mock.results[0].value as FakeProcess;
+      const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
       expect(serverProcess.exitCode).toBe(1);
     });
 
@@ -199,7 +199,7 @@ describe('cl:StdioConnector', () => {
 
       await connector.connect();
 
-      const serverProcess = spawn.mock.results[0].value as FakeProcess;
+      const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
 
       // prevent graceful exit so SIGTERM/SIGKILL are attempted
       serverProcess.stdin.removeAllListeners('close');
@@ -268,7 +268,7 @@ describe('cl:StdioConnector', () => {
 
       await connector.connect();
 
-      const serverProcess = spawn.mock.results[0].value as FakeProcess;
+      const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
 
       // start disconnect and advance through graceful timeout
       const disconnectPromise = connector.disconnect();
@@ -334,7 +334,7 @@ describe('cl:StdioConnector', () => {
       expect(result).toEqual({ tools: [] });
 
       // verify request was sent
-      const serverProcess = spawn.mock.results[0].value as FakeProcess;
+      const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
 
       const messages = serverProcess.stdin.getMessages();
       expect(messages[messages.length - 1]).toMatchObject({
@@ -480,7 +480,7 @@ describe('cl:StdioConnector', () => {
 
       expect(connector.info.isConnected).toBe(true);
 
-      const serverProcess = spawn.mock.results[0].value as FakeProcess;
+      const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
 
       // wait for 'close' event to fire
       const closePromise = new Promise((resolve) => {
@@ -530,16 +530,12 @@ describe('cl:StdioConnector', () => {
 
       await connector.connect();
 
-      const serverProcess = spawn.mock.results[0].value as FakeProcess;
+      const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
 
       // start disconnect in background
-      const disconnectPromise = (async () => {
-        try {
-          await connector.disconnect();
-        } catch (error) {
-          return error;
-        }
-      })();
+      const disconnectPromise = connector
+        .disconnect()
+        .catch((error: unknown) => error);
 
       await vi.advanceTimersByTimeAsync(
         GRACEFUL_TIMEOUT_MS + SIGTERM_TIMEOUT_MS,
@@ -587,7 +583,7 @@ describe('cl:StdioConnector', () => {
       const tools = await connector.listTools();
 
       expect(tools).toHaveLength(1);
-      expect(tools[0].name).toBe('test_tool');
+      expect(tools[0]!.name).toBe('test_tool');
     });
 
     it('should call tool', async () => {

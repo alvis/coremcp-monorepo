@@ -150,7 +150,7 @@ export class TokenRefreshManager {
         const parts = accessToken.split('.');
         if (parts.length === JWT_PARTS_COUNT) {
           const payload: JWTPayload = JSON.parse(
-            Buffer.from(parts[JWT_PAYLOAD_INDEX], 'base64url').toString(
+            Buffer.from(parts[JWT_PAYLOAD_INDEX]!, 'base64url').toString(
               'utf-8',
             ),
           ) as JWTPayload;

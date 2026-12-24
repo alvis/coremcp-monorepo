@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { handleSubscribe } from '#handlers/subscribe';
 
-import { abort, session } from '../fixtures';
+import { abort, channelId, session } from '../fixtures';
 
 type Params = Parameters<typeof handleSubscribe>[0];
 
@@ -16,6 +16,7 @@ describe('fn:handleSubscribe', () => {
       const context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleSubscribe(params, context)).resolves.toEqual({});
@@ -32,6 +33,7 @@ describe('fn:handleSubscribe', () => {
         const context = {
           session,
           abort,
+          channelId,
         };
 
         await expect(handleSubscribe(params, context)).resolves.toEqual({});
@@ -46,6 +48,7 @@ describe('fn:handleSubscribe', () => {
       const context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleSubscribe(params, context)).resolves.toEqual({});

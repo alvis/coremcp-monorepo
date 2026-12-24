@@ -7,6 +7,8 @@
 
 import { MockAgent, fetch as undiciFetch } from 'undici';
 
+import type { RequestInfo, RequestInit } from 'undici';
+
 // FUNCTIONS //
 
 /**
@@ -94,6 +96,10 @@ export function createInterceptedFetch(
     // before forwarding to undici, which uses its own Dispatcher type
     const { dispatcher: _, ...options } = { ...init };
 
-    return undiciFetch(input, { ...options, dispatcher: agent });
+    // node's global fetch types come from a different undici release
+    return undiciFetch(input as RequestInfo, {
+      ...(options as RequestInit),
+      dispatcher: agent,
+    });
   };
 }

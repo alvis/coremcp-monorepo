@@ -191,11 +191,11 @@ describe('basic sampling request', () => {
         }),
       );
       // verify the sampling response contains all required CreateMessageResult fields
-      const responseText = toolResult.content[0].text;
+      const responseText = toolResult.content[0]!.text;
       const jsonMatch = responseText.match(/Sampling result received: (.+)/);
       expect(jsonMatch).not.toBeNull();
 
-      const samplingResponse = JSON.parse(jsonMatch![1]) as Record<
+      const samplingResponse = JSON.parse(jsonMatch![1]!) as Record<
         string,
         unknown
       >;

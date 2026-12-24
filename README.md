@@ -435,14 +435,19 @@ pnpm install
 # Build all packages
 pnpm build
 
-# Run tests
+# Run unit, integration and end-to-end tests
 pnpm test
+pnpm test:int
+pnpm test:e2e
+
+# Check types
+pnpm typecheck
 
 # Lint code
 pnpm lint
 
 # Watch mode for development
-pnpm watch
+pnpm test:watch
 ```
 
 ### Package Development
@@ -450,11 +455,11 @@ pnpm watch
 ```bash
 # Work on specific package
 cd packages/server
-pnpm test --watch
+pnpm test:watch
 
 # Test integration
-cd packages/server-transport-fastify
-pnpm test
+cd packages/server-fastify
+pnpm test:int
 ```
 
 ---

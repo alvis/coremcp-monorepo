@@ -4,6 +4,7 @@ import { handleListTools } from '#handlers/list-tools';
 
 import {
   abort,
+  channelId,
   session,
   sessionWithCommonTools,
   sessionWithSingleTool,
@@ -22,6 +23,7 @@ describe('fn:handleListTools', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListTools(params, context);
@@ -37,6 +39,7 @@ describe('fn:handleListTools', () => {
       const context: Context = {
         session: sessionWithCommonTools,
         abort,
+        channelId,
       };
 
       const result = await handleListTools(params, context);
@@ -52,6 +55,7 @@ describe('fn:handleListTools', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListTools(params, context);
@@ -72,6 +76,7 @@ describe('fn:handleListTools', () => {
         const context: Context = {
           session: sessionWithSingleTool,
           abort,
+          channelId,
         };
 
         const result = await handleListTools(params, context);
@@ -95,6 +100,7 @@ describe('fn:handleListTools', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListTools(params, context);
@@ -109,6 +115,7 @@ describe('fn:handleListTools', () => {
       const context: Context = {
         session: sessionWithSingleTool,
         abort,
+        channelId,
       };
 
       const result = await handleListTools(params, context);
@@ -126,13 +133,14 @@ describe('fn:handleListTools', () => {
       const context: Context = {
         session: sessionWithCommonTools,
         abort,
+        channelId,
       };
 
       const result = await handleListTools(params, context);
 
       expect(result.tools).toHaveLength(2);
-      expect(result.tools[0].name).toBe('echo');
-      expect(result.tools[1].name).toBe('calculator');
+      expect(result.tools[0]!.name).toBe('echo');
+      expect(result.tools[1]!.name).toBe('calculator');
     });
 
     it('should handle cursor that exists in tools list', async () => {
@@ -143,13 +151,14 @@ describe('fn:handleListTools', () => {
       const context: Context = {
         session: sessionWithCommonTools,
         abort,
+        channelId,
       };
 
       const result = await handleListTools(params, context);
 
       // should return tools after the cursor (only 'calculator' comes after 'echo')
       expect(result.tools).toHaveLength(1);
-      expect(result.tools[0].name).toBe('calculator');
+      expect(result.tools[0]!.name).toBe('calculator');
     });
 
     it('should handle cursor that does not exist in tools list', async () => {
@@ -160,6 +169,7 @@ describe('fn:handleListTools', () => {
       const context: Context = {
         session: sessionWithCommonTools,
         abort,
+        channelId,
       };
 
       const result = await handleListTools(params, context);

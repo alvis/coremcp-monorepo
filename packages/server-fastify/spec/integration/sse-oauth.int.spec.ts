@@ -28,28 +28,25 @@ describe('SSE transport', () => {
     const sessionId = initResponse.headers['mcp-session-id'] as string;
     expect(sessionId).toBeTruthy();
 
-    // GET /mcp opens a persistent SSE notification channel.
-    // The server hijacks the response and holds the connection open.
-    // Without pending events, headers are never flushed to the client,
-    // so undici hangs until our timeout fires — confirming the server
-    // accepted the request rather than rejecting it.
-    const result = await request(`${server.baseUrl}/mcp`, {
+    // GET /mcp opens a persistent SSE notification channel; the server flushes
+    // its headers right away and then holds the connection open
+    const controller = new AbortController();
+    const response = await request(`${server.baseUrl}/mcp`, {
       method: 'GET',
       headers: {
         'Accept': 'text/event-stream',
         'Mcp-Session-Id': sessionId,
         'Mcp-Protocol-Version': '2025-03-26',
       },
-      signal: AbortSignal.timeout(200),
-    }).then(
-      (response) => ({
-        type: 'response' as const,
-        status: response.statusCode,
-      }),
-      () => ({ type: 'aborted' as const }),
-    );
+      signal: controller.signal,
+    });
 
-    expect(result).toMatchObject({ type: 'aborted' });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('text/event-stream');
+
+    // an aborted stream surfaces as an error on the unread body
+    response.body.on('error', () => undefined);
+    controller.abort();
 
     await server.cleanup();
   });

@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import { handleListResourceTemplates } from '#handlers/list-resource-templates';
 
-import { abort, session, sessionContext, sessionData } from '../fixtures';
+import {
+  abort,
+  channelId,
+  session,
+  sessionContext,
+  sessionData,
+} from '../fixtures';
 
 type Params = Parameters<typeof handleListResourceTemplates>[0];
 type Context = Parameters<typeof handleListResourceTemplates>[1];
@@ -18,6 +24,7 @@ describe('fn:handleListResourceTemplates', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListResourceTemplates(params, context);
@@ -65,6 +72,7 @@ describe('fn:handleListResourceTemplates', () => {
       const context: Context = {
         session: sessionWithTemplates,
         abort,
+        channelId,
       };
 
       const expected = {
@@ -93,6 +101,7 @@ describe('fn:handleListResourceTemplates', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListResourceTemplates(params, context);
@@ -113,6 +122,7 @@ describe('fn:handleListResourceTemplates', () => {
         const context: Context = {
           session,
           abort,
+          channelId,
         };
 
         const result = await handleListResourceTemplates(params, context);

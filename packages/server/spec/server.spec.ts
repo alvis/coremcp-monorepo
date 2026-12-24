@@ -1143,7 +1143,7 @@ describe('cl:McpServer', () => {
           'error',
           'sessionIdGenerator failed, using default',
           expect.objectContaining({
-            error: expect.any(Error),
+            error: expect.objectContaining({ type: 'Error' }),
           }),
         );
       });
@@ -1700,7 +1700,7 @@ describe('cl:McpServer', () => {
 
       const events = session.events;
       const serverMessages = events.filter((e) => e.type === 'server-message');
-      const firstServerMessage = serverMessages[0];
+      const firstServerMessage = serverMessages[0]!;
 
       expect(firstServerMessage).toBeDefined();
       expect(
@@ -1780,7 +1780,7 @@ describe('cl:McpServer', () => {
 
       const events = session.events;
       const serverMessages = events.filter((e) => e.type === 'server-message');
-      const firstEvent = serverMessages[0];
+      const firstEvent = serverMessages[0]!;
 
       expect(firstEvent).toBeDefined();
 
@@ -1847,7 +1847,7 @@ describe('cl:McpServer', () => {
 
       const events = session.events;
       const serverMessages = events.filter((e) => e.type === 'server-message');
-      const lastEvent = serverMessages[0];
+      const lastEvent = serverMessages[0]!;
 
       expect(lastEvent).toBeDefined();
 

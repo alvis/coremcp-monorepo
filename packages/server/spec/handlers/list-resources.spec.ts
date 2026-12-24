@@ -4,6 +4,7 @@ import { handleListResources } from '#handlers/list-resources';
 
 import {
   abort,
+  channelId,
   session,
   sessionWithCommonResources,
   sessionWithDifferentVersion,
@@ -23,6 +24,7 @@ describe('fn:handleListResources', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListResources(params, context);
@@ -43,6 +45,7 @@ describe('fn:handleListResources', () => {
       const context: Context = {
         session: sessionWithResources,
         abort,
+        channelId,
       };
 
       const expected = {
@@ -73,6 +76,7 @@ describe('fn:handleListResources', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListResources(params, context);
@@ -93,6 +97,7 @@ describe('fn:handleListResources', () => {
         const context: Context = {
           session,
           abort,
+          channelId,
         };
 
         const result = await handleListResources(params, context);
@@ -110,6 +115,7 @@ describe('fn:handleListResources', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListResources(params, context);
@@ -128,6 +134,7 @@ describe('fn:handleListResources', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const resultWithCursor = await handleListResources(
@@ -150,7 +157,7 @@ describe('fn:handleListResources', () => {
 
       const results = await Promise.all(
         sessions.map(async (s) =>
-          handleListResources({}, { session: s, abort }),
+          handleListResources({}, { session: s, abort, channelId }),
         ),
       );
 

@@ -81,7 +81,7 @@ describe('server-transport-stdio / 10-roots', () => {
         content: Array<{ type: string; text: string }>;
       };
 
-      const responseText = result.content[0].text;
+      const responseText = result.content[0]!.text;
 
       expect(responseText).toContain('Roots received');
 
@@ -89,7 +89,7 @@ describe('server-transport-stdio / 10-roots', () => {
       const jsonMatch = /Roots received: (.+)$/.exec(responseText);
       expect(jsonMatch).not.toBeNull();
 
-      const rootsPayload = JSON.parse(jsonMatch![1]) as {
+      const rootsPayload = JSON.parse(jsonMatch![1]!) as {
         roots: Array<{ uri: string; name: string }>;
       };
 

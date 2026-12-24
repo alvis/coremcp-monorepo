@@ -97,7 +97,7 @@ describe('server-transport-stdio / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const firstMessage = result.messages[0];
+      const firstMessage = result.messages[0]!;
       expect(firstMessage.role).toBe('user');
       expect(firstMessage.content).toBeDefined();
 
@@ -125,7 +125,7 @@ describe('server-transport-stdio / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const content = result.messages[0].content;
+      const content = result.messages[0]!.content;
       expect(content.type).toBe('text');
       expect('text' in content && content.text).toContain('Alice');
     });
@@ -148,7 +148,7 @@ describe('server-transport-stdio / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const content = result.messages[0].content;
+      const content = result.messages[0]!.content;
       expect(content.type).toBe('text');
       // formal long format should contain formal greeting
       expect('text' in content && content.text).toContain('Good day');

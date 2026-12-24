@@ -28,15 +28,12 @@
   },
   "scripts": {
     "build": "run build",
-    "coverage": "run coverage --",
     "lint": "run lint --",
     "prepare": "run prepare",
     "test": "run test --",
-    "typecheck": "run typecheck",
-    "watch": "run watch"
-  },
-  "lint-staged": {
-    "*": "true"
+    "test:coverage": "run test:coverage --",
+    "test:watch": "run test:watch --",
+    "typecheck": "run typecheck --"
   },
   "browserslist": [
     "node > 22"
@@ -46,9 +43,8 @@
     "@coremcp/protocol": "workspace:*",
     "ajv": "catalog:utility"
   },
-  "devDependencies": {},
   "engines": {
-    "node": ">20"
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
   "publishConfig": {
     "exports": {

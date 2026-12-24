@@ -39,6 +39,9 @@ export const sessionContext: SessionContext = {};
 const controller = new AbortController();
 export const abort: AbortSignal = controller.signal;
 
+/** channel identifier shared by handler contexts */
+export const channelId = 'test-channel';
+
 export const session = new Session(sessionData, sessionContext);
 
 export const sessionWithUser = new Session(

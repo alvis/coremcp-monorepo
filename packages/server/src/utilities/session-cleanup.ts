@@ -48,10 +48,8 @@ export function cleanupInactiveSessions(
 
   for (const [sessionId, session] of activeSessions) {
     // get last activity time from session events
-    const events = session.events;
-    const lastEvent = events[events.length - 1];
-    /* istanbul ignore next - recordedAt is always set by Session, fallback is defensive */
-    const lastActivity = lastEvent.recordedAt ?? now;
+    /* v8 ignore next - Session always records at least one event with recordedAt, fallback is defensive */
+    const lastActivity = session.events.at(-1)?.recordedAt ?? now;
 
     // check if session has been inactive longer than threshold
     if (now - lastActivity >= inactivityTimeoutMs) {
