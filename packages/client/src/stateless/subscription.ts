@@ -86,6 +86,8 @@ export class SubscriptionStream {
   #reopenTimer?: ReturnType<typeof setTimeout>;
   /** whether the stream has to wait until the user authorizes */
   #needsAuthorization = false;
+  /** whether the user has authorized since the server was last asked for a stream */
+  #isAuthorized = false;
   #isClosed = false;
 
   /**
@@ -114,7 +116,7 @@ export class SubscriptionStream {
         return await this.#replace();
       } catch (error) {
         if (error instanceof AuthorizationRequiredError) {
-          this.#needsAuthorization = true;
+          this.#awaitAuthorization();
 
           throw error;
         }
@@ -165,6 +167,7 @@ export class SubscriptionStream {
 
   /** opens the stream that had to wait until the user authorized */
   public async resume(): Promise<void> {
+    this.#isAuthorized = true;
     await this.#enqueue(async () => {
       if (this.#needsAuthorization && !this.#isClosed) {
         await this.#restore();
@@ -225,6 +228,8 @@ export class SubscriptionStream {
    * @returns notifications the server agreed to send
    */
   async #open(): Promise<SubscriptionFilter> {
+    this.#isAuthorized = false;
+
     const { id, result } = this.#context.listen(this.#filter);
     const stream: Stream = { id, acknowledged: Promise.withResolvers() };
     this.#streams.set(id, stream);
@@ -287,7 +292,7 @@ export class SubscriptionStream {
 
     if (reason instanceof AuthorizationRequiredError) {
       // asking again would send the user to the sign-in page every time
-      this.#needsAuthorization = true;
+      this.#awaitAuthorization();
 
       return;
     }
@@ -309,6 +314,16 @@ export class SubscriptionStream {
     this.#reopenTimer = setTimeout(() => {
       void this.#reopen();
     }, delay);
+  }
+
+  /** leaves the stream closed until the user authorizes */
+  #awaitAuthorization(): void {
+    this.#needsAuthorization = true;
+
+    // the user may be done before the request that asked for it has failed
+    if (this.#isAuthorized) {
+      void this.resume();
+    }
   }
 
   /** gets a lost stream back unless a change of the wanted notifications did */

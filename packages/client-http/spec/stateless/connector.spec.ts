@@ -263,7 +263,7 @@ describe('cl:HttpMcpConnector (without a session)', () => {
       });
       exchangeCodeForTokens.mockResolvedValue({
         accessToken: 'token',
-        tokenManager: { getToken: async () => 'token' },
+        tokenManager: { getValidToken: async () => 'token' },
       });
       const log = vi.fn();
       const { connector, onAuth, received } = setup(

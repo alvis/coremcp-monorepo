@@ -239,6 +239,21 @@ describe('cl:SubscriptionStream', () => {
       expect(context.cancel).toHaveBeenCalledExactlyOnceWith(1);
     });
 
+    it('should reopen when the user authorizes before the request fails', async () => {
+      const { context, stream, requests } = setup();
+      const refused = expect(stream.update(() => tools)).rejects.toThrow(
+        AuthorizationRequiredError,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+
+      void stream.resume();
+      requests[0]!.reject(new AuthorizationRequiredError('sign in'));
+      await refused;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenCalledTimes(2);
+    });
+
     it('should leave a stream alone that waits for nothing', async () => {
       const { context, stream } = await setupOpen();
 
