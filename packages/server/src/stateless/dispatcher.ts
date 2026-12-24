@@ -20,6 +20,7 @@ import { validateRequest } from '#utilities';
 import { createStatelessError } from './error';
 import { getStatelessRequest, readRequestMetadata } from './metadata';
 import { createRequestSession } from './request-session';
+import { ResourceSubscriber } from './resource-subscriber';
 import { finalizeResult } from './result';
 import { selectSupported, SubscriptionHub } from './subscription-hub';
 
@@ -326,55 +327,35 @@ export class StatelessDispatcher {
       requested,
       this.#profile.capabilities,
     );
-    const createSilentContext = (abort: AbortSignal): RequestContext =>
-      this.#createHandlerContext({
-        ...exchange,
-        signal: abort,
-        // nothing may go out ahead of the acknowledgement or after the response
-        context: { ...context, write: async () => undefined },
-      });
-    const subscribing = createSilentContext(AbortSignal.any([signal, closing]));
-    const subscribed: string[] = [];
+    const subscriber = new ResourceSubscriber({
+      id: message.id,
+      handlers: this.#handlers,
+      createContext: (abort) =>
+        this.#createHandlerContext({
+          ...exchange,
+          signal: abort,
+          // nothing may go out ahead of the acknowledgement or after the response
+          context: { ...context, write: async () => undefined },
+        }),
+      log: this.#log,
+    });
+    const over = AbortSignal.any([signal, closing]);
 
     try {
-      await Promise.all(
-        [...new Set(resourceSubscriptions)].map(async (uri) => {
-          try {
-            await this.#handlers.subscribe({ uri }, subscribing);
-            subscribed.push(uri);
-          } catch (exception) {
-            this.#log?.('info', `refused to subscribe to ${uri}`, {
-              id: message.id,
-              error: jsonifyError(exception),
-            });
-          }
-        }),
-      );
+      const accepted = await subscriber.subscribe(resourceSubscriptions, over);
 
       await this.subscriptions.listen({
         id: message.id,
         filter: {
           ...lists,
-          ...(subscribed.length > 0 && { resourceSubscriptions: subscribed }),
+          ...(accepted.length > 0 && { resourceSubscriptions: accepted }),
         },
         signal,
         closing,
         write: context.write,
       });
     } finally {
-      // the client need not wait for this, nor can it cancel it any more
-      const unsubscribing = createSilentContext(new AbortController().signal);
-
-      for (const uri of subscribed) {
-        this.#handlers
-          .unsubscribe({ uri }, unsubscribing)
-          .catch((exception: unknown) => {
-            this.#log?.('error', `failed to unsubscribe from ${uri}`, {
-              id: message.id,
-              error: jsonifyError(exception),
-            });
-          });
-      }
+      void subscriber.release(); // the client need not wait for this
     }
   }
 
