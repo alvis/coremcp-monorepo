@@ -1,6 +1,7 @@
 import { JsonRpcError, MCP_ERROR_CODES } from '@coremcp/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AuthorizationRequiredError } from '#connector/error';
 import { negotiateConnection } from '#stateless/negotiation';
 
 import { testInitializeResult } from '../fixtures/test-data';
@@ -94,6 +95,16 @@ describe('fn:negotiateConnection', () => {
 
   it('should not open a session when the server only knows newer versions', async () => {
     const failure = createVersionError(['2027-01-01']);
+    const context = createContext({
+      discover: vi.fn().mockRejectedValue(failure),
+    });
+
+    await expect(negotiateConnection(context)).rejects.toBe(failure);
+    expect(context.initialize).not.toHaveBeenCalled();
+  });
+
+  it('should not open a session when the user has to authorize first', async () => {
+    const failure = new AuthorizationRequiredError('authorize first');
     const context = createContext({
       discover: vi.fn().mockRejectedValue(failure),
     });

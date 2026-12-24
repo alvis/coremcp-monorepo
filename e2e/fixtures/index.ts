@@ -10,6 +10,7 @@ import type { AddressInfo } from 'node:net';
 // RE-EXPORTS — server-spawner //
 
 export {
+  STATELESS_EVERYTHING_SERVER_PATH,
   spawnHttpTestServer,
   spawnAuthHttpTestServer,
   getStdioServerConfig,
@@ -127,16 +128,19 @@ export async function waitForServer(
 
 /**
  * Spawn server-everything with streamable HTTP transport
+ * @param serverPath entry point of the version to run
  * @returns spawned HTTP server process and the dynamically allocated port
  */
-export async function spawnHttpServer(): Promise<{
+export async function spawnHttpServer(
+  serverPath = EVERYTHING_SERVER_PATH,
+): Promise<{
   process: ChildProcess;
   port: number;
 }> {
   const port = await getAvailablePort();
   const serverProcess = spawn(
     process.execPath,
-    [EVERYTHING_SERVER_PATH, 'streamableHttp'],
+    [serverPath, 'streamableHttp'],
     {
       stdio: 'pipe',
       env: { ...process.env, PORT: String(port) },

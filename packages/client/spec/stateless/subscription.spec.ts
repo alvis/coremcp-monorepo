@@ -1,7 +1,9 @@
 import { JsonRpcError } from '@coremcp/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AuthorizationRequiredError } from '#connector/error';
 import {
+  MAX_REFUSALS,
   MAX_REOPEN_DELAY,
   REOPEN_DELAY,
   STABLE_AFTER,
@@ -200,6 +202,109 @@ describe('cl:SubscriptionStream', () => {
           params: { requestId: 7 },
         }),
       ).toBe(false);
+    });
+  });
+
+  describe('mt:resume', () => {
+    it('should wait for the user to authorize before reopening', async () => {
+      const { context, stream, requests } = await setupOpen();
+
+      requests[0]!.reject(new AuthorizationRequiredError('expired'));
+      await vi.advanceTimersByTimeAsync(MAX_REOPEN_DELAY);
+      expect(context.listen).toHaveBeenCalledOnce();
+
+      void stream.resume();
+      await vi.advanceTimersByTimeAsync(0);
+      stream.receive(acknowledge(2, tools));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenCalledTimes(2);
+      expect(context.onReopen).toHaveBeenCalledExactlyOnceWith(tools);
+    });
+
+    it('should remember a change that needs authorization', async () => {
+      const { context, stream, requests } = await setupOpen();
+      const refused = expect(stream.update(() => prompts)).rejects.toThrow(
+        AuthorizationRequiredError,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      requests[1]!.reject(new AuthorizationRequiredError('more scopes'));
+      await refused;
+
+      void stream.resume();
+      await vi.advanceTimersByTimeAsync(0);
+      stream.receive(acknowledge(3, prompts));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenLastCalledWith(prompts);
+      expect(context.cancel).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    it('should reopen when the user authorizes before the request fails', async () => {
+      const { context, stream, requests } = setup();
+      const refused = expect(stream.update(() => tools)).rejects.toThrow(
+        AuthorizationRequiredError,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+
+      void stream.resume();
+      requests[0]!.reject(new AuthorizationRequiredError('sign in'));
+      await refused;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenCalledTimes(2);
+    });
+
+    it('should open the stream however often it was wanted before the user authorized', async () => {
+      const { context, stream, requests } = setup();
+
+      for (const [index, uri] of ['a', 'b', 'c', 'd'].entries()) {
+        const refused = expect(
+          stream.update(() => ({ resourceSubscriptions: [uri] })),
+        ).rejects.toThrow('sign in');
+        await vi.advanceTimersByTimeAsync(0);
+        requests[index]!.reject(new AuthorizationRequiredError('sign in'));
+        await refused;
+      }
+
+      void stream.resume();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenCalledTimes(5);
+      expect(context.listen).toHaveBeenLastCalledWith({
+        resourceSubscriptions: ['d'],
+      });
+    });
+
+    it('should stop asking when authorizing does not help', async () => {
+      const { context, stream } = setup();
+      context.listen.mockImplementation(() => ({
+        id: context.listen.mock.calls.length,
+        result: (async () => {
+          void stream.resume(); // the user signs in right away
+          throw new AuthorizationRequiredError('insufficient scope');
+        })(),
+      }));
+
+      await expect(stream.update(() => tools)).rejects.toThrow(
+        'insufficient scope',
+      );
+      await vi.advanceTimersByTimeAsync(MAX_REOPEN_DELAY);
+      await stream.resume();
+
+      expect(context.listen).toHaveBeenCalledTimes(1 + MAX_REFUSALS);
+      expect(context.log).toHaveBeenCalledExactlyOnceWith(
+        'warn',
+        expect.stringContaining('despite authorization'),
+      );
+    });
+
+    it('should leave a stream alone that waits for nothing', async () => {
+      const { context, stream } = await setupOpen();
+
+      await stream.resume();
+
+      expect(context.listen).toHaveBeenCalledOnce();
     });
   });
 

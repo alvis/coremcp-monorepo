@@ -83,6 +83,8 @@ export interface ServerHttpClientContextOptions {
   fetch?: typeof globalThis.fetch;
   /** port of an existing server to connect to instead of spawning a new one */
   port?: number;
+  /** generation of the protocol to speak, with a session unless stated otherwise */
+  protocol?: ProtocolMode;
 }
 
 /** options for creating a server stdio client context */
@@ -254,6 +256,7 @@ export async function createServerHttpClientContext(
     onNotification,
     fetch: customFetch,
     port: providedPort,
+    protocol = 'session',
   } = options;
 
   // when a custom fetch is provided (e.g. undici MockAgent interceptors),
@@ -284,6 +287,7 @@ export async function createServerHttpClientContext(
     capabilities,
     onRequest,
     onNotification,
+    protocol,
     fetch: customFetch,
     oauth: {
       onAuth: async () => {

@@ -179,6 +179,11 @@ export class ServerLink {
     }
   }
 
+  /** picks up what had to wait until the user authorized */
+  public resume(): void {
+    this.#peer?.resume();
+  }
+
   /**
    * ends the conversation after the server went away by itself
    * @param reason passed to whoever still waits for an answer

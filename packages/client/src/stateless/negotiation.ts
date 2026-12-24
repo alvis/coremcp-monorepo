@@ -10,6 +10,8 @@ import {
   SESSION_PROTOCOL_VERSIONS,
 } from '@coremcp/protocol';
 
+import { AuthorizationRequiredError } from '#connector/error';
+
 import type { InitializeResult, JsonifibleValue } from '@coremcp/protocol';
 
 import type { ProtocolMode } from '#types';
@@ -99,11 +101,16 @@ export async function negotiateConnection(
  * tells whether a server may still accept a session after refusing discovery
  *
  * servers without stateless support refuse discovery in all kinds of ways, so
- * only an error that proves such support rules a session out.
+ * only an error that proves such support rules a session out. a server that
+ * wants the user to authorize would want the same before opening a session.
  * @param error reason discovery failed
  * @returns true when opening a session is worth trying
  */
 function allowsSession(error: unknown): boolean {
+  if (error instanceof AuthorizationRequiredError) {
+    return false;
+  }
+
   if (
     !(error instanceof JsonRpcError) ||
     !STATELESS_ERROR_CODES.has(error.code)

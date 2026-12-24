@@ -20,6 +20,7 @@ import {
   onMessage,
   connect,
   disconnect,
+  resume,
   send,
 } from '#constants';
 
@@ -458,6 +459,11 @@ export abstract class McpConnector {
     this[status] = 'disconnected';
   }
 
+  /** picks up what had to wait until the user authorized */
+  protected [resume](): void {
+    this.#link.resume();
+  }
+
   /**
    * tells the server that a request is no longer needed
    * @param id id of the request to give up on
@@ -476,6 +482,8 @@ export abstract class McpConnector {
   protected abstract [send](message: JsonRpcMessage): Promise<void>;
 }
 
+export { AuthorizationRequiredError } from '#connector/error';
+
 export {
   cancel,
   status,
@@ -483,5 +491,6 @@ export {
   onMessage,
   connect,
   disconnect,
+  resume,
   send,
 } from '#constants';
