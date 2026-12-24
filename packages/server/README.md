@@ -366,6 +366,8 @@ const server = new McpServer({
 
 **Announcing changes.** Call `server.notifyListChanged('tools')` or `server.notifyResourceUpdate(uri)`. Both reach clients with a session and clients listening on a `subscriptions/listen` stream. `session.notify()` reaches only the client of that session, and without one it can only report progress.
 
+Your `subscribe` handler decides about each resource in both cases. On a stream, a resource it throws for is left out of the acknowledgement, and `unsubscribe` runs for the others once the stream ends.
+
 **Logging.** `session.sendLog()` is sent only when the request asked for logs, and only from the level it asked for.
 
 ### Session Storage

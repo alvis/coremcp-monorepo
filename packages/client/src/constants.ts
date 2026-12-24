@@ -15,5 +15,8 @@ export const onClose = Symbol('onClose');
 /** symbol for the protected cancel method that gives up on a request */
 export const cancel = Symbol('cancel');
 
+/** symbol for the protected resume method that picks up what waited for authorization */
+export const resume = Symbol('resume');
+
 /** symbol for the connection status tracking */
 export const status = Symbol('status');

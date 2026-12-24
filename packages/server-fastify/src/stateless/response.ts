@@ -48,13 +48,11 @@ export class RequestResponse {
     this.#acceptsStream = acceptsStream;
 
     // closing the connection is how a client cancels its request
-    reply.raw.once('close', () => {
-      clearInterval(this.#keepAlive);
-
-      if (!reply.raw.writableEnded) {
-        this.#controller.abort();
-      }
-    });
+    if (reply.raw.destroyed) {
+      this.#controller.abort();
+    } else {
+      reply.raw.once('close', () => this.#handleClose());
+    }
   }
 
   /** aborted when the client closes the connection before the end */
@@ -71,6 +69,15 @@ export class RequestResponse {
       this.#notify(message);
     } else {
       await this.#respond(message);
+    }
+  }
+
+  /** cancels the request when the connection closes before its response */
+  #handleClose(): void {
+    clearInterval(this.#keepAlive);
+
+    if (!this.#reply.raw.writableEnded) {
+      this.#controller.abort();
     }
   }
 
@@ -102,12 +109,19 @@ export class RequestResponse {
 
     clearInterval(this.#keepAlive);
     this.#writeEvent(message);
-    await new Promise<void>((resolve) => this.#reply.raw.end(resolve));
+
+    // nothing ends a connection that is gone already
+    if (!this.#reply.raw.destroyed) {
+      await new Promise<void>((resolve) => {
+        this.#reply.raw.once('close', resolve);
+        this.#reply.raw.end(resolve);
+      });
+    }
   }
 
   /** turns the response into a stream, if it is not one already */
   #openStream(): void {
-    if (this.#isStreaming) {
+    if (this.#isStreaming || this.#reply.raw.destroyed) {
       return;
     }
 
@@ -141,7 +155,9 @@ export class RequestResponse {
    * @param text text in the format of server-sent events
    */
   #writeRaw(text: string): void {
-    if (this.#reply.raw.writable) {
+    const { writable, destroyed } = this.#reply.raw;
+
+    if (writable && !destroyed) {
       this.#reply.raw.write(text);
     }
   }

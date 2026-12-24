@@ -5,6 +5,7 @@ import {
   fetchResourceMetadata,
   fetchResourceMetadataFromUrl,
 } from './resource-metadata';
+import { assertSecureUrl } from './secure-url';
 
 import type {
   AuthorizationServerMetadata,
@@ -93,11 +94,11 @@ function listMetadataUrls(issuer: string): string[] {
 }
 
 /**
- * fetches one authorization server metadata document
+ * reads one authorization server metadata document
  * @param metadataUrl well-known URL to read
  * @param issuer issuer the document has to be about
  * @returns authorization server metadata document
- * @throws {ExternalError} when the document is missing or speaks for another issuer
+ * @throws {ExternalError} when the document is unusable or speaks for another issuer
  */
 async function fetchAuthorizationServerMetadata(
   metadataUrl: string,
@@ -111,7 +112,14 @@ async function fetchAuthorizationServerMetadata(
     );
   }
 
-  const metadata = (await response.json()) as AuthorizationServerMetadata;
+  let metadata: AuthorizationServerMetadata;
+
+  try {
+    metadata = (await response.json()) as AuthorizationServerMetadata;
+  } catch {
+    // some servers answer every unknown path with a web page
+    throw new ExternalError(`Metadata at ${metadataUrl} is not JSON`);
+  }
 
   // anyone could claim to be somebody else's issuer (RFC 8414 section 3.3)
   if (metadata.issuer !== issuer) {
@@ -119,6 +127,9 @@ async function fetchAuthorizationServerMetadata(
       `Metadata at ${metadataUrl} belongs to issuer ${metadata.issuer}`,
     );
   }
+
+  assertSecureUrl(metadata.token_endpoint, 'token endpoint');
+  assertSecureUrl(metadata.authorization_endpoint, 'authorization endpoint');
 
   return metadata;
 }
@@ -131,6 +142,8 @@ async function fetchAuthorizationServerMetadata(
 async function discoverAuthorizationServerMetadata(
   issuer: string,
 ): Promise<AuthorizationServerMetadata> {
+  assertSecureUrl(issuer, 'authorization server');
+
   const failures: string[] = [];
 
   for (const metadataUrl of listMetadataUrls(issuer)) {

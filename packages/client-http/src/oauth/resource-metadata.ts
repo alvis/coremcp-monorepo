@@ -41,7 +41,12 @@ async function fetchMetadataUrl(
     );
   }
 
-  return (await response.json()) as ProtectedResourceMetadata;
+  try {
+    return (await response.json()) as ProtectedResourceMetadata;
+  } catch {
+    // some servers answer every unknown path with a web page
+    throw new ExternalError('Failed to fetch resource metadata: not JSON');
+  }
 }
 
 /**
@@ -114,7 +119,9 @@ export async function fetchResourceMetadata(
       if (
         error instanceof ExternalError &&
         metadataUrls.fallback &&
-        /Failed to fetch resource metadata: 4\d\d /.test(error.message)
+        /Failed to fetch resource metadata: (?:4\d\d |not JSON)/.test(
+          error.message,
+        )
       ) {
         return await fetchMetadataUrl(metadataUrls.fallback);
       }

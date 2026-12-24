@@ -181,6 +181,28 @@ describe('cl:OAuthSession', () => {
         { client: { issuer: 'https://other.example.com' } },
         'The client is registered with https://other.example.com',
       ],
+      [
+        'an issuer without HTTPS',
+        {
+          resource: { authorization_servers: ['http://auth.example.com'] },
+        },
+        'HTTPS required for authorization server',
+      ],
+      [
+        'an authorization endpoint that is no web page',
+        { server: { authorization_endpoint: 'javascript:alert(1)' } },
+        'HTTPS required for authorization endpoint',
+      ],
+      [
+        'an authorization endpoint that is a file',
+        { server: { authorization_endpoint: 'file:///etc/passwd' } },
+        'HTTPS required for authorization endpoint',
+      ],
+      [
+        'a token endpoint without HTTPS',
+        { server: { token_endpoint: 'http://auth.example.com/token' } },
+        'HTTPS required for token endpoint',
+      ],
       ['a missing client ID', { client: { clientId: undefined } }, 'client ID'],
     ])('should refuse %s', async (_, options, message) => {
       const { session, questions } = setup(options);
@@ -363,7 +385,25 @@ describe('cl:OAuthSession', () => {
       ]);
     });
 
-    it('should let the user authorize again when a token cannot be refreshed', async () => {
+    it('should keep a refresh token the server does not replace', async () => {
+      vi.useFakeTimers();
+      const tokens: Record<string, unknown> = {};
+      const { session, answer, grants } = setup({ tokens });
+      await session.handleChallenge(SAMPLE_AUTH_HEADERS.BASIC_BEARER);
+      await session.submitResponse(answer());
+
+      tokens.refresh_token = undefined;
+      vi.advanceTimersByTime(56 * MINUTE);
+      await session.getToken();
+      vi.advanceTimersByTime(56 * MINUTE);
+      const token = await session.getToken();
+      vi.useRealTimers();
+
+      expect(token).toBe('access-3');
+      expect(grants.at(-1)).toMatchObject({ refresh_token: 'refresh-1' });
+    });
+
+    it('should use a token until it expires when it cannot be refreshed', async () => {
       vi.useFakeTimers();
       const { session, answer } = setup({
         tokens: { refresh_token: undefined },
@@ -372,10 +412,13 @@ describe('cl:OAuthSession', () => {
       await session.submitResponse(answer());
 
       vi.advanceTimersByTime(56 * MINUTE);
-      const token = await session.getToken();
+      const lastMinutes = await session.getToken();
+      vi.advanceTimersByTime(4 * MINUTE);
+      const expired = await session.getToken();
       vi.useRealTimers();
 
-      expect(token).toBeUndefined();
+      expect(lastMinutes).toBe('access-1');
+      expect(expired).toBeUndefined();
     });
   });
 });

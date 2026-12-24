@@ -1,9 +1,11 @@
 import { JsonRpcError } from '@coremcp/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AuthorizationRequiredError } from '#connector/error';
 import {
   MAX_REOPEN_DELAY,
   REOPEN_DELAY,
+  STABLE_AFTER,
   SubscriptionStream,
 } from '#stateless/subscription';
 
@@ -202,6 +204,65 @@ describe('cl:SubscriptionStream', () => {
     });
   });
 
+  describe('mt:resume', () => {
+    it('should wait for the user to authorize before reopening', async () => {
+      const { context, stream, requests } = await setupOpen();
+
+      requests[0]!.reject(new AuthorizationRequiredError('expired'));
+      await vi.advanceTimersByTimeAsync(MAX_REOPEN_DELAY);
+      expect(context.listen).toHaveBeenCalledOnce();
+
+      void stream.resume();
+      await vi.advanceTimersByTimeAsync(0);
+      stream.receive(acknowledge(2, tools));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenCalledTimes(2);
+      expect(context.onReopen).toHaveBeenCalledExactlyOnceWith(tools);
+    });
+
+    it('should remember a change that needs authorization', async () => {
+      const { context, stream, requests } = await setupOpen();
+      const refused = expect(stream.update(() => prompts)).rejects.toThrow(
+        AuthorizationRequiredError,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      requests[1]!.reject(new AuthorizationRequiredError('more scopes'));
+      await refused;
+
+      void stream.resume();
+      await vi.advanceTimersByTimeAsync(0);
+      stream.receive(acknowledge(3, prompts));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenLastCalledWith(prompts);
+      expect(context.cancel).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    it('should reopen when the user authorizes before the request fails', async () => {
+      const { context, stream, requests } = setup();
+      const refused = expect(stream.update(() => tools)).rejects.toThrow(
+        AuthorizationRequiredError,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+
+      void stream.resume();
+      requests[0]!.reject(new AuthorizationRequiredError('sign in'));
+      await refused;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenCalledTimes(2);
+    });
+
+    it('should leave a stream alone that waits for nothing', async () => {
+      const { context, stream } = await setupOpen();
+
+      await stream.resume();
+
+      expect(context.listen).toHaveBeenCalledOnce();
+    });
+  });
+
   describe('reopening', () => {
     it.each([
       [
@@ -252,6 +313,34 @@ describe('cl:SubscriptionStream', () => {
       expect(context.listen).toHaveBeenCalledTimes(2);
 
       await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      expect(context.listen).toHaveBeenCalledTimes(3);
+    });
+
+    it('should wait longer for a server that ends every stream it opens', async () => {
+      const { context, stream, requests } = await setupOpen();
+
+      requests[0]!.resolve({});
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      stream.receive(acknowledge(2));
+      await vi.advanceTimersByTimeAsync(0);
+      requests[1]!.resolve({});
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      expect(context.listen).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      expect(context.listen).toHaveBeenCalledTimes(3);
+    });
+
+    it('should start over with short pauses once a stream has lasted', async () => {
+      const { context, stream, requests } = await setupOpen();
+
+      requests[0]!.resolve({});
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      stream.receive(acknowledge(2));
+      await vi.advanceTimersByTimeAsync(STABLE_AFTER);
+      requests[1]!.resolve({});
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+
       expect(context.listen).toHaveBeenCalledTimes(3);
     });
 

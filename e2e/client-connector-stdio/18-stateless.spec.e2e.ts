@@ -6,6 +6,7 @@
  * @see https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
  */
 
+import { StdioConnector } from '@coremcp/client-stdio';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createServerStdioClientContext } from '../fixtures/index';
@@ -15,11 +16,54 @@ import type { OnNotification, OnRequest } from '@coremcp/client';
 
 import type { ServerStdioClientContext } from '../fixtures/index';
 
+/** server that exits when its first message doesn't open a session */
+const IMPATIENT_SERVER = `
+  const lines = require('node:readline').createInterface({ input: process.stdin });
+  lines.once('line', (line) => {
+    const { id, method } = JSON.parse(line);
+    if (method !== 'initialize') process.exit(1);
+    const serverInfo = { name: 'impatient', version: '1.0.0' };
+    const result = { protocolVersion: '2025-06-18', capabilities: {}, serverInfo };
+    console.log(JSON.stringify({ jsonrpc: '2.0', id, result }));
+  });
+`;
+
 describe('client-connector-stdio / 18-stateless', () => {
-  let context: ServerStdioClientContext;
+  let context: ServerStdioClientContext | undefined;
 
   afterEach(async () => {
-    await context.teardown();
+    await context?.teardown();
+    context = undefined;
+  });
+
+  it('should start a server again that exits on discovery', async () => {
+    const connector = new StdioConnector({
+      name: 'impatient',
+      command: process.execPath,
+      args: ['-e', IMPATIENT_SERVER],
+      clientInfo: { name: 'client', version: '1.0.0' },
+      capabilities: {},
+    });
+
+    const { serverInfo } = await connector.connect();
+
+    expect(serverInfo.name).toBe('impatient');
+    expect(connector.info.isConnected).toBe(true);
+
+    await connector.disconnect();
+  });
+
+  it('should report a server that closes its input', async () => {
+    const connector = new StdioConnector({
+      name: 'closed',
+      command: 'sh',
+      args: ['-c', 'exec 0<&-; sleep 0.2; exit 3'],
+      clientInfo: { name: 'client', version: '1.0.0' },
+      capabilities: {},
+    });
+
+    await expect(connector.connect()).rejects.toThrow();
+    expect(connector.info.isConnected).toBe(false);
   });
 
   it('should prefer going without a session', async () => {

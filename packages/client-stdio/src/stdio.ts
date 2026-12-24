@@ -83,8 +83,14 @@ export class StdioConnector extends McpConnector {
 
     const jsonl = JSON.stringify(message) + '\n';
 
+    const stdin = this.#serverProcess?.stdin;
+
+    if (!stdin) {
+      throw new Error('MCP server process is not running');
+    }
+
     return new Promise<void>((resolve, reject) => {
-      this.#serverProcess!.stdin?.write(jsonl, (error) => {
+      stdin.write(jsonl, (error) => {
         if (error) {
           this.info.log?.(
             'error',
@@ -114,16 +120,17 @@ export class StdioConnector extends McpConnector {
    * The spawned process will inherit stderr for debugging output.
    */
   public async [connect](): Promise<void> {
-    this.#serverProcess = spawn(this.#command, this.#args, {
+    const serverProcess = spawn(this.#command, this.#args, {
       stdio: ['pipe', 'pipe', 'inherit'],
       env: this.#env ?? process.env,
     });
+    this.#serverProcess = serverProcess;
 
     /** buffer for accumulating partial json messages */
     let buffer = '';
 
-    this.#serverProcess.stdout?.setEncoding('utf8');
-    this.#serverProcess.stdout?.on('data', async (chunk: string) => {
+    serverProcess.stdout.setEncoding('utf8');
+    serverProcess.stdout.on('data', async (chunk: string) => {
       buffer += chunk;
       const lines = buffer.split('\n');
       buffer = lines.pop() ?? ''; // keep incomplete line in buffer
@@ -136,7 +143,10 @@ export class StdioConnector extends McpConnector {
       }
     });
 
-    this.#serverProcess.on('error', (error) => {
+    // each write reports its own failure, without a listener it would be thrown
+    serverProcess.stdin.on('error', () => undefined);
+
+    serverProcess.on('error', (error) => {
       this.info.log?.(
         'error',
         'Failed to communicate with the child process',
@@ -144,7 +154,8 @@ export class StdioConnector extends McpConnector {
       );
     });
 
-    this.#serverProcess.on('close', (code) => {
+    serverProcess.on('close', (code) => {
+      this.#serverProcess = undefined;
       this[onClose](
         new Error(`MCP server process exited with code ${code ?? 'unknown'}`),
       );

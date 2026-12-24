@@ -54,6 +54,8 @@ export class ServerLink {
   #peer?: StatelessPeer;
   /** aborts when the link closes */
   readonly #closing = new AbortController();
+  /** whether a session may work out where discovery made the server go away */
+  #canRetryWithSession = false;
 
   /**
    * prepares a conversation without starting it
@@ -74,6 +76,11 @@ export class ServerLink {
       },
       send: transport.send,
     });
+  }
+
+  /** whether the server went away in a way that calls for a session instead */
+  public get canRetryWithSession(): boolean {
+    return this.#canRetryWithSession;
   }
 
   /**
@@ -172,18 +179,30 @@ export class ServerLink {
     }
   }
 
+  /** picks up what had to wait until the user authorized */
+  public resume(): void {
+    this.#peer?.resume();
+  }
+
+  /**
+   * ends the conversation after the server went away by itself
+   * @param reason passed to whoever still waits for an answer
+   */
+  public lose(reason: Error): void {
+    const { protocol = 'auto' } = this.#params;
+    this.#canRetryWithSession = protocol === 'auto';
+    this.close(reason);
+  }
+
   /**
    * ends the conversation
-   * @param reason passed to whoever still waits for an answer, nobody is told when omitted
+   * @param reason passed to whoever still waits for an answer
    */
-  public close(reason?: Error): void {
+  public close(reason: Error): void {
     this.#closing.abort(reason);
     this.#peer?.close();
     this.#peer = undefined;
-
-    if (reason) {
-      this.#requests.rejectAll(reason);
-    }
+    this.#requests.rejectAll(reason);
   }
 
   /**

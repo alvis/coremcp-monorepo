@@ -1,3 +1,4 @@
+import { jsonifyError } from '@coremcp/core';
 import { JSONRPC_VERSION } from '@coremcp/protocol';
 
 import { handleConnectionError } from '#connector/error';
@@ -19,6 +20,7 @@ import {
   onMessage,
   connect,
   disconnect,
+  resume,
   send,
 } from '#constants';
 
@@ -53,6 +55,7 @@ import type {
   ConnectorInfo,
   McpConnectorParams,
   OnConnect,
+  ProtocolMode,
   Status,
   StatusInfo,
 } from '#types';
@@ -65,7 +68,7 @@ export abstract class McpConnector {
   /** label identifying this server in logs and lookups */
   #name: string;
   /** starts a new conversation with the server */
-  readonly #createLink: () => ServerLink;
+  readonly #createLink: (protocol?: ProtocolMode) => ServerLink;
   /** conversation over the current or upcoming connection */
   #link: ServerLink;
   /** connection being opened or already open */
@@ -96,11 +99,14 @@ export abstract class McpConnector {
     this.#name = params.name;
     this.#log = params.log;
     this.#onConnect = params.onConnect;
-    this.#createLink = () =>
-      new ServerLink(params, {
-        send: async (message) => this[send](message),
-        cancel: async (id, reason) => this[cancel](id, reason),
-      });
+    this.#createLink = (protocol = params.protocol) =>
+      new ServerLink(
+        { ...params, protocol },
+        {
+          send: async (message) => this[send](message),
+          cancel: async (id, reason) => this[cancel](id, reason),
+        },
+      );
     this.#link = this.#createLink();
   }
 
@@ -167,7 +173,7 @@ export abstract class McpConnector {
 
     this.#log?.('debug', `Disconnecting ${this.#name}`);
     await this[disconnect]();
-    this.#link.close();
+    this.#link.close(new Error(`Disconnected from ${this.#name}`));
     this.#server = null;
     this[status] = 'disconnected';
     this.#log?.('info', `Disconnected ${this.#name} successfully`);
@@ -382,10 +388,7 @@ export abstract class McpConnector {
       this.#log?.('debug', `Connecting to ${this.#name}`);
       this[status] = 'connecting';
 
-      const link = this.#createLink();
-      this.#link = link;
-      await this[connect]();
-      const server = await link.open();
+      const { link, server } = await this.#introduce();
 
       this.#server = server;
       this[status] = 'connected';
@@ -397,6 +400,11 @@ export abstract class McpConnector {
 
       return server;
     } catch (exception) {
+      await this[disconnect]().catch((error: unknown) => {
+        this.#log?.('warn', `Failed to clean up after ${this.#name}`, {
+          error: jsonifyError(error),
+        });
+      });
       handleConnectionError(exception, {
         log: this.#log,
         name: this.#name,
@@ -405,6 +413,33 @@ export abstract class McpConnector {
         },
       });
     }
+  }
+
+  /**
+   * opens the transport and agrees on a protocol version over it
+   * @param protocol generation of the protocol to speak instead of the configured one
+   * @returns conversation with the server and what the server reported about itself
+   */
+  async #introduce(
+    protocol?: ProtocolMode,
+  ): Promise<{ link: ServerLink; server: InitializeResult }> {
+    const link = this.#createLink(protocol);
+    this.#link = link;
+    await this[connect]();
+
+    try {
+      return { link, server: await link.open() };
+    } catch (exception) {
+      if (!link.canRetryWithSession) {
+        throw exception;
+      }
+    }
+
+    // some servers exit when the first message doesn't open a session
+    this.#log?.('debug', `${this.#name} went away, trying a session instead`);
+    this[status] = 'connecting';
+
+    return this.#introduce('session');
   }
 
   /**
@@ -420,8 +455,13 @@ export abstract class McpConnector {
    * @param reason passed to every request still waiting for an answer
    */
   protected [onClose](reason: Error): void {
-    this.#link.close(reason);
+    this.#link.lose(reason);
     this[status] = 'disconnected';
+  }
+
+  /** picks up what had to wait until the user authorized */
+  protected [resume](): void {
+    this.#link.resume();
   }
 
   /**
@@ -451,5 +491,6 @@ export {
   onMessage,
   connect,
   disconnect,
+  resume,
   send,
 } from '#constants';

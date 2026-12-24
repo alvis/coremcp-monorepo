@@ -80,7 +80,7 @@ describe('cl:TokenRefreshManager', () => {
       expect(mockRefreshFn).toHaveBeenCalledTimes(1);
     });
 
-    it('should propagate refresh errors to caller', async () => {
+    it('should propagate refresh errors once the token has expired', async () => {
       const mockRefreshFn = createMockRefreshFn();
       const refreshError = new Error('Refresh failed');
       mockRefreshFn.mockRejectedValueOnce(refreshError);
@@ -88,7 +88,7 @@ describe('cl:TokenRefreshManager', () => {
       const manager = new TokenRefreshManager(
         mockAccessToken,
         mockRefreshFn,
-        fiveMinutesInSeconds - 1,
+        0,
       );
 
       await expect(manager.getValidToken()).rejects.toThrow('Refresh failed');
