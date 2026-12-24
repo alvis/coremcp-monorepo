@@ -322,11 +322,11 @@ mcp-server info
 
 ## 📋 Protocol Support
 
-| Protocol Version | Status      | Features                               |
-| ---------------- | ----------- | -------------------------------------- |
-| **2024-11-05**   | ✅ Complete | Initial MCP specification              |
-| **2025-03-26**   | ✅ Complete | Enhanced capabilities & error handling |
-| **2025-06-18**   | ✅ Complete | Latest with streaming support          |
+| Protocol Version | Status      | Features                                |
+| ---------------- | ----------- | --------------------------------------- |
+| **2024-11-05**   | ✅ Complete | Initial MCP specification               |
+| **2025-03-26**   | ✅ Complete | Enhanced capabilities & error handling  |
+| **2025-06-18**   | ✅ Complete | Latest with streaming support           |
 | **2025-11-25**   | ✅ Complete | Tasks, richer metadata, Streamable HTTP |
 
 ### Supported Capabilities
@@ -495,19 +495,19 @@ pnpm test:int
 
 **CoreMCP** uses a modular monorepo architecture with enterprise-grade features, while the **[Official MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)** prioritizes simplicity and developer accessibility.
 
-| Feature                 | CoreMCP                                        | Official TypeScript SDK                |
-| ----------------------- | ---------------------------------------------- | -------------------------------------- |
-| **Architecture**        | Modular monorepo (9 packages)                  | Monolithic single package              |
-| **Protocol Versions**   | All versions (2024-2025)                       | Latest version focus                   |
-| **Type Safety**         | Full TypeScript + runtime validation           | TypeScript with basic validation       |
-| **Authentication**      | OAuth 2.1 + PKCE + session management          | Simple authentication patterns         |
-| **Transports**          | STDIO + Streamable HTTP with abstractions      | STDIO + Streamable HTTP                |
-| **Session Management**  | Enterprise session storage + cleanup           | Basic connection state                 |
-| **Error Handling**      | Standardized JSON-RPC errors + logging         | Direct error propagation               |
-| **Testing**             | Comprehensive test suites                      | Example-focused testing                |
-| **Production Features** | Session storage, monitoring, graceful shutdown | Development-first approach             |
-| **Learning Curve**      | Moderate (enterprise patterns)                 | Low (simple examples)                  |
-| **Use Case**            | Production deployments, enterprise             | Prototyping, simple tools              |
+| Feature                 | CoreMCP                                        | Official TypeScript SDK          |
+| ----------------------- | ---------------------------------------------- | -------------------------------- |
+| **Architecture**        | Modular monorepo (9 packages)                  | Monolithic single package        |
+| **Protocol Versions**   | All versions (2024-2025)                       | Latest version focus             |
+| **Type Safety**         | Full TypeScript + runtime validation           | TypeScript with basic validation |
+| **Authentication**      | OAuth 2.1 + PKCE + session management          | Simple authentication patterns   |
+| **Transports**          | STDIO + Streamable HTTP with abstractions      | STDIO + Streamable HTTP          |
+| **Session Management**  | Enterprise session storage + cleanup           | Basic connection state           |
+| **Error Handling**      | Standardized JSON-RPC errors + logging         | Direct error propagation         |
+| **Testing**             | Comprehensive test suites                      | Example-focused testing          |
+| **Production Features** | Session storage, monitoring, graceful shutdown | Development-first approach       |
+| **Learning Curve**      | Moderate (enterprise patterns)                 | Low (simple examples)            |
+| **Use Case**            | Production deployments, enterprise             | Prototyping, simple tools        |
 
 ### When to Choose Each
 

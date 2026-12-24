@@ -12,8 +12,6 @@ import { describe, expect } from 'vitest';
 import { serverHttpTest } from '../fixtures/http-test-fixtures';
 import { createRawHttpSession } from '../fixtures/index';
 
-import type { RequestId } from '@coremcp/protocol';
-
 // TYPES //
 
 /** tool call result containing text content */
@@ -31,7 +29,7 @@ const CANCEL_DELAY_MS = 300;
 const SLOW_DURATION_S = 10;
 
 /** maximum elapsed time in milliseconds that confirms cancellation shortened the operation */
-const CANCELLATION_CUTOFF_MS = 5_000;
+const CANCELLATION_CUTOFF_MS = 5000;
 
 // TEST SUITES //
 
@@ -65,7 +63,7 @@ describe('client cancels in-flight request', () => {
           setTimeout(resolve, CANCEL_DELAY_MS),
         );
 
-        const capturedId = rawSession.lastRequestId as RequestId;
+        const capturedId = rawSession.lastRequestId!;
 
         await rawSession.sendNotification('notifications/cancelled', {
           requestId: capturedId,
@@ -102,13 +100,13 @@ describe('server cancels client request', () => {
       ' -- Server-to-client cancellation requires the server to (1) send a request' +
       ' to the client (e.g. sampling/createMessage), then (2) send notifications/cancelled' +
       ' for that same request before the client responds. The test server has tools like' +
-    'ction blocks until' +
+      'ction blocks until' +
       ' the client responds or times out. There is no tool or mechanism to make the server' +
       ' cancel its own in-flight request mid-flight. Implementing this test would require' +
       ' adding a new tool to test-server.ts (e.g. trigger-sampling-then-cancel) that sends' +
       ' a sampling request and then immediately sends notifications/cancelled, which is' +
       ' outside the ownership scope of this test file.',
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
+
     async () => {},
   );
 });
@@ -139,7 +137,7 @@ describe('cancel already-completed request', () => {
         expect(echoResult.content[0]?.text).toBe('fast-request');
 
         // capture the ID of the now-completed request
-        const completedId = rawSession.lastRequestId as RequestId;
+        const completedId = rawSession.lastRequestId!;
 
         // send cancellation AFTER the result has already arrived
         await rawSession.sendNotification('notifications/cancelled', {
@@ -192,7 +190,7 @@ describe('race condition: response after cancel', () => {
           setTimeout(resolve, raceDurationMs / 2),
         );
 
-        const capturedId = rawSession.lastRequestId as RequestId;
+        const capturedId = rawSession.lastRequestId!;
 
         await rawSession.sendNotification('notifications/cancelled', {
           requestId: capturedId,

@@ -12,7 +12,6 @@ import { spawn } from 'node:child_process';
 import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
-
 import {
   createServerStdioClientContext,
   getStdioServerConfig,
@@ -373,7 +372,7 @@ describe('server-transport-stdio / 02-transport', () => {
       const errorResponse = await parseErrorPromise;
 
       expect(errorResponse.error).toBeDefined();
-      expect(errorResponse.error!.code).toBe(-32700);
+      expect(errorResponse.error!.code).toBe(-32_700);
 
       serverProcess.kill('SIGTERM');
     }, 30_000);

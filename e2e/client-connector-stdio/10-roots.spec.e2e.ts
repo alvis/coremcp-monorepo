@@ -54,13 +54,19 @@ describe('client-connector-stdio / 10-roots', () => {
        */
       // server-everything's get-roots-list tool sends roots/list from server to client
       // our connector should respond with the roots it was configured with
-      const toolResult = await ctx.connector.callTool('get-roots-list', {}) as CallToolResult;
+      const toolResult = (await ctx.connector.callTool(
+        'get-roots-list',
+        {},
+      )) as CallToolResult;
 
       expect(toolResult.content).toBeDefined();
       expect(toolResult.content.length).toBeGreaterThan(0);
 
       // the result should contain the roots that our connector provides
-      const textContent = toolResult.content[0] as { type: string; text: string };
+      const textContent = toolResult.content[0] as {
+        type: string;
+        text: string;
+      };
       expect(textContent.type).toBe('text');
     });
   });
@@ -102,9 +108,7 @@ describe('client-connector-stdio / 10-roots', () => {
       // our connector can send roots/list_changed notification
       // this should not throw - it's a fire-and-forget notification
       await expect(
-        ctx.connector.sendNotification(
-          'notifications/roots/list_changed',
-        ),
+        ctx.connector.sendNotification('notifications/roots/list_changed'),
       ).resolves.toBeUndefined();
     });
   });
@@ -120,7 +124,10 @@ describe('client-connector-stdio / 10-roots', () => {
        */
       // the connector was created without explicit roots,
       // so it should return an empty roots array or whatever the default is
-      const toolResult = await ctx.connector.callTool('get-roots-list', {}) as CallToolResult;
+      const toolResult = (await ctx.connector.callTool(
+        'get-roots-list',
+        {},
+      )) as CallToolResult;
 
       expect(toolResult.content).toBeDefined();
       expect(toolResult.isError).toBeFalsy();

@@ -165,10 +165,13 @@ describe('e2e:client-connector-stdio/tools', () => {
      * @see https://modelcontextprotocol.io/specification/2025-11-25/server/tools#calling-tools
      * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/mcp.ts (tools/call handler)
      */
-    const result = await ctx.connector.callTool('trigger-long-running-operation', {
-      duration: 1,
-      steps: 3,
-    });
+    const result = await ctx.connector.callTool(
+      'trigger-long-running-operation',
+      {
+        duration: 1,
+        steps: 3,
+      },
+    );
 
     expect(result.isError).toBeFalsy();
     expect(result.content).toBeDefined();

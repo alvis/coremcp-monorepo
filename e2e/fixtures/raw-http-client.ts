@@ -9,79 +9,22 @@
 import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
 
 import { CLIENT_INFO } from './index';
+import { buildMessage, unwrapResult } from './raw-message';
 
 import type { RequestId } from '@coremcp/protocol';
 
+import type { JsonRpcResponseMessage } from './raw-message';
+
 // TYPES //
-
-/** JSON-RPC request envelope for outgoing messages */
-interface JsonRpcRequestMessage {
-  /** JSON-RPC version identifier */
-  jsonrpc: typeof JSONRPC_VERSION;
-  /** unique request identifier */
-  id: RequestId;
-  /** method name to invoke */
-  method: string;
-  /** optional parameters for the method */
-  params?: Record<string, unknown>;
-}
-
-/** JSON-RPC response envelope for incoming messages */
-interface JsonRpcResponseMessage {
-  /** JSON-RPC version identifier */
-  jsonrpc: string;
-  /** request identifier matching the original request */
-  id: RequestId;
-  /** successful result payload */
-  result?: unknown;
-  /** error payload when the request failed */
-  error?: {
-    /** numeric error code */
-    code: number;
-    /** human-readable error description */
-    message: string;
-    /** optional additional error data */
-    data?: unknown;
-  };
-}
 
 /** raw HTTP response returned by sendRawMessage */
 export interface RawHttpResponse {
   /** HTTP status code */
   status: number;
-  /** response headers */
+  /** headers, of which tests read the session and the content type */
   headers: Headers;
   /** raw response body text */
   body: string;
-}
-
-/** raw HTTP MCP session for low-level protocol testing */
-export interface RawHttpSession {
-  /** the JSON-RPC request ID used by the most recent send or sendRequest call */
-  lastRequestId: RequestId | undefined;
-  /** session identifier assigned by the server */
-  sessionId: string;
-  /** sends a JSON-RPC request and returns the result */
-  send: (method: string, params?: Record<string, unknown>) => Promise<unknown>;
-  /** sends a JSON-RPC notification (no id field, no response expected) */
-  sendNotification: (
-    method: string,
-    params?: Record<string, unknown>,
-  ) => Promise<void>;
-  /** sends an arbitrary raw string to the server without JSON parsing or envelope wrapping */
-  sendRawMessage: (json: string) => Promise<RawHttpResponse>;
-  /** calls a tool with task metadata for async task lifecycle testing */
-  callToolWithTask: (
-    name: string,
-    args: Record<string, unknown>,
-    task: { ttl: number },
-  ) => Promise<unknown>;
-  /** opens an SSE stream for receiving server-to-client requests */
-  openSseStream: () => Promise<ReadableStream<Uint8Array>>;
-  /** sends a JSON-RPC response back to the server for a server-initiated request */
-  respondToRequest: (id: RequestId, result: unknown) => Promise<void>;
-  /** closes the session and releases resources */
-  close: () => Promise<void>;
 }
 
 // CONSTANTS //
@@ -95,67 +38,29 @@ const SSE_ACCEPT = 'text/event-stream';
 /** session header name used by MCP streamable HTTP transport */
 const SESSION_HEADER = 'Mcp-Session-Id';
 
-// FUNCTIONS //
+/** start of the line that carries the message of an SSE event */
+const SSE_DATA_PREFIX = 'data: ';
 
-/**
- * creates a raw HTTP MCP session by performing the initialization handshake
- *
- * sends the `initialize` request followed by `notifications/initialized` to
- * establish a session with the server. the returned session provides methods
- * for sending requests, calling tools with task metadata, and opening SSE streams.
- * @param mcpEndpoint full URL of the MCP HTTP endpoint
- * @returns initialized raw HTTP session
- * @throws when the server does not return a valid session ID or initialization fails
- */
-export async function createRawHttpSession(
-  mcpEndpoint: string,
-): Promise<RawHttpSession> {
-  let nextId = 1;
-  let sessionId = '';
-  let lastRequestId: RequestId | undefined;
+// SESSION //
+
+/** raw HTTP MCP session for low-level protocol testing */
+export class RawHttpSession {
+  /** the JSON-RPC request ID used by the most recent send call */
+  public lastRequestId: RequestId | undefined;
+
+  /** session identifier assigned by the server */
+  public sessionId = '';
+
+  readonly #endpoint: string;
+
+  #nextId = 1;
 
   /**
-   * builds a JSON-RPC request envelope with an auto-incremented ID
-   * @param method JSON-RPC method name
-   * @param params optional parameters for the method
-   * @returns complete JSON-RPC request envelope
+   * prepares a session, which starts with the initialize request
+   * @param endpoint full URL of the MCP HTTP endpoint
    */
-  function buildRequest(
-    method: string,
-    params?: Record<string, unknown>,
-  ): JsonRpcRequestMessage {
-    const id = nextId;
-    nextId += 1;
-
-    const message: JsonRpcRequestMessage = {
-      jsonrpc: JSONRPC_VERSION,
-      id,
-      method,
-    };
-
-    if (params !== undefined) {
-      message.params = params;
-    }
-
-    return message;
-  }
-
-  /**
-   * builds HTTP headers for a JSON-RPC POST request
-   * @returns headers object with content type, accept, and optional session ID
-   */
-  function buildHeaders(): Record<string, string> {
-    const headers: Record<string, string> = {
-      'Content-Type': JSON_CONTENT_TYPE,
-      Accept: `${JSON_CONTENT_TYPE}, ${SSE_ACCEPT}`,
-      'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
-    };
-
-    if (sessionId) {
-      headers[SESSION_HEADER] = sessionId;
-    }
-
-    return headers;
+  constructor(endpoint: string) {
+    this.#endpoint = endpoint;
   }
 
   /**
@@ -163,81 +68,35 @@ export async function createRawHttpSession(
    * @param method JSON-RPC method name
    * @param params optional parameters for the method
    * @returns the result field from the JSON-RPC response
-   * @throws when the server returns an error response or the request fails
    */
-  async function send(
+  public async send(
     method: string,
     params?: Record<string, unknown>,
   ): Promise<unknown> {
-    const request = buildRequest(method, params);
-    lastRequestId = request.id;
-    const response = await fetch(mcpEndpoint, {
-      method: 'POST',
-      headers: buildHeaders(),
-      body: JSON.stringify(request),
-    });
+    const id = this.#nextId;
+    this.#nextId += 1;
+    this.lastRequestId = id;
+
+    const response = await this.#post(
+      JSON.stringify(buildMessage(method, params, id)),
+    );
 
     // capture session ID from response headers if present
-    const responseSessionId = response.headers.get(SESSION_HEADER);
+    this.sessionId = response.headers.get(SESSION_HEADER) ?? this.sessionId;
 
-    if (responseSessionId) {
-      sessionId = responseSessionId;
-    }
-
-    const contentType = response.headers.get('content-type') ?? '';
-    let body: JsonRpcResponseMessage;
-
-    if (contentType.includes('text/event-stream')) {
-      // server responded with SSE format -- extract JSON from "data: " lines
-      const text = await response.text();
-      const jsonLine = text
-        .split('\n')
-        .find((line) => line.startsWith('data: '));
-
-      if (!jsonLine) {
-        throw new Error('SSE response contained no data line');
-      }
-
-      body = JSON.parse(jsonLine.slice(6)) as JsonRpcResponseMessage;
-    } else {
-      body = (await response.json()) as JsonRpcResponseMessage;
-    }
-
-    if (body.error) {
-      throw new Error(
-        `JSON-RPC error ${body.error.code}: ${body.error.message}`,
-      );
-    }
-
-    return body.result;
+    return unwrapResult(await parseResponse(response));
   }
 
   /**
    * sends a JSON-RPC notification to the server (no id field, fire-and-forget)
-   *
-   * notifications do not include an `id` field and the server is not expected
-   * to return a response body. used for cancellation and other one-way signals.
    * @param method JSON-RPC notification method name
    * @param params optional parameters for the notification
    */
-  async function sendNotification(
+  public async sendNotification(
     method: string,
     params?: Record<string, unknown>,
   ): Promise<void> {
-    const message: Record<string, unknown> = {
-      jsonrpc: JSONRPC_VERSION,
-      method,
-    };
-
-    if (params !== undefined) {
-      message.params = params;
-    }
-
-    await fetch(mcpEndpoint, {
-      method: 'POST',
-      headers: buildHeaders(),
-      body: JSON.stringify(message),
-    });
+    await this.#post(JSON.stringify(buildMessage(method, params)));
   }
 
   /**
@@ -248,62 +107,37 @@ export async function createRawHttpSession(
    * @param json raw string to send as the request body
    * @returns the raw HTTP response including status, headers, and body text
    */
-  async function sendRawMessage(json: string): Promise<RawHttpResponse> {
-    const response = await fetch(mcpEndpoint, {
-      method: 'POST',
-      headers: buildHeaders(),
-      body: json,
-    });
+  public async sendRawMessage(json: string): Promise<RawHttpResponse> {
+    const response = await this.#post(json);
+    const { status, headers } = response;
 
-    const body = await response.text();
-
-    return {
-      status: response.status,
-      headers: response.headers,
-      body,
-    };
+    return { status, headers, body: await response.text() };
   }
 
   /**
    * calls a tool with task metadata for async task lifecycle testing
    * @param name tool name to invoke
    * @param args tool arguments matching the tool's input schema
-   * @param task task metadata containing TTL configuration
-   * @param task.ttl
+   * @param task task metadata
+   * @param task.ttl milliseconds the server should keep the task for
    * @returns the result of the tool call including task information
    */
-  async function callToolWithTask(
+  public async callToolWithTask(
     name: string,
     args: Record<string, unknown>,
     task: { ttl: number },
   ): Promise<unknown> {
-    return send('tools/call', {
-      name,
-      arguments: args,
-      task: { ttl: task.ttl },
-    });
+    return this.send('tools/call', { name, arguments: args, task });
   }
 
   /**
    * opens an SSE stream for receiving server-to-client requests
-   *
-   * performs a GET request with the SSE accept header and session ID
-   * to establish a server-sent events stream for bidirectional communication.
    * @returns readable stream of SSE data
-   * @throws when the server does not return a valid response body
+   * @throws {Error} when the server does not return a valid response body
    */
-  async function openSseStream(): Promise<ReadableStream<Uint8Array>> {
-    const headers: Record<string, string> = {
-      Accept: SSE_ACCEPT,
-    };
-
-    if (sessionId) {
-      headers[SESSION_HEADER] = sessionId;
-    }
-
-    const response = await fetch(mcpEndpoint, {
-      method: 'GET',
-      headers,
+  public async openSseStream(): Promise<ReadableStream<Uint8Array>> {
+    const response = await fetch(this.#endpoint, {
+      headers: { Accept: SSE_ACCEPT, ...this.#sessionHeader },
     });
 
     if (!response.body) {
@@ -314,69 +148,107 @@ export async function createRawHttpSession(
   }
 
   /**
-   * sends a JSON-RPC response back to the server for a server-initiated request
-   *
-   * this posts a response envelope (not a request) to acknowledge or answer
-   * a server-to-client request received via the SSE stream.
+   * answers a server-to-client request received via the SSE stream
    * @param id request ID from the server-initiated request
    * @param result result payload to send back
    */
-  async function respondToRequest(
-    id: RequestId,
-    result: unknown,
-  ): Promise<void> {
-    const responseMessage = {
-      jsonrpc: JSONRPC_VERSION,
-      id,
-      result,
-    };
-
-    await fetch(mcpEndpoint, {
-      method: 'POST',
-      headers: buildHeaders(),
-      body: JSON.stringify(responseMessage),
-    });
+  public async respondToRequest(id: RequestId, result: unknown): Promise<void> {
+    await this.#post(JSON.stringify({ jsonrpc: JSONRPC_VERSION, id, result }));
   }
 
-  /**
-   * closes the session by sending a DELETE request to the server
-   */
-  async function close(): Promise<void> {
-    if (!sessionId) {
+  /** closes the session by sending a DELETE request to the server */
+  public async close(): Promise<void> {
+    if (!this.sessionId) {
       return;
     }
 
     try {
-      await fetch(mcpEndpoint, {
+      await fetch(this.#endpoint, {
         method: 'DELETE',
-        headers: { [SESSION_HEADER]: sessionId },
+        headers: this.#sessionHeader,
       });
     } catch {
       // best-effort cleanup; ignore errors during teardown
     }
   }
 
-  // perform initialization handshake
-  await send('initialize', {
+  /**
+   * names the session, once the server has assigned one
+   * @returns headers to add to a request
+   */
+  get #sessionHeader(): Record<string, string> {
+    return this.sessionId ? { [SESSION_HEADER]: this.sessionId } : {};
+  }
+
+  /**
+   * posts a body to the MCP endpoint
+   * @param body text to send, usually a JSON-RPC message
+   * @returns response whose body is still unread
+   */
+  async #post(body: string): Promise<Response> {
+    return fetch(this.#endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': JSON_CONTENT_TYPE,
+        'Accept': `${JSON_CONTENT_TYPE}, ${SSE_ACCEPT}`,
+        'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+        ...this.#sessionHeader,
+      },
+      body,
+    });
+  }
+}
+
+// FUNCTIONS //
+
+/**
+ * creates a raw HTTP MCP session by performing the initialization handshake
+ * @param mcpEndpoint full URL of the MCP HTTP endpoint
+ * @returns initialized raw HTTP session
+ */
+export async function createRawHttpSession(
+  mcpEndpoint: string,
+): Promise<RawHttpSession> {
+  const session = new RawHttpSession(mcpEndpoint);
+
+  await session.send('initialize', {
     protocolVersion: LATEST_PROTOCOL_VERSION,
-    capabilities: { roots: { listChanged: true }, sampling: { context: {}, tools: {} } },
+    capabilities: {
+      roots: { listChanged: true },
+      sampling: { context: {}, tools: {} },
+    },
     clientInfo: CLIENT_INFO,
   });
+  await session.sendNotification('notifications/initialized');
 
-  // send initialized notification (no id field per JSON-RPC 2.0 -- notifications must not include id)
-  await sendNotification('notifications/initialized');
+  return session;
+}
 
-  return {
-    get lastRequestId() {
-      return lastRequestId;
-    },
-    sessionId,
-    send,
-    sendNotification,
-    sendRawMessage,
-    callToolWithTask,
-    openSseStream,
-    respondToRequest,
-    close,
-  };
+/**
+ * reads the JSON-RPC answer from a response, whether sent as JSON or as an event
+ * @param response response to a JSON-RPC request
+ * @returns parsed answer
+ * @throws {Error} when the event stream carries no message
+ */
+async function parseResponse(
+  response: Response,
+): Promise<JsonRpcResponseMessage> {
+  const contentType = response.headers.get('content-type') ?? '';
+
+  if (!contentType.includes(SSE_ACCEPT)) {
+    return (await response.json()) as JsonRpcResponseMessage;
+  }
+
+  const text = await response.text();
+  const line = text
+    .split('\n')
+    .find((candidate) => candidate.startsWith(SSE_DATA_PREFIX));
+
+  if (!line) {
+    throw new Error('SSE response contained no data line');
+  }
+
+  return JSON.parse(
+    line.slice(SSE_DATA_PREFIX.length),
+  ) as JsonRpcResponseMessage;
 }
