@@ -7,6 +7,7 @@
  */
 
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
@@ -98,9 +99,14 @@ export async function installPackages(): Promise<InstalledProject> {
     await run('pnpm', ['run', 'build'], REPOSITORY_ROOT);
 
     const folders = await readdir(PACKAGES_ROOT);
-    const packages = await Promise.all(
-      folders.map(async (folder) => unpackPackage(folder, store)),
-    );
+    const unpacking = folders
+      .filter((folder) =>
+        existsSync(join(PACKAGES_ROOT, folder, 'package.json')),
+      )
+      .map(async (folder) => unpackPackage(folder, store));
+    // when one fails, the others must not write into a folder being deleted
+    await Promise.allSettled(unpacking);
+    const packages = await Promise.all(unpacking);
 
     for (const { name, published } of packages) {
       await link(join(store, name), join(directory, 'node_modules', name));
