@@ -732,14 +732,14 @@ describe('cl:HttpMcpConnector', () => {
   });
 
   describe('OAuth Flow', () => {
-    describe('fn:submitAuthCode', () => {
-      it('should reject code exchange when metadata not set', async () => {
+    describe('mt:submitAuthResponse', () => {
+      it('should reject an answer nobody asked for', async () => {
         const { transport } = createHttpTransport();
 
         await expect(
-          transport.submitAuthCode('code', 'https://myapp.com/callback'),
+          transport.submitAuthResponse('https://myapp.com/callback?code=code'),
         ).rejects.toThrow(
-          'Cannot exchange code: authorization server metadata not available. Must receive OAuth challenge first.',
+          'Authorization response does not belong to a pending authorization request',
         );
       });
     });

@@ -35,6 +35,7 @@ describe('fn:exchangeCodeForTokens', () => {
         redirectUri: 'https://myapp.com/callback?code=abc',
         code: 'authorization-code',
         codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
       },
       mockRefreshCallback,
     );
@@ -53,6 +54,7 @@ describe('fn:exchangeCodeForTokens', () => {
         redirectUri: 'https://myapp.com/callback?code=abc',
         code: 'authorization-code',
         codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
       },
       mockRefreshCallback,
     );
@@ -64,6 +66,7 @@ describe('fn:exchangeCodeForTokens', () => {
         redirectUri: 'https://myapp.com/callback?code=abc',
         code: 'authorization-code',
         codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
       },
     );
   });
@@ -83,6 +86,7 @@ describe('fn:exchangeCodeForTokens', () => {
         redirectUri: 'https://myapp.com/callback?code=abc',
         code: 'authorization-code',
         codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
       },
       mockRefreshCallback,
     );
@@ -107,6 +111,7 @@ describe('fn:exchangeCodeForTokens', () => {
         redirectUri: 'https://myapp.com/callback?code=abc',
         code: 'authorization-code',
         codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
       },
       mockRefreshCallback,
     );
@@ -131,6 +136,7 @@ describe('fn:exchangeCodeForTokens', () => {
           redirectUri: 'https://myapp.com/callback?code=abc',
           code: 'authorization-code',
           codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
         },
         mockRefreshCallback,
       ),
@@ -144,6 +150,7 @@ describe('fn:exchangeCodeForTokens', () => {
           redirectUri: 'https://myapp.com/callback?code=abc',
           code: 'authorization-code',
           codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
         },
         mockRefreshCallback,
       ),
@@ -168,6 +175,7 @@ describe('fn:exchangeCodeForTokens', () => {
           redirectUri: 'https://myapp.com/callback?code=abc',
           code: 'authorization-code',
           codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
         },
         mockRefreshCallback,
       ),
@@ -186,6 +194,7 @@ describe('fn:exchangeCodeForTokens', () => {
           redirectUri: 'https://myapp.com/callback?code=abc',
           code: 'authorization-code',
           codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
         },
         mockRefreshCallback,
       ),
@@ -199,6 +208,7 @@ describe('fn:exchangeCodeForTokens', () => {
           redirectUri: 'https://myapp.com/callback?code=abc',
           code: 'authorization-code',
           codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
         },
         mockRefreshCallback,
       ),

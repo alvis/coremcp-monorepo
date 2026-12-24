@@ -115,36 +115,43 @@ The HTTP connector provides robust OAuth 2.1 authentication powered by the indus
 
 - 🔐 **OAuth 2.1** with PKCE (RFC 7636) for public clients
 - 🔄 **Automatic Token Refresh** (proactive refresh 5 minutes before expiration)
-- 🎫 **Dynamic Client Registration** (RFC 7591) when supported by authorization server
+- 🎫 **Bound to its authorization server** - the client ID is never offered to another issuer, and answers from one are refused (RFC 9207)
 - 🛡️ **Secure by Default** - HTTPS-only endpoints, audience validation, state protection
-- 📋 **RFC Compliance** - RFC 9728 (resource metadata), RFC 8707 (resource parameter)
+- 📋 **RFC Compliance** - RFC 9728 (resource metadata), RFC 8707 (resource parameter), RFC 9207 (issuer identification)
 
 #### Basic OAuth Flow
 
 ```typescript
-import { HttpMcpConnector } from '@coremcp/client-http';
-import { MemoryTokenStore } from '@coremcp/client-http/oauth';
-
-const tokenStore = new MemoryTokenStore();
+import {
+  AuthorizationRequiredError,
+  HttpMcpConnector,
+} from '@coremcp/client-http';
 
 const connector = new HttpMcpConnector({
   name: 'oauth-server',
   url: 'https://api.example.com/mcp',
   oauth: {
     clientId: 'my-client-id', // Your OAuth client ID
+    issuer: 'https://auth.example.com', // Where the client ID is registered
     redirectUri: 'https://myapp.com/oauth/callback',
     tokenStore,
-    onAuth: async (url) => {
-      console.log('Please authorize:', url);
-      // Open browser or display URL to user
-      const code = await getUserAuthCode(); // Your implementation
-      return code;
-    },
+    onAuth: async (url) => openBrowser(url),
   },
 });
 
-await connector.connect();
+try {
+  await connector.connect();
+} catch (error) {
+  if (!(error instanceof AuthorizationRequiredError)) throw error;
+
+  // the full URL the user was sent back to, including its parameters
+  const responseUrl = await waitForCallback();
+  await connector.submitAuthResponse(responseUrl);
+  await connector.connect();
+}
 ```
+
+Without `issuer`, the connector takes the first authorization server the MCP server names and stays with it.
 
 #### Advanced OAuth Configuration
 
@@ -154,12 +161,10 @@ const connector = new HttpMcpConnector({
   url: 'https://api.example.com/mcp',
   oauth: {
     clientId: 'my-registered-client-id',
+    issuer: 'https://auth.example.com',
     redirectUri: 'https://myapp.com/oauth/callback',
     tokenStore,
-    onAuth: async (url) => {
-      // Handle authorization flow
-      return await getAuthorizationCode(url);
-    },
+    onAuth: async (url) => openBrowser(url),
     additionalScopes: ['custom.scope'], // Optional extra scopes beyond server requirements
   },
 });
@@ -168,13 +173,15 @@ const connector = new HttpMcpConnector({
 **How OAuth Works in @coremcp/client-http**:
 
 1. **Challenge Detection**: Server responds with `401 Unauthorized` + `WWW-Authenticate` header
-2. **Metadata Discovery**: Connector fetches OAuth metadata via RFC 9728 resource metadata
-3. **Authorization URL**: Generates authorization URL with PKCE code challenge
+2. **Metadata Discovery**: Connector fetches resource metadata (RFC 9728) and authorization server metadata (RFC 8414). It refuses metadata that speaks for another server
+3. **Authorization URL**: Generates authorization URL with PKCE code challenge, state and the scopes named by the challenge
 4. **User Authorization**: `onAuth` callback receives URL for user to authorize
-5. **Token Exchange**: After user authorizes, call `submitAuthCode()` to exchange authorization code for tokens
+5. **Token Exchange**: After user authorizes, pass the URL they were redirected to into `submitAuthResponse()`. It checks who answered before exchanging the code for tokens
    - The request that was challenged fails with `AuthorizationRequiredError`, including `connect()`. Repeat it once the tokens are there
 6. **Automatic Refresh**: Tokens are automatically refreshed 5 minutes before expiration
-7. **Secure Storage**: Tokens stored per-issuer in your `TokenStore` implementation
+7. **More Scopes**: When a request needs more scopes, `onAuth` is called again with all scopes requested so far
+
+Tokens currently live as long as the connector. It does not read or write the `TokenStore` yet.
 
 #### Token Store Implementation
 

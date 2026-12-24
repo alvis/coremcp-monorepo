@@ -56,7 +56,7 @@ const JWT_PAYLOAD_INDEX = 1;
  * const manager = new TokenRefreshManager(
  *   currentToken,
  *   async () => {
- *     return await refreshAccessToken(authServer, clientId, refreshToken);
+ *     return await refreshAccessToken(authServer, { clientId, refreshToken, resource });
  *   }
  * );
  *
@@ -74,6 +74,9 @@ export class TokenRefreshManager {
 
   /** token expiration timestamp in milliseconds */
   #expiresAt: number;
+
+  /** refresh in progress, since a rotated refresh token works only once */
+  #refreshing?: Promise<string>;
 
   /** expiration buffer in milliseconds (5 minutes) */
   readonly #expirationBufferMs =
@@ -112,6 +115,18 @@ export class TokenRefreshManager {
     }
 
     // Token expiring soon or expired, refresh it
+    this.#refreshing ??= this.#refresh().finally(() => {
+      this.#refreshing = undefined;
+    });
+
+    return this.#refreshing;
+  }
+
+  /**
+   * obtains a new token and keeps it
+   * @returns new access token
+   */
+  async #refresh(): Promise<string> {
     const tokenResponse = await this.#refreshFunction();
 
     // Update internal state with new token and expiration

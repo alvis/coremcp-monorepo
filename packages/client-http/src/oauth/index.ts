@@ -11,6 +11,7 @@ export { TokenRefreshManager } from './token-refresh-manager';
 // OAuth flow coordinators for testability
 export { handleAuthorizationChallenge } from './authorization-flow';
 export { exchangeCodeForTokens } from './token-exchange-flow';
+export { OAuthSession } from './oauth-session';
 
 // re-export WWW-Authenticate header parsing (still needed)
 export * from './header-parser';
@@ -23,7 +24,10 @@ export type {
   AuthorizationCodeGrant,
   AuthorizationUrlRequest,
   DiscoveryResult,
+  DiscoveryTarget,
+  RefreshTokenGrant,
 } from './openid-client-adapter';
+export type { OAuthSessionParams, OAuthTokens } from './oauth-session';
 export type { RefreshFunction } from './token-refresh-manager';
 export type { TokenExchangeResult } from './token-exchange-flow';
 
