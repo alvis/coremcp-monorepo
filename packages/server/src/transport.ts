@@ -40,7 +40,7 @@ export interface ServerTransportOptions {
 /** abstract base class for mcp transport implementations */
 export abstract class ServerTransport {
   #server: McpServer;
-  #isServerStarted: boolean;
+  #isServerStarted = false;
   #log?: Log;
 
   /**
@@ -48,7 +48,6 @@ export abstract class ServerTransport {
    * @param options transport configuration options including MCP server and optional logger
    */
   constructor(options: ServerTransportOptions) {
-    this.#isServerStarted = false;
     this.#log = options.log;
     this.#server = options.mcpServer;
 

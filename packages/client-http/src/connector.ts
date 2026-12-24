@@ -121,7 +121,7 @@ export class HttpMcpConnector extends McpConnector {
   /** MCP session ID assigned by server during initialization */
   #sessionId?: string;
   /** tracked stream handler promises for coordinated shutdown */
-  #streamHandlers: Promise<void>[] = [];
+  #streamHandlers: Array<Promise<void>> = [];
 
   /**
    * creates new HTTP MCP connector instance
@@ -222,9 +222,7 @@ export class HttpMcpConnector extends McpConnector {
     await this[send](this[initializeRequest]);
   }
 
-  /**
-   * closes HTTP transport, sends session termination, and cleans up SSE resources
-   */
+  /** closes HTTP transport, sends session termination, and cleans up SSE resources */
   protected async [disconnect](): Promise<void> {
     // 1. abort SSE streams first to stop reconnection attempts
     if (this.#abortController) {
@@ -276,13 +274,13 @@ export class HttpMcpConnector extends McpConnector {
     return {
       'Accept': 'text/event-stream, application/json',
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token && { Authorization: `Bearer ${token}` }),
       // Include MCP-Protocol-Version header after initialization per REQUIREMENTS.md:16
-      ...(this.info.protocolVersion
-        ? { 'MCP-Protocol-Version': this.info.protocolVersion }
-        : {}),
+      ...(this.info.protocolVersion && {
+        'MCP-Protocol-Version': this.info.protocolVersion,
+      }),
       // Include MCP-Session-ID header if assigned by server per REQUIREMENTS.md:17
-      ...(this.#sessionId ? { 'Mcp-Session-Id': this.#sessionId } : {}),
+      ...(this.#sessionId && { 'Mcp-Session-Id': this.#sessionId }),
       ...this.#headers,
     };
   }
@@ -416,13 +414,13 @@ export class HttpMcpConnector extends McpConnector {
       headers: {
         Accept: 'text/event-stream',
         // Include MCP-Protocol-Version header after initialization per REQUIREMENTS.md:16
-        ...(this.info.protocolVersion
-          ? { 'MCP-Protocol-Version': this.info.protocolVersion }
-          : {}),
+        ...(this.info.protocolVersion && {
+          'MCP-Protocol-Version': this.info.protocolVersion,
+        }),
         // Include MCP-Session-ID header if assigned by server per REQUIREMENTS.md:17
-        ...(this.#sessionId ? { 'Mcp-Session-Id': this.#sessionId } : {}),
+        ...(this.#sessionId && { 'Mcp-Session-Id': this.#sessionId }),
         ...this.#headers,
-        ...(lastEventId ? { 'Last-Event-Id': lastEventId } : {}),
+        ...(lastEventId && { 'Last-Event-Id': lastEventId }),
       },
     });
 
@@ -511,9 +509,7 @@ export class HttpMcpConnector extends McpConnector {
     }
   }
 
-  /**
-   * sets up event stream after connection established
-   */
+  /** sets up event stream after connection established */
   async #onInitialized(): Promise<void> {
     // establish event stream for server messages
     const streamPromise = handleStream({

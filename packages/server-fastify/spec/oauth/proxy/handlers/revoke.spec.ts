@@ -54,7 +54,7 @@ describe('fn:handleRevoke', () => {
   let config: OAuthProxyConfig;
   let testClientId: string;
   let testClientSecret: string;
-  const originalFetch = globalThis.fetch;
+  const originalFetch = fetch;
 
   beforeEach(async () => {
     storage = new MemoryProxyStorageAdapter();

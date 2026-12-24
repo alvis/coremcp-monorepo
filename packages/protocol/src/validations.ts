@@ -187,9 +187,9 @@ export function createMessageValidator<M>(
       const validationMessage = ajv.errorsText(verify.errors);
 
       throw new Error(`Validation error for ${name}: ${validationMessage}`);
-    } else {
-      return message as M;
     }
+
+    return message as M;
   };
 }
 
@@ -429,6 +429,10 @@ function createNotificationValidators(
   };
 }
 
+/**
+ * @param version
+ * @param method
+ */
 function createUnsupportedRequestValidator<M>(
   version: string,
   method: string,
@@ -438,6 +442,10 @@ function createUnsupportedRequestValidator<M>(
   };
 }
 
+/**
+ * @param version
+ * @param method
+ */
 function createUnsupportedResultValidator<M>(
   version: string,
   method: string,
@@ -447,6 +455,10 @@ function createUnsupportedResultValidator<M>(
   };
 }
 
+/**
+ * @param version
+ * @param method
+ */
 function createUnsupportedNotificationValidator<M>(
   version: string,
   method: string,
@@ -456,6 +468,10 @@ function createUnsupportedNotificationValidator<M>(
   };
 }
 
+/**
+ * @param value
+ * @param name
+ */
 function assertObject(
   value: unknown,
   name: string,
@@ -465,18 +481,30 @@ function assertObject(
   }
 }
 
+/**
+ * @param value
+ * @param name
+ */
 function assertString(value: unknown, name: string): asserts value is string {
   if (typeof value !== 'string') {
-    throw new Error(`Validation error for ${name}: must be a string`);
+    throw new TypeError(`Validation error for ${name}: must be a string`);
   }
 }
 
+/**
+ * @param value
+ * @param name
+ */
 function assertNumber(value: unknown, name: string): asserts value is number {
   if (typeof value !== 'number') {
-    throw new Error(`Validation error for ${name}: must be a number`);
+    throw new TypeError(`Validation error for ${name}: must be a number`);
   }
 }
 
+/**
+ * @param task
+ * @param name
+ */
 function assertTaskShape(task: unknown, name: string): void {
   assertObject(task, name);
   assertString(task.taskId, `${name}.taskId`);
@@ -489,7 +517,10 @@ function assertTaskShape(task: unknown, name: string): void {
   }
 }
 
-/** wraps a validation callback in a MessageValidator that casts via unconstrained generic after validation passes */
+/**
+ * wraps a validation callback in a MessageValidator that casts via unconstrained generic after validation passes
+ * @param validate
+ */
 function createAssertionValidator<M>(
   validate: (message: JsonRpcMessage) => void,
 ): MessageValidator<M> {
@@ -563,7 +594,7 @@ const validateCreateMessageRequest20251125 =
     }
     assertObject(message.params, 'CreateMessageRequest.params');
     if (!Array.isArray(message.params.messages)) {
-      throw new Error(
+      throw new TypeError(
         'Validation error for CreateMessageRequest.params.messages: must be an array',
       );
     }
@@ -666,7 +697,7 @@ const validateListTasksResult20251125 =
   createAssertionValidator<ListTasksResult>((message) => {
     assertObject(message.result, 'ListTasksResult');
     if (!Array.isArray(message.result.tasks)) {
-      throw new Error(
+      throw new TypeError(
         'Validation error for ListTasksResult.tasks: must be an array',
       );
     }

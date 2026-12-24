@@ -75,7 +75,7 @@ describe('cl:LocalSessionStore', () => {
         2, // second call to writeFile
         expect.stringMatching(
           new RegExp(
-            `${testTimestampIndexPath.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}/\\d+-test-session-000000001`,
+            String.raw`${testTimestampIndexPath.replace(/[.*+?^${}()|[\\]\\\\]/g, String.raw`\\$&`)}/\d+-test-session-000000001`,
           ),
         ),
         '',
@@ -394,7 +394,7 @@ describe('cl:LocalSessionStore', () => {
             id: 'old-event',
             type: 'channel-started' as const,
             channelId: 'test-channel',
-            occurredAt: now - 10000, // very old event
+            occurredAt: now - 10_000, // very old event
           },
         ],
       };
@@ -473,7 +473,7 @@ describe('cl:LocalSessionStore', () => {
             id: 'old-event-2',
             type: 'channel-started' as const,
             channelId: 'test-channel',
-            occurredAt: now - 10000, // very old event
+            occurredAt: now - 10_000, // very old event
           },
         ],
       };
@@ -523,7 +523,7 @@ describe('cl:LocalSessionStore', () => {
             id: 'rebuild-event',
             type: 'channel-started' as const,
             channelId: 'test-channel',
-            occurredAt: Date.now() - 10000, // old event to trigger cleanup and rebuild
+            occurredAt: Date.now() - 10_000, // old event to trigger cleanup and rebuild
           },
         ],
       };
@@ -564,7 +564,7 @@ describe('cl:LocalSessionStore', () => {
             id: 'rebuild-event-2',
             type: 'channel-started' as const,
             channelId: 'test-channel',
-            occurredAt: Date.now() - 10000, // old event to trigger cleanup and rebuild
+            occurredAt: Date.now() - 10_000, // old event to trigger cleanup and rebuild
           },
         ],
       };
@@ -616,7 +616,7 @@ describe('cl:LocalSessionStore', () => {
             id: 'rebuild-event-3',
             type: 'channel-started' as const,
             channelId: 'test-channel',
-            occurredAt: Date.now() - 10000, // old event to trigger cleanup and rebuild
+            occurredAt: Date.now() - 10_000, // old event to trigger cleanup and rebuild
           },
         ],
       };

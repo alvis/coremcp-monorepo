@@ -1,6 +1,6 @@
 /**
- * @file tests for RootManager root directory operations
  * @module spec/roots
+ * @file tests for RootManager root directory operations
  * @description
  * this test suite validates the RootManager's ability to manage root directories
  * for MCP clients. It covers:

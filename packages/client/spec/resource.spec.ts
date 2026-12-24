@@ -1,6 +1,6 @@
 /**
- * @file tests for ResourceManager cross-server resource operations
  * @module spec/resource
+ * @file tests for ResourceManager cross-server resource operations
  * @description
  * this test suite validates the ResourceManager's ability to coordinate resource
  * operations across multiple connected MCP servers. It covers:

@@ -375,11 +375,7 @@ export class McpServer {
     });
 
     /* istanbul ignore next */
-    if (replayed !== undefined) {
-      return replayed;
-    }
-
-    return context.waitUntilClosed;
+    return replayed !== undefined ? replayed : context.waitUntilClosed;
   }
 
   /**

@@ -78,18 +78,14 @@ export function extractMessageFromEvent(
       | SessionAssistantMessageEvent
     )['message']
   | null {
-  if (
-    event.type === 'channel-started' ||
+  return event.type === 'channel-started' ||
     event.type === 'channel-ended' ||
     event.type === 'abort'
-  ) {
-    return null;
-  }
-
-  return (
-    event as
-      | SessionServerMessageEvent
-      | SessionClientMessageEvent
-      | SessionAssistantMessageEvent
-  ).message;
+    ? null
+    : (
+        event as
+          | SessionServerMessageEvent
+          | SessionClientMessageEvent
+          | SessionAssistantMessageEvent
+      ).message;
 }

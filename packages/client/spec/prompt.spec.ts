@@ -1,6 +1,6 @@
 /**
- * @file tests for PromptManager cross-server prompt operations
  * @module spec/prompt
+ * @file tests for PromptManager cross-server prompt operations
  * @description
  * this test suite validates the PromptManager's ability to coordinate prompt
  * operations across multiple connected MCP servers. It covers:
@@ -137,7 +137,7 @@ describe('PromptManager', () => {
     });
 
     it('should return cached prompts when available', async () => {
-      const cacheManager = new CacheManager({ ttl: 60000 });
+      const cacheManager = new CacheManager({ ttl: 60_000 });
       const managerWithCache = new PromptManager(
         mockConnectionManager,
         cacheManager,
@@ -277,7 +277,7 @@ describe('PromptManager', () => {
     });
 
     it('should return cached prompts for specific server when available', async () => {
-      const cacheManager = new CacheManager({ ttl: 60000 });
+      const cacheManager = new CacheManager({ ttl: 60_000 });
       const managerWithCache = new PromptManager(
         mockConnectionManager,
         cacheManager,

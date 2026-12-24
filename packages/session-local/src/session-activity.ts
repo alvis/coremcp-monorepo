@@ -17,9 +17,7 @@ export function computeLastActivity(events: SessionEvent[]): number {
  * @returns session id or null if filename is invalid
  */
 export function filenameToSessionId(filename?: string | null): string | null {
-  if (!filename?.endsWith('.json')) {
-    return null;
-  }
-
-  return filename.slice(0, -'.json'.length);
+  return !filename?.endsWith('.json')
+    ? null
+    : filename.slice(0, -'.json'.length);
 }

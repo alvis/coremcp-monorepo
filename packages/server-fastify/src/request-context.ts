@@ -23,11 +23,7 @@ export function lastHeader(
 
   for (const [key, value] of Object.entries(headers)) {
     if (key.toLowerCase() === targetHeader) {
-      if (Array.isArray(value)) {
-        return value[value.length - 1];
-      }
-
-      return value;
+      return Array.isArray(value) ? value.at(-1) : value;
     }
   }
 
@@ -42,11 +38,9 @@ export function lastHeader(
 export function extractBearerToken(
   header: string | undefined,
 ): string | undefined {
-  if (!header?.match(/^bearer /i)) {
-    return undefined;
-  }
-
-  return header.replace(/^bearer /i, '');
+  return !header?.match(/^bearer /i)
+    ? undefined
+    : header.replace(/^bearer /i, '');
 }
 
 /**

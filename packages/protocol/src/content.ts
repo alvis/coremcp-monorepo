@@ -3,9 +3,9 @@
  * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/content
  */
 
+import type { JsonifibleObject } from '#json';
 import type { Annotations, Role } from '#primitives';
 import type { BlobResourceContents, TextResourceContents } from '#resources';
-import type { JsonifibleObject } from '#json';
 
 /** textual content that can be processed directly by LLMs and displayed to users _(since 2024-11-05)_ */
 export type TextContent = {

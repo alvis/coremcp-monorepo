@@ -4,9 +4,7 @@ import type { IncomingHttpHeaders } from 'undici/types/header';
 
 import type { TestServerInstance } from './setup';
 
-/**
- * http request options for test client
- */
+/** http request options for test client */
 export interface RequestOptions {
   /** http method */
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'OPTIONS';
@@ -20,9 +18,7 @@ export interface RequestOptions {
   token?: string;
 }
 
-/**
- * http response from test client
- */
+/** http response from test client */
 export interface RequestResponse<T = unknown> {
   /** http status code */
   status: number;
@@ -34,9 +30,7 @@ export interface RequestResponse<T = unknown> {
   text: string;
 }
 
-/**
- * sse connection interface for testing
- */
+/** sse connection interface for testing */
 export interface SSEConnection {
   /** session id for the connection */
   sessionId: string;
@@ -48,9 +42,7 @@ export interface SSEConnection {
   readonly isOpen: boolean;
 }
 
-/**
- * sse event data
- */
+/** sse event data */
 export interface SSEEvent {
   /** event type */
   event?: string;
@@ -62,9 +54,9 @@ export interface SSEEvent {
 
 /**
  * makes an http request to the test server using undici
- * @param server - test server instance
- * @param path - request path (relative to server base url)
- * @param options - request options
+ * @param server test server instance
+ * @param path request path (relative to server base url)
+ * @param options request options
  * @returns parsed response with status, headers, and data
  */
 export async function makeRequest<T = unknown>(
@@ -108,7 +100,6 @@ export async function makeRequest<T = unknown>(
   let data: T;
   try {
     if (text.startsWith('data:')) {
-      // eslint-disable-next-line sonarjs/slow-regex -- safe for SSE parsing in tests, input limited to single SSE event
       const sseMatch = /^data:\s*([^\n]+)(?:\n\n|$)/.exec(text);
       data = sseMatch ? (JSON.parse(sseMatch[1]!) as T) : ({} as T);
     } else {
@@ -128,9 +119,9 @@ export async function makeRequest<T = unknown>(
 
 /**
  * connects to the SSE endpoint (GET /mcp) and returns connection interface
- * @param server - test server instance
- * @param sessionId - session id for the connection (required for GET /mcp)
- * @param options - request options (headers, token)
+ * @param server test server instance
+ * @param sessionId session id for the connection (required for GET /mcp)
+ * @param options request options (headers, token)
  * @returns sse connection interface
  */
 export async function connectSSE(
@@ -174,11 +165,11 @@ export async function connectSSE(
 
       for (const line of lines) {
         if (line.startsWith('event:')) {
-          event.event = line.substring(6).trim();
+          event.event = line.slice(6).trim();
         } else if (line.startsWith('data:')) {
-          event.data = line.substring(5).trim();
+          event.data = line.slice(5).trim();
         } else if (line.startsWith('id:')) {
-          event.id = line.substring(3).trim();
+          event.id = line.slice(3).trim();
         } else if (line === '') {
           if (event.data !== undefined) {
             const completeEvent: SSEEvent = {
@@ -246,9 +237,9 @@ export async function connectSSE(
 
 /**
  * waits for an sse event matching the predicate
- * @param connection - sse connection
- * @param predicate - function to test each event
- * @param timeoutMs - maximum time to wait in milliseconds
+ * @param connection sse connection
+ * @param predicate function to test each event
+ * @param timeoutMs maximum time to wait in milliseconds
  * @returns matching sse event
  * @throws {Error} when timeout reached or connection closes
  */
@@ -286,8 +277,8 @@ export async function waitForSSEEvent(
 
 /**
  * creates a valid access token for testing
- * @param clientId - oauth client id
- * @param scopes - token scopes
+ * @param clientId oauth client id
+ * @param scopes token scopes
  * @returns access token string
  */
 export function getValidToken(
@@ -295,28 +286,28 @@ export function getValidToken(
   scopes = 'mcp',
 ): string {
   const timestamp = Date.now();
-  const random = Math.random().toString(36).substring(7);
+  const random = Math.random().toString(36).slice(7);
 
   return `valid_token_${clientId}_${scopes.replace(/\s+/g, '_')}_${timestamp}_${random}`;
 }
 
 /**
  * creates an expired access token for testing
- * @param clientId - oauth client id
+ * @param clientId oauth client id
  * @returns expired access token string
  */
 export function getExpiredToken(clientId = 'test-client'): string {
-  const timestamp = Date.now() - 7200000;
-  const random = Math.random().toString(36).substring(7);
+  const timestamp = Date.now() - 7_200_000;
+  const random = Math.random().toString(36).slice(7);
 
   return `expired_token_${clientId}_${timestamp}_${random}`;
 }
 
 /**
  * asserts that response contains oauth error
- * @param response - http response to check
- * @param expectedError - expected oauth error code
- * @param expectedDescription - optional expected error description
+ * @param response http response to check
+ * @param expectedError expected oauth error code
+ * @param expectedDescription optional expected error description
  */
 export function expectOAuthError(
   response: RequestResponse,
@@ -347,7 +338,7 @@ export function expectOAuthError(
 
 /**
  * asserts that response is a valid mcp json-rpc response
- * @param response - http response to check
+ * @param response http response to check
  */
 export function expectMCPResponse(response: RequestResponse): void {
   if (response.status !== 200) {
@@ -384,8 +375,8 @@ export function expectMCPResponse(response: RequestResponse): void {
 
 /**
  * asserts that response is a valid mcp json-rpc error
- * @param response - http response to check
- * @param expectedCode - expected error code
+ * @param response http response to check
+ * @param expectedCode expected error code
  */
 export function expectMCPError(
   response: RequestResponse,
@@ -419,9 +410,9 @@ export function expectMCPError(
 
 /**
  * waits for a condition to be true with timeout
- * @param condition - function to check
- * @param timeoutMs - maximum time to wait
- * @param intervalMs - polling interval
+ * @param condition function to check
+ * @param timeoutMs maximum time to wait
+ * @param intervalMs polling interval
  * @returns true when condition met
  * @throws {Error} when timeout reached
  */

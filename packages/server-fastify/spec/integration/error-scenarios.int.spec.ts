@@ -29,7 +29,7 @@ describe('error scenarios', () => {
       jsonrpc: '2.0',
       id: null,
       error: {
-        code: -32700,
+        code: -32_700,
         message: 'Parse error',
       },
     });

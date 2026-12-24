@@ -360,7 +360,7 @@ describe('fn:getVersionedValidators', () => {
                 ) => void;
 
                 expect(() => validateFn(message as JsonRpcMessage)).toThrow(
-                  new RegExp(`Validation error for \\w+`),
+                  new RegExp(String.raw`Validation error for \w+`),
                 );
               });
             });
@@ -392,7 +392,7 @@ describe('fn:getVersionedValidators', () => {
                 ) => void;
 
                 expect(() => validateFn(message as JsonRpcMessage)).toThrow(
-                  new RegExp(`Validation error for \\w+`),
+                  new RegExp(String.raw`Validation error for \w+`),
                 );
               });
             });
@@ -424,7 +424,7 @@ describe('fn:getVersionedValidators', () => {
                 ) => void;
 
                 expect(() => validateFn(message as JsonRpcMessage)).toThrow(
-                  new RegExp(`Validation error for \\w+`),
+                  new RegExp(String.raw`Validation error for \w+`),
                 );
               });
             });
@@ -554,7 +554,7 @@ describe('fn:getVersionedValidators', () => {
         params: {
           name: 'data-processor',
           arguments: {
-            data: 'x'.repeat(10000),
+            data: 'x'.repeat(10_000),
           },
         },
       };
@@ -788,11 +788,9 @@ describe('fn:validateJsonRpcMessage', () => {
 
     it('should handle deeply nested params', () => {
       const createDeepObject = (depth: number): any => {
-        if (depth === 0) {
-          return { value: 'deep' };
-        }
-
-        return { nested: createDeepObject(depth - 1) };
+        return depth === 0
+          ? { value: 'deep' }
+          : { nested: createDeepObject(depth - 1) };
       };
 
       const validMessage = {

@@ -79,7 +79,7 @@ export const sessionWithTools = new Session(
           type: 'object',
           properties: {},
           required: [],
-        } as Tool['inputSchema'],
+        },
       },
     ],
   },
@@ -171,7 +171,7 @@ export const commonTestTools: Tool[] = [
       type: 'object',
       properties: { text: { type: 'string' } },
       required: ['text'],
-    } as Tool['inputSchema'],
+    },
   },
   {
     name: 'calculator',
@@ -180,7 +180,7 @@ export const commonTestTools: Tool[] = [
       type: 'object',
       properties: { expression: { type: 'string' } },
       required: ['expression'],
-    } as Tool['inputSchema'],
+    },
   },
 ];
 
@@ -191,7 +191,7 @@ export const singleTestTool: Tool = {
     type: 'object',
     properties: { input: { type: 'string' } },
     required: ['input'],
-  } as Tool['inputSchema'],
+  },
 };
 
 export const commonTestResources: Resource[] = [
@@ -299,19 +299,19 @@ export const withoutContextCompletionParams: CompleteRequest['params'] = {
 
 export const basicInitParams: InitializeRequest['params'] = {
   protocolVersion: '2025-06-18',
-  capabilities: {} as ClientCapabilities,
+  capabilities: {},
   clientInfo: { name: 'test-client', version: '1.0.0' },
 };
 
 export const standardInitializeParams: InitializeRequest['params'] = {
   protocolVersion: '2025-06-18',
-  capabilities: {} as ClientCapabilities,
+  capabilities: {},
   clientInfo: { name: 'test-client', version: '1.0.0' },
 };
 
 export const legacyInitializeParams: InitializeRequest['params'] = {
   protocolVersion: '2024-11-05',
-  capabilities: {} as ClientCapabilities,
+  capabilities: {},
   clientInfo: { name: 'test-client', version: '1.0.0' },
 };
 

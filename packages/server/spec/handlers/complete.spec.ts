@@ -63,7 +63,7 @@ describe('fn:handleComplete', () => {
         {
           type: 'ref/resource',
           uri: 'resource://ref',
-        } as ResourceTemplateReference,
+        },
       ];
 
       for (const ref of refs) {
@@ -157,7 +157,7 @@ describe('fn:handleComplete', () => {
         {
           type: 'ref/resource',
           uri: 'resource://test',
-        } as ResourceTemplateReference,
+        },
       ];
 
       for (const ref of refs) {

@@ -129,9 +129,7 @@ export class CacheManager {
     this.#cache.delete(serverName);
   }
 
-  /**
-   * clears all cached data
-   */
+  /** clears all cached data */
   public clear(): void {
     this.#cache.clear();
   }

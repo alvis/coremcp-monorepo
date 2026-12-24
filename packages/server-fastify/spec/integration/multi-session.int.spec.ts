@@ -16,8 +16,8 @@ const mcpInitializeRequest = {
 
 /**
  * initializes an MCP session and returns the session ID
- * @param server - test server instance
- * @param id - unique JSON-RPC request ID
+ * @param server test server instance
+ * @param id unique JSON-RPC request ID
  */
 async function initializeSession(
   server: Parameters<typeof makeRequest>[0],

@@ -35,7 +35,7 @@ export function createSessionEvent(
     channelId: eventChannelId,
     occurredAt: timestamp,
     ...rest,
-  } as SessionEvent;
+  };
 }
 
 /**

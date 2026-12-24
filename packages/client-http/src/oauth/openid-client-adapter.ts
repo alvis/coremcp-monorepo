@@ -25,6 +25,10 @@ export interface DiscoveryResult {
 const AUTH_SERVER_METADATA_PATH = '/.well-known/oauth-authorization-server';
 const OPENID_CONFIGURATION_PATH = '/.well-known/openid-configuration';
 
+/**
+ * @param issuer
+ * @param suffix
+ */
 function buildWellKnownUrl(
   issuer: string,
   suffix: string,
@@ -38,6 +42,7 @@ function buildWellKnownUrl(
   };
 }
 
+/** @param metadataUrl */
 async function fetchAuthorizationServerMetadata(
   metadataUrl: string,
 ): Promise<AuthorizationServerMetadata> {
@@ -52,6 +57,7 @@ async function fetchAuthorizationServerMetadata(
   return (await response.json()) as AuthorizationServerMetadata;
 }
 
+/** @param issuer */
 async function discoverAuthorizationServerMetadata(
   issuer: string,
 ): Promise<AuthorizationServerMetadata> {

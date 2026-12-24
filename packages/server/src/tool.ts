@@ -9,10 +9,7 @@ import type {
 
 /** supported MCP specification versions */
 export type SupportedVersion =
-  | '2024-11-05'
-  | '2025-03-26'
-  | '2025-06-18'
-  | '2025-11-25';
+  '2024-11-05' | '2025-03-26' | '2025-06-18' | '2025-11-25';
 
 /** executable tool implementation with version-specific spec generation */
 export class ServerTool<Input, Output> implements Tool {

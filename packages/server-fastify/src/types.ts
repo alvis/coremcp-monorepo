@@ -1,9 +1,7 @@
 import type { McpServer } from '@coremcp/server';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-/**
- * handler context for processing MCP requests
- */
+/** handler context for processing MCP requests */
 export interface HandlerContext {
   request: FastifyRequest;
   reply: FastifyReply;

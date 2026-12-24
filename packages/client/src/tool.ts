@@ -40,6 +40,7 @@ export class ToolManager {
    * @param serverName name of the server hosting the tool
    * @param toolName name of the tool to execute
    * @param args optional key-value arguments for tool execution
+   * @param task
    * @returns promise resolving to tool execution results
    * @throws {Error} if server not found or not connected
    */
@@ -55,11 +56,9 @@ export class ToolManager {
       throw new Error(`Server ${serverName} not found`);
     }
 
-    if (task) {
-      return server.callTool(toolName, args, task);
-    }
-
-    return server.callTool(toolName, args);
+    return task
+      ? server.callTool(toolName, args, task)
+      : server.callTool(toolName, args);
   }
 
   /**

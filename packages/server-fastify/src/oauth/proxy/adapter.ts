@@ -298,18 +298,22 @@ export class MemoryProxyStorageAdapter implements ProxyStorageAdapter {
 
     // cleanup expired auth code mappings
     for (const [code, mapping] of this.#authCodeMappings) {
-      if (now > mapping.expiresAt) {
-        this.#authCodeMappings.delete(code);
-        count++;
+      if (!(now > mapping.expiresAt)) {
+        continue;
       }
+
+      this.#authCodeMappings.delete(code);
+      count++;
     }
 
     // cleanup expired token mappings
     for (const [hash, mapping] of this.#tokenMappings) {
-      if (mapping.expiresAt && now > mapping.expiresAt) {
-        this.#tokenMappings.delete(hash);
-        count++;
+      if (!(mapping.expiresAt && now > mapping.expiresAt)) {
+        continue;
       }
+
+      this.#tokenMappings.delete(hash);
+      count++;
     }
 
     return count;

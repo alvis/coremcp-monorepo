@@ -30,9 +30,7 @@ export type RetryMeta = RetryConfig & {
   error: unknown;
 };
 
-/**
- * options for configuring retry behavior
- */
+/** options for configuring retry behavior */
 export interface RetryOptions extends Partial<Omit<RetryConfig, 'attempt'>> {
   /** optional logging function */
   log?: Log;

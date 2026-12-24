@@ -71,7 +71,7 @@ export class FakeProcess extends EventEmitter {
     this.stdout = stdout;
 
     this.stderr = null;
-    this.pid = Math.floor(Math.random() * 10000);
+    this.pid = Math.floor(Math.random() * 10_000);
 
     // initialize self-driving behavior if command/args provided
     if (command !== undefined || args !== undefined) {
@@ -307,7 +307,7 @@ export class FakeProcess extends EventEmitter {
                 jsonrpc: '2.0',
                 id: msg.id,
                 error: {
-                  code: -32601,
+                  code: -32_601,
                   message: 'Method not found',
                 },
               });
@@ -443,7 +443,7 @@ export const sampleMessages = {
             type: 'object',
             properties: {},
             required: [],
-          } as import('@coremcp/protocol').Tool['inputSchema'],
+          },
         },
       ],
     } satisfies ListToolsResult,
@@ -459,7 +459,7 @@ export const sampleMessages = {
     jsonrpc: '2.0' as const,
     id: 3,
     error: {
-      code: -32600,
+      code: -32_600,
       message: 'Invalid request',
     },
   },

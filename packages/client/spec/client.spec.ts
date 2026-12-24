@@ -1,6 +1,6 @@
 /**
- * @file tests for McpClient multi-server orchestration
  * @module spec/client
+ * @file tests for McpClient multi-server orchestration
  * @description
  * this test suite validates the McpClient's ability to orchestrate multiple
  * MCP server connections and coordinate cross-server operations. It covers:
@@ -159,7 +159,7 @@ describe('McpClient', () => {
       const clientWithCache = new McpClient({
         name: testClientInfo.name,
         version: testClientInfo.version,
-        cache: { ttl: 60000 },
+        cache: { ttl: 60_000 },
       });
 
       expect(clientWithCache).toBeInstanceOf(McpClient);
@@ -372,8 +372,7 @@ describe('McpClient', () => {
     it('should invoke onListChange callback for tools list changed notification', async () => {
       const onListChange = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -401,8 +400,7 @@ describe('McpClient', () => {
     it('should invoke onListChange callback for resources list changed notification', async () => {
       const onListChange = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -430,8 +428,7 @@ describe('McpClient', () => {
     it('should invoke onListChange callback for prompts list changed notification', async () => {
       const onListChange = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -459,8 +456,7 @@ describe('McpClient', () => {
     it('should invoke onResourceChange callback for resource updated notification', async () => {
       const onResourceChange = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -488,8 +484,7 @@ describe('McpClient', () => {
     it('should invoke onProgress callback for progress notification', async () => {
       const onProgress = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -525,8 +520,7 @@ describe('McpClient', () => {
     it('should invoke onCancelled callback for cancelled notification', async () => {
       const onCancelled = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -558,8 +552,7 @@ describe('McpClient', () => {
     it('should invoke onLogMessage callback for log message notification', async () => {
       const onLogMessage = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -593,8 +586,7 @@ describe('McpClient', () => {
     it('should invoke onElicitationComplete callback for elicitation completion notification', async () => {
       const onElicitationComplete = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -622,8 +614,7 @@ describe('McpClient', () => {
     it('should invoke onTaskStatus callback for task status notification', async () => {
       const onTaskStatus = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -662,8 +653,7 @@ describe('McpClient', () => {
 
     it('should not throw error when notification hooks are not configured', async () => {
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       await client.connect(
         createConnectorWithNotificationCapture((fn) => {
@@ -700,8 +690,7 @@ describe('McpClient', () => {
       const onLogMessage = vi.fn();
       const log = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const clientWithHook = new McpClient({
         name: testClientInfo.name,
@@ -950,7 +939,7 @@ describe('McpClient', () => {
           status: 'working',
           createdAt: '2026-03-08T00:00:00.000Z',
           lastUpdatedAt: '2026-03-08T00:00:00.000Z',
-          ttl: 30000,
+          ttl: 30_000,
         },
       });
       await client.connect(testCreateConnector);
@@ -959,13 +948,13 @@ describe('McpClient', () => {
         testServerName,
         'long-tool',
         { arg1: 'value1' },
-        { ttl: 30000 },
+        { ttl: 30_000 },
       );
 
       expect(mockServer.callTool).toHaveBeenCalledWith(
         'long-tool',
         { arg1: 'value1' },
-        { ttl: 30000 },
+        { ttl: 30_000 },
       );
       expect(result).toEqual({
         task: {
@@ -973,7 +962,7 @@ describe('McpClient', () => {
           status: 'working',
           createdAt: '2026-03-08T00:00:00.000Z',
           lastUpdatedAt: '2026-03-08T00:00:00.000Z',
-          ttl: 30000,
+          ttl: 30_000,
         },
       });
     });
@@ -1166,8 +1155,7 @@ describe('McpClient', () => {
     it('should refresh tools cache when tools list changed notification arrives', async () => {
       const mockTools = [{ name: 'test-tool', description: 'A tool' }];
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const testMockServer = {
         ...mockServer,
@@ -1206,8 +1194,7 @@ describe('McpClient', () => {
     it('should refresh prompts cache when prompts list changed notification arrives', async () => {
       const mockPrompts = [{ name: 'test-prompt', description: 'A prompt' }];
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const testMockServer = {
         ...mockServer,
@@ -1249,8 +1236,7 @@ describe('McpClient', () => {
         { uriTemplate: 'file:///{path}', name: 'template' },
       ];
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const testMockServer = {
         ...mockServer,
@@ -1291,8 +1277,7 @@ describe('McpClient', () => {
     it('should not refresh cache when server not found in active connectors', async () => {
       const mockTools = [{ name: 'test-tool', description: 'A tool' }];
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const testMockServer = {
         ...mockServer,
@@ -1333,8 +1318,7 @@ describe('McpClient', () => {
     it('should handle error during cache refresh gracefully', async () => {
       const log = vi.fn();
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const testMockServer = {
         ...mockServer,
@@ -1383,8 +1367,7 @@ describe('McpClient', () => {
     it('should not refresh cache when server does not support listChanged capability', async () => {
       const mockTools = [{ name: 'test-tool', description: 'A tool' }];
       let capturedOnNotification:
-        | ((notification: any) => Promise<void>)
-        | undefined;
+        ((notification: any) => Promise<void>) | undefined;
 
       const testMockServer = {
         ...mockServer,

@@ -337,7 +337,7 @@ describe('cl:StdioConnector', () => {
       const serverProcess = spawn.mock.results[0]!.value as FakeProcess;
 
       const messages = serverProcess.stdin.getMessages();
-      expect(messages[messages.length - 1]).toMatchObject({
+      expect(messages.at(-1)).toMatchObject({
         jsonrpc: '2.0',
         method: 'tools/list',
         params: {},

@@ -105,9 +105,7 @@ export async function validateBearerToken(
  * @returns extracted token or null
  */
 export function extractBearerToken(authHeader?: string): string | null {
-  if (!authHeader?.startsWith('Bearer ')) {
-    return null;
-  }
-
-  return authHeader.slice(BEARER_PREFIX_LENGTH);
+  return !authHeader?.startsWith('Bearer ')
+    ? null
+    : authHeader.slice(BEARER_PREFIX_LENGTH);
 }

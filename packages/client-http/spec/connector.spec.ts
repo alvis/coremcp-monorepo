@@ -108,19 +108,16 @@ const extractUrlPath = (url: string): string => {
  */
 const normalizeHeaders = (
   headers?:
-    | Record<string, string>
-    | { entries(): IterableIterator<[string, string]> },
+    Record<string, string> | { entries(): IterableIterator<[string, string]> },
 ): Headers => {
   if (!headers) {
     return new Headers();
   }
 
   // handle undici Headers or any Headers-like object with entries()
-  if ('entries' in headers && typeof headers.entries === 'function') {
-    return new Headers(Object.fromEntries(headers.entries()));
-  }
-
-  return new Headers(headers as Record<string, string>);
+  return 'entries' in headers && typeof headers.entries === 'function'
+    ? new Headers(Object.fromEntries(headers.entries()))
+    : new Headers(headers as Record<string, string>);
 };
 
 /**
@@ -153,11 +150,9 @@ const convertBodyToText = (body: unknown): string => {
     }
   }
 
-  if (typeof body === 'number' || typeof body === 'boolean') {
-    return body.toString();
-  }
-
-  return '';
+  return typeof body === 'number' || typeof body === 'boolean'
+    ? body.toString()
+    : '';
 };
 
 /**
@@ -437,7 +432,7 @@ describe('cl:HttpMcpConnector', () => {
         data: {
           jsonrpc: '2.0',
           id: 0,
-          error: { code: -32001, message: 'Authentication required' },
+          error: { code: -32_001, message: 'Authentication required' },
         },
         responseOptions: {
           headers: {

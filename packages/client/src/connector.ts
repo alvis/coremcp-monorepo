@@ -69,7 +69,6 @@ import type {
 } from '#types';
 
 // Re-export symbols for testing
-export { initializeRequest, status, onMessage, connect, disconnect, send };
 
 export type {
   McpConnectorParams,
@@ -272,10 +271,10 @@ export abstract class McpConnector {
 
   /**
    * sends a request to the server and waits for response
+   * @template T the expected response type
    * @param request json-rpc request object
    * @returns promise resolving to response result
    * @throws {Error} if not connected or request fails
-   * @template T the expected response type
    */
   public async sendRequest<T = unknown>(
     request: Pick<JsonRpcRequestEnvelope, 'method' | 'params'>,
@@ -381,6 +380,7 @@ export abstract class McpConnector {
    * calls a tool on this server
    * @param name name of the tool to invoke
    * @param args optional arguments to pass to the tool
+   * @param task
    * @returns tool execution result
    */
   public async callTool(
@@ -499,3 +499,12 @@ export abstract class McpConnector {
   protected abstract [disconnect](): Promise<void>;
   protected abstract [send](message: JsonRpcMessage): Promise<void>;
 }
+
+export {
+  initializeRequest,
+  status,
+  onMessage,
+  connect,
+  disconnect,
+  send,
+} from '#constants';

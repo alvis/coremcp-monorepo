@@ -14,9 +14,7 @@ import type { Log, Session, SessionStore } from '@coremcp/core';
 
 import type { SubscriptionMap } from './subscription-manager';
 
-/**
- * context required for performing session cleanup operations
- */
+/** context required for performing session cleanup operations */
 export interface SessionCleanupContext {
   /** map of active sessions keyed by session id */
   activeSessions: Map<string, Session>;
@@ -52,26 +50,28 @@ export function cleanupInactiveSessions(
     const lastActivity = session.events.at(-1)?.recordedAt ?? now;
 
     // check if session has been inactive longer than threshold
-    if (now - lastActivity >= inactivityTimeoutMs) {
-      // remove from active sessions
-      activeSessions.delete(sessionId);
-
-      // remove from storage
-      void sessionStorage?.drop(sessionId);
-
-      // unsubscribe from all resources
-      cleanupSessionSubscriptions(
-        subscriptions,
-        sessionId,
-        session.subscriptions,
-      );
-
-      count++;
-      log?.('info', 'inactive session cleaned up', {
-        sessionId,
-        inactivityTimeoutMs,
-      });
+    if (!(now - lastActivity >= inactivityTimeoutMs)) {
+      continue;
     }
+
+    // remove from active sessions
+    activeSessions.delete(sessionId);
+
+    // remove from storage
+    void sessionStorage?.drop(sessionId);
+
+    // unsubscribe from all resources
+    cleanupSessionSubscriptions(
+      subscriptions,
+      sessionId,
+      session.subscriptions,
+    );
+
+    count++;
+    log?.('info', 'inactive session cleaned up', {
+      sessionId,
+      inactivityTimeoutMs,
+    });
   }
 
   if (count > 0) {

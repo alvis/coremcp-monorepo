@@ -60,11 +60,7 @@ class TestSessionStore extends SessionStore {
   }
 
   public async get(sessionId?: string): Promise<SessionData | null> {
-    if (!sessionId) {
-      return null;
-    }
-
-    return this.sessions.get(sessionId) ?? null;
+    return !sessionId ? null : (this.sessions.get(sessionId) ?? null);
   }
 
   public async drop(sessionId: string): Promise<void> {

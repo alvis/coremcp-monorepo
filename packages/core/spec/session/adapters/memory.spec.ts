@@ -55,7 +55,7 @@ describe('cl: MemorySessionStore', () => {
     it('should create storage with all options', () => {
       const storage = new MemorySessionStore({
         maxSessions: 10,
-        sessionTimeout: 3600000,
+        sessionTimeout: 3_600_000,
       });
 
       expect(storage).toBeInstanceOf(MemorySessionStore);

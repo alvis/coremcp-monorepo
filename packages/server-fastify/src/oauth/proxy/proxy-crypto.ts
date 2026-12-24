@@ -102,11 +102,7 @@ export function extractClientCredentials(
   // fall back to body parameters
   const { client_id: clientId, client_secret: clientSecret } = request.body;
 
-  if (clientId && clientSecret) {
-    return { clientId, clientSecret };
-  }
-
-  return null;
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
 // PKCE VERIFICATION //
@@ -114,9 +110,9 @@ export function extractClientCredentials(
 /**
  * verifies PKCE code_verifier against stored code_challenge.
  * Supports both 'plain' and 'S256' challenge methods per RFC 7636.
- * @param codeVerifier - Client-provided code verifier string
- * @param codeChallenge - Stored code challenge to verify against
- * @param method - Challenge method ('plain' or 'S256')
+ * @param codeVerifier Client-provided code verifier string
+ * @param codeChallenge Stored code challenge to verify against
+ * @param method Challenge method ('plain' or 'S256')
  * @returns True if verification passes, false otherwise
  */
 export function verifyPKCE(
@@ -176,9 +172,9 @@ export function validateCodeMapping(
 
 /**
  * Validates PKCE code verifier if challenge was stored.
- * @param codeMapping - stored auth code mapping
- * @param codeVerifier - client-provided code verifier
- * @param reply - fastify reply for error responses
+ * @param codeMapping stored auth code mapping
+ * @param codeVerifier client-provided code verifier
+ * @param reply fastify reply for error responses
  * @returns true if valid or no PKCE required, false if error response was sent
  */
 export function validateCodeVerifier(

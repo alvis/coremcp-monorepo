@@ -28,7 +28,7 @@ describe('fn:registerMcpRoutes', () => {
     await context.write({
       jsonrpc: '2.0',
       id: undefined,
-      error: { code: -32001, message: 'Session not found or invalid' },
+      error: { code: -32_001, message: 'Session not found or invalid' },
     });
 
     return undefined;
@@ -40,7 +40,7 @@ describe('fn:registerMcpRoutes', () => {
         jsonrpc: '2.0',
         id: messageId,
         error: {
-          code: -32001,
+          code: -32_001,
           message: 'Session ID required for non-initialize requests',
         },
       });

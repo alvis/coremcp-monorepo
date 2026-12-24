@@ -76,9 +76,7 @@ interface SessionEventBase {
 
 /** union type representing all possible session request states */
 export type SessionRequest =
-  | IncompleteSessionRequest
-  | CompletedSessionRequest
-  | ErrorSessionRequest;
+  IncompleteSessionRequest | CompletedSessionRequest | ErrorSessionRequest;
 
 /** session request that is still in progress or has been hanged/cancelled */
 export interface IncompleteSessionRequest extends SessionRequestBase {

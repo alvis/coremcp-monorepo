@@ -14,9 +14,7 @@ export enum OAuthErrorCode {
   InsufficientScope = 'insufficient_scope',
 }
 
-/**
- * OAuth resource server error response
- */
+/** OAuth resource server error response */
 export interface OAuthError {
   error: string;
   error_description?: string;
@@ -73,7 +71,7 @@ export function buildWWWAuthenticateHeader(
 
   if (errorDescription) {
     // escape quotes in description
-    const escaped = errorDescription.replace(/"/g, '\\"');
+    const escaped = errorDescription.replace(/"/g, String.raw`\"`);
     parts.push(`error_description="${escaped}"`);
   }
 

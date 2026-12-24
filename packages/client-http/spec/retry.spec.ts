@@ -283,7 +283,7 @@ describe('fn:retry', () => {
       expect(abortSignal).toBeInstanceOf(AbortSignal);
       expect(abortSignal.aborted).toBe(false);
 
-      return Promise.resolve('success');
+      return 'success';
     });
 
     await retry(mockFn, { log, retryDelay: 0 });

@@ -28,8 +28,7 @@ export const SAMPLE_AUTH_HEADERS = {
   WITH_REALM: 'Bearer realm="OAuth API"',
   WITH_ERROR_URI: `Bearer error="invalid_token", error_uri="https://example.com/help/oauth"`,
   COMPLETE_CHALLENGE: `Bearer realm="API", resource_metadata="${TEST_CONSTANTS.RESOURCE_METADATA_URL}", scope="files:read files:write", error="insufficient_scope", error_description="Token lacks required permissions", error_uri="https://example.com/oauth/errors"`,
-  ESCAPED_QUOTES:
-    'Bearer realm="API with \\"quotes\\"", error_description="Error with \\"escaped quotes\\""',
+  ESCAPED_QUOTES: String.raw`Bearer realm="API with \"quotes\"", error_description="Error with \"escaped quotes\""`,
   COMMAS_IN_QUOTES:
     'Bearer realm="API, with commas", error_description="Error, with commas"',
   CASE_INSENSITIVE_SCHEME: `bearer resource_metadata="${TEST_CONSTANTS.RESOURCE_METADATA_URL}"`,

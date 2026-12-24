@@ -168,9 +168,7 @@ export class McpStdioServerTransport extends ServerTransport {
     this.log?.('info', 'STDIO transport listener started successfully');
   }
 
-  /**
-   * stops the transport and closes the readline interface
-   */
+  /** stops the transport and closes the readline interface */
   public async [stop](): Promise<void> {
     this.log?.('info', 'stopping STDIO transport', {
       hasActiveSession: !!this.#session,
@@ -209,8 +207,13 @@ export class McpStdioServerTransport extends ServerTransport {
     this.log?.('debug', 'Sending message to stdout', {
       messageSize: json.length,
       preview:
-        json.substring(0, PREVIEW_MAX_LENGTH) +
-        (json.length > PREVIEW_MAX_LENGTH ? '...' : ''),
+        json.slice(
+          0,
+          Math.max(
+            0,
+            PREVIEW_MAX_LENGTH === undefined ? Infinity : PREVIEW_MAX_LENGTH,
+          ),
+        ) + (json.length > PREVIEW_MAX_LENGTH ? '...' : ''),
     });
 
     // write message followed by newline delimiter

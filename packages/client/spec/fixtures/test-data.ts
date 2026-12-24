@@ -1,6 +1,6 @@
 /**
- * @file consolidated test data constants
  * @module spec/fixtures/test-data
+ * @file consolidated test data constants
  * @description
  * shared test constants used across multiple test suites including
  * client information, capabilities, and initialization results.

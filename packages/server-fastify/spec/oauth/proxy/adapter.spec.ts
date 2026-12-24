@@ -8,8 +8,8 @@ import type {
   TokenMapping,
 } from '#oauth/proxy/adapter';
 
-const HOUR_IN_MS = 3600000;
-const TEN_MINUTES_IN_MS = 600000;
+const HOUR_IN_MS = 3_600_000;
+const TEN_MINUTES_IN_MS = 600_000;
 
 vi.useFakeTimers();
 vi.setSystemTime(new Date('2024-01-15T12:00:00Z'));

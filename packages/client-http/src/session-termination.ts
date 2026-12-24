@@ -5,14 +5,10 @@
  * per REQUIREMENTS.md:21 - servers can use these to clean up resources
  */
 
-/**
- * termination reason indicating why session is ending
- */
+/** termination reason indicating why session is ending */
 export type TerminationReason = 'graceful' | 'error' | 'timeout';
 
-/**
- * parameters for session termination operation
- */
+/** parameters for session termination operation */
 export interface TerminateSessionParams {
   /** MCP session ID assigned by server during initialization */
   sessionId: string;

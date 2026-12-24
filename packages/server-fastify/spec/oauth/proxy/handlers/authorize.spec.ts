@@ -206,7 +206,8 @@ describe('fn:handleAuthorize', () => {
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.origin).toBe('https://external-as.example.com');
@@ -246,7 +247,8 @@ describe('fn:handleAuthorize', () => {
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.searchParams.get('code_challenge')).toBe(
@@ -288,7 +290,8 @@ describe('fn:handleAuthorize', () => {
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.origin).toBe('https://app.example.com');

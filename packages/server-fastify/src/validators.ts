@@ -21,24 +21,26 @@ import type { FastifyRequest } from 'fastify';
  */
 export function validateProtocolVersion(protocolVersion?: string): void {
   if (
-    !(
+    (
       SUPPORTED_PROTOCOL_VERSIONS as Readonly<Array<string | undefined>>
     ).includes(protocolVersion)
   ) {
-    const supportedVersions = SUPPORTED_PROTOCOL_VERSIONS.join(', ');
-
-    throw new HTTPError({
-      code: HTTP_BAD_REQUEST,
-      body: {
-        jsonrpc: '2.0',
-        id: null,
-        error: {
-          code: MCP_ERROR_CODES.TOOL_ERROR,
-          message: `Bad Request: Unsupported protocol version (supported versions: ${supportedVersions})`,
-        },
-      },
-    });
+    return;
   }
+
+  const supportedVersions = SUPPORTED_PROTOCOL_VERSIONS.join(', ');
+
+  throw new HTTPError({
+    code: HTTP_BAD_REQUEST,
+    body: {
+      jsonrpc: '2.0',
+      id: null,
+      error: {
+        code: MCP_ERROR_CODES.TOOL_ERROR,
+        message: `Bad Request: Unsupported protocol version (supported versions: ${supportedVersions})`,
+      },
+    },
+  });
 }
 
 /**
@@ -104,7 +106,9 @@ export function validateAcceptHeader(
  */
 export function validateOrigin(request: FastifyRequest): void {
   const origin = request.headers.origin;
-  if (!origin) return; // no Origin = not a browser CORS request
+  if (!origin) {
+    return;
+  } // no Origin = not a browser CORS request
 
   const expectedOrigin = inferBaseUrlFromRequest(request);
   if (origin !== expectedOrigin) {

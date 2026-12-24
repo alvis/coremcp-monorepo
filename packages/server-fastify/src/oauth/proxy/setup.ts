@@ -33,9 +33,7 @@ const BEARER_PREFIX_LENGTH = 7;
 
 // TYPES //
 
-/**
- * options for setting up proxy auth
- */
+/** options for setting up proxy auth */
 export interface ProxyAuthSetupOptions {
   /** fastify instance to register routes on */
   fastify: FastifyInstance;
@@ -73,11 +71,9 @@ function hashToken(token: string): string {
  * @returns token string or null if not valid bearer token
  */
 function extractTokenFromHeader(authHeader: string | undefined): string | null {
-  if (!authHeader?.toLowerCase().startsWith('bearer ')) {
-    return null;
-  }
-
-  return authHeader.slice(BEARER_PREFIX_LENGTH);
+  return !authHeader?.toLowerCase().startsWith('bearer ')
+    ? null
+    : authHeader.slice(BEARER_PREFIX_LENGTH);
 }
 
 /**
@@ -177,9 +173,7 @@ function shouldSkipAuth(url: string): boolean {
   );
 }
 
-/**
- * token validation result
- */
+/** token validation result */
 interface TokenValidationResult {
   valid: boolean;
   statusCode: number;
@@ -259,9 +253,9 @@ function validateScopes(
     return false;
   }
 
-  const clientScopes = clientScope.split(' ');
+  const clientScopes = new Set(clientScope.split(' '));
 
-  return requiredScopes.every((scope) => clientScopes.includes(scope));
+  return requiredScopes.every((scope) => clientScopes.has(scope));
 }
 
 // USER ID RESOLVER //

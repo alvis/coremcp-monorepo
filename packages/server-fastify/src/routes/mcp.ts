@@ -83,10 +83,10 @@ function createMcpDeleteHandler(
 
 /**
  * creates handler for GET /mcp requests to resume broken connections
+ * @description handles session resumption after connection loss and provides side channel for global notifications
  * @param mcpServer the mcp server instance for session management
  * @param resolveUserId function to resolve user identifier from request context
  * @returns route handler method for session resumption
- * @description handles session resumption after connection loss and provides side channel for global notifications
  */
 function createMcpGetHandler(
   mcpServer: McpServer,
@@ -167,11 +167,9 @@ async function handleJsonResponse(params: JsonResponseParams): Promise<void> {
     (outboundMessage) => outboundMessage.id === message.id,
   );
 
-  if (!responseMessage) {
-    return reply.code(HTTP_ACCEPTED).send();
-  }
-
-  return reply.code(HTTP_OK).send(responseMessage);
+  return !responseMessage
+    ? reply.code(HTTP_ACCEPTED).send()
+    : reply.code(HTTP_OK).send(responseMessage);
 }
 
 /**
@@ -193,7 +191,7 @@ function sendHijackedError(reply: FastifyReply, error: unknown): void {
         ? {
             code: error.code,
             message: error.message,
-            ...(error.data ? { data: error.data } : {}),
+            ...(error.data && { data: error.data }),
           }
         : {
             code: MCP_ERROR_CODES.INTERNAL_ERROR,
@@ -208,10 +206,10 @@ function sendHijackedError(reply: FastifyReply, error: unknown): void {
 
 /**
  * creates handler for POST /mcp requests to process json-rpc messages
+ * @description processes all json-rpc requests including initialization and session-based operations
  * @param mcpServer the mcp server instance for message handling
  * @param resolveUserId function to resolve user identifier from request context
  * @returns route handler method for request processing
- * @description processes all json-rpc requests including initialization and session-based operations
  */
 function createMcpPostHandler(
   mcpServer: McpServer,
@@ -290,7 +288,8 @@ function handleError(params: {
 
   if (error instanceof HTTPError) {
     return reply.code(error.code).headers(error.headers).send(error.body);
-  } else if (error instanceof JsonRpcError) {
+  }
+  if (error instanceof JsonRpcError) {
     return reply
       .code(MCP_ERROR_TO_HTTP_STATUS[error.code] ?? HTTP_BAD_REQUEST)
       .send({
@@ -301,7 +300,8 @@ function handleError(params: {
           message: error.message,
         },
       });
-  } else if (
+  }
+  if (
     error instanceof Error &&
     error.message.includes('Invalid JSON-RPC message')
   ) {
@@ -316,18 +316,17 @@ function handleError(params: {
         message: error.message,
       },
     });
-  } else {
-    request.log.error({
-      error: jsonifyError(error),
-      url: request.url,
-      method: request.method,
-      headers: request.headers,
-    });
-
-    return reply.code(HTTP_BAD_REQUEST).send({
-      error: 'Internal Server Error',
-      message:
-        'An unexpected error occurred processing the MCP request. Check server logs for details.',
-    });
   }
+  request.log.error({
+    error: jsonifyError(error),
+    url: request.url,
+    method: request.method,
+    headers: request.headers,
+  });
+
+  return reply.code(HTTP_BAD_REQUEST).send({
+    error: 'Internal Server Error',
+    message:
+      'An unexpected error occurred processing the MCP request. Check server logs for details.',
+  });
 }

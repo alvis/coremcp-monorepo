@@ -105,7 +105,7 @@ export class McpClient {
 
   /**
    * creates a new mcp client instance
-   * @param options - configuration options for the client
+   * @param options configuration options for the client
    */
   constructor(options: McpClientOptions) {
     const info: Implementation = {
@@ -174,8 +174,8 @@ export class McpClient {
 
   /**
    * refreshes list cache from server after list change notification
-   * @param server - the name of the server to refresh cache for
-   * @param listType - the type of list to refresh
+   * @param server the name of the server to refresh cache for
+   * @param listType the type of list to refresh
    */
   async #refreshList(
     server: string,
@@ -229,7 +229,7 @@ export class McpClient {
 
   /** gets all connected servers as a record */
   public get servers(): Record<string, McpConnector> {
-    return Object.fromEntries(this.#connectionManager.connectors.entries());
+    return Object.fromEntries(this.#connectionManager.connectors);
   }
 
   /**
@@ -242,11 +242,11 @@ export class McpClient {
 
   /**
    * requests autocompletion for a prompt argument
-   * @param server - the name of the server hosting the prompt
-   * @param promptName - the name of the prompt to complete
-   * @param argument - the argument to complete with name and value
-   * @param argument.name - the name of the argument
-   * @param argument.value - the partial value to complete
+   * @param server the name of the server hosting the prompt
+   * @param promptName the name of the prompt to complete
+   * @param argument the argument to complete with name and value
+   * @param argument.name the name of the argument
+   * @param argument.value the partial value to complete
    * @returns completion suggestions for the argument
    */
   public async completePrompt(
@@ -259,7 +259,7 @@ export class McpClient {
 
   /**
    * finds a prompt by name across all connected servers
-   * @param promptName - the name of the prompt to find
+   * @param promptName the name of the prompt to find
    * @returns the prompt if found, undefined otherwise
    */
   public async findPrompt(
@@ -270,8 +270,8 @@ export class McpClient {
 
   /**
    * reads the content of a specific resource from a server
-   * @param server - the name of the server hosting the resource
-   * @param uri - the uri of the resource to read
+   * @param server the name of the server hosting the resource
+   * @param uri the uri of the resource to read
    * @returns the resource content
    */
   public async readResource(
@@ -291,7 +291,7 @@ export class McpClient {
 
   /**
    * lists resources from a specific server
-   * @param server - the name of the server to list resources from
+   * @param server the name of the server to list resources from
    * @returns array of resources from the specified server
    */
   public async listResourcesFromServer(server: string): Promise<Resource[]> {
@@ -308,7 +308,7 @@ export class McpClient {
 
   /**
    * lists resource templates from a specific server
-   * @param server - the name of the server to list templates from
+   * @param server the name of the server to list templates from
    * @returns array of resource templates from the specified server
    */
   public async listResourceTemplatesFromServer(
@@ -319,11 +319,11 @@ export class McpClient {
 
   /**
    * requests autocompletion for a resource template argument
-   * @param server - the name of the server hosting the template
-   * @param uriTemplate - the uri template to complete
-   * @param argument - the argument to complete with name and value
-   * @param argument.name - the name of the argument
-   * @param argument.value - the partial value to complete
+   * @param server the name of the server hosting the template
+   * @param uriTemplate the uri template to complete
+   * @param argument the argument to complete with name and value
+   * @param argument.name the name of the argument
+   * @param argument.value the partial value to complete
    * @returns completion suggestions for the argument
    */
   public async completeResourceTemplate(
@@ -340,7 +340,7 @@ export class McpClient {
 
   /**
    * finds a resource by uri across all connected servers
-   * @param uri - the uri of the resource to find
+   * @param uri the uri of the resource to find
    * @returns the resource if found, undefined otherwise
    */
   public async findResource(uri: string): Promise<ClientResource | undefined> {
@@ -349,8 +349,8 @@ export class McpClient {
 
   /**
    * subscribes to notifications when a resource changes
-   * @param server - the name of the server hosting the resource
-   * @param uri - the uri of the resource to subscribe to
+   * @param server the name of the server hosting the resource
+   * @param uri the uri of the resource to subscribe to
    * @returns promise that resolves when subscription is established
    */
   public async subscribeToResource(server: string, uri: string): Promise<void> {
@@ -359,8 +359,8 @@ export class McpClient {
 
   /**
    * unsubscribes from resource change notifications
-   * @param server - the name of the server hosting the resource
-   * @param uri - the uri of the resource to unsubscribe from
+   * @param server the name of the server hosting the resource
+   * @param uri the uri of the resource to unsubscribe from
    * @returns promise that resolves when unsubscription is complete
    */
   public async unsubscribeFromResource(
@@ -372,9 +372,10 @@ export class McpClient {
 
   /**
    * calls a tool on a specific server with provided arguments
-   * @param server - the name of the server hosting the tool
-   * @param toolName - the name of the tool to call
-   * @param args - optional arguments to pass to the tool
+   * @param server the name of the server hosting the tool
+   * @param toolName the name of the tool to call
+   * @param args optional arguments to pass to the tool
+   * @param task
    * @returns the result of the tool invocation
    */
   public async callTool(
@@ -388,8 +389,8 @@ export class McpClient {
 
   /**
    * retrieves the current state of a task from a specific server
-   * @param server - the name of the server hosting the task
-   * @param taskId - the task identifier to retrieve
+   * @param server the name of the server hosting the task
+   * @param taskId the task identifier to retrieve
    * @returns the current task state
    */
   public async getTask(server: string, taskId: string): Promise<GetTaskResult> {
@@ -403,8 +404,8 @@ export class McpClient {
 
   /**
    * retrieves the final payload for a completed task from a specific server
-   * @param server - the name of the server hosting the task
-   * @param taskId - the completed task identifier
+   * @param server the name of the server hosting the task
+   * @param taskId the completed task identifier
    * @returns the task payload
    */
   public async getTaskResult(
@@ -421,7 +422,7 @@ export class McpClient {
 
   /**
    * lists tasks from a specific server
-   * @param server - the name of the server to query
+   * @param server the name of the server to query
    * @returns paginated task list
    */
   public async listTasks(server: string): Promise<ListTasksResult> {
@@ -435,8 +436,8 @@ export class McpClient {
 
   /**
    * cancels a task on a specific server
-   * @param server - the name of the server hosting the task
-   * @param taskId - the task identifier to cancel
+   * @param server the name of the server hosting the task
+   * @param taskId the task identifier to cancel
    * @returns updated task state after cancellation
    */
   public async cancelTask(
@@ -461,7 +462,7 @@ export class McpClient {
 
   /**
    * lists tools from a specific server
-   * @param server - the name of the server to list tools from
+   * @param server the name of the server to list tools from
    * @returns array of tools from the specified server
    */
   public async listToolsFromServer(server: string): Promise<Tool[]> {
@@ -470,8 +471,8 @@ export class McpClient {
 
   /**
    * gets a specific tool by name from a server
-   * @param server - the name of the server hosting the tool
-   * @param toolName - the name of the tool to get
+   * @param server the name of the server hosting the tool
+   * @param toolName the name of the tool to get
    * @returns the tool if found, undefined otherwise
    */
   public async getTool(
@@ -483,7 +484,7 @@ export class McpClient {
 
   /**
    * adds a new root directory to be exposed to servers
-   * @param root - the root directory to add
+   * @param root the root directory to add
    * @returns true if the root was added, false if it already exists
    */
   public async addRoot(root: Root): Promise<boolean> {
@@ -492,7 +493,7 @@ export class McpClient {
 
   /**
    * removes a root directory by uri
-   * @param uri - the uri of the root directory to remove
+   * @param uri the uri of the root directory to remove
    * @returns true if the root was removed, false if not found
    */
   public async removeRoot(uri: string): Promise<boolean> {
@@ -501,7 +502,7 @@ export class McpClient {
 
   /**
    * connects to a new server and performs initialization handshake
-   * @param createConnector - factory function that creates the connector instance
+   * @param createConnector factory function that creates the connector instance
    * @returns the initialization result from the server
    */
   public async connect(
@@ -512,7 +513,7 @@ export class McpClient {
 
   /**
    * disconnects from a server by name
-   * @param name - the name of the server to disconnect from
+   * @param name the name of the server to disconnect from
    * @returns promise that resolves when disconnection is complete
    */
   public async disconnect(name: string): Promise<void> {
@@ -529,7 +530,7 @@ export class McpClient {
 
   /**
    * gets a connected server instance by name
-   * @param name - the name of the server to get
+   * @param name the name of the server to get
    * @returns the server connector if found, undefined otherwise
    */
   public getServer(name: string): McpConnector | undefined {
@@ -546,7 +547,7 @@ export class McpClient {
 
   /**
    * sets log level for all connected servers
-   * @param level - the log level to set
+   * @param level the log level to set
    * @returns promise that resolves when log level is set on all servers
    */
   public async setLogLevel(level: McpLogLevel): Promise<void> {
@@ -555,7 +556,7 @@ export class McpClient {
 
   /**
    * handles elicitation request from server
-   * @param params - the elicitation request parameters
+   * @param params the elicitation request parameters
    * @returns the elicitation result
    */
   public async handleElicitationRequest(
@@ -570,7 +571,7 @@ export class McpClient {
 
   /**
    * handles sampling request from server
-   * @param params - the sampling request parameters
+   * @param params the sampling request parameters
    * @returns the sampling result
    */
   public async handleSamplingRequest(
