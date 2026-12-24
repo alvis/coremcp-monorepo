@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthorizationRequiredError } from '#connector/error';
 import {
+  MAX_REFUSALS,
   MAX_REOPEN_DELAY,
   REOPEN_DELAY,
   STABLE_AFTER,
@@ -252,6 +253,29 @@ describe('cl:SubscriptionStream', () => {
       await vi.advanceTimersByTimeAsync(0);
 
       expect(context.listen).toHaveBeenCalledTimes(2);
+    });
+
+    it('should stop asking when authorizing does not help', async () => {
+      const { context, stream } = setup();
+      context.listen.mockImplementation(() => ({
+        id: context.listen.mock.calls.length,
+        result: (async () => {
+          void stream.resume(); // the user signs in right away
+          throw new AuthorizationRequiredError('insufficient scope');
+        })(),
+      }));
+
+      await expect(stream.update(() => tools)).rejects.toThrow(
+        'insufficient scope',
+      );
+      await vi.advanceTimersByTimeAsync(MAX_REOPEN_DELAY);
+      await stream.resume();
+
+      expect(context.listen).toHaveBeenCalledTimes(MAX_REFUSALS);
+      expect(context.log).toHaveBeenCalledExactlyOnceWith(
+        'warn',
+        expect.stringContaining('despite authorization'),
+      );
     });
 
     it('should leave a stream alone that waits for nothing', async () => {
