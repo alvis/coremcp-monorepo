@@ -87,7 +87,7 @@ describe('list roots', () => {
       const toolResult = result as {
         content: Array<{ type: string; text: string }>;
       };
-      const responseText = toolResult.content[0].text;
+      const responseText = toolResult.content[0]!.text;
 
       // the response contains the JSON stringified roots result
       expect(responseText).toContain('Roots received');
@@ -96,7 +96,7 @@ describe('list roots', () => {
       const jsonMatch = /Roots received: (.+)$/.exec(responseText);
       expect(jsonMatch).not.toBeNull();
 
-      const rootsPayload = JSON.parse(jsonMatch![1]) as {
+      const rootsPayload = JSON.parse(jsonMatch![1]!) as {
         roots: Array<{ uri: string; name: string }>;
       };
 

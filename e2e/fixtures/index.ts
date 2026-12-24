@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 
+import { EVERYTHING_SERVER_PATH } from './server-spawner';
+
 import type { ChildProcess } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 
@@ -118,8 +120,8 @@ export async function spawnHttpServer(): Promise<{
 }> {
   const port = await getAvailablePort();
   const serverProcess = spawn(
-    'npx',
-    ['-y', '@modelcontextprotocol/server-everything', 'streamableHttp'],
+    process.execPath,
+    [EVERYTHING_SERVER_PATH, 'streamableHttp'],
     {
       stdio: 'pipe',
       env: { ...process.env, PORT: String(port) },

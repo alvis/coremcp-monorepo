@@ -434,21 +434,21 @@ export async function completeOAuthFlow(
       server,
       clientId: client.client_id,
       clientSecret: client.client_secret!,
-      redirectUri: client.redirect_uris[0],
+      redirectUri: client.redirect_uris[0]!,
       pkce,
     });
 
     code = await authorize(
       server,
       client.client_id,
-      client.redirect_uris[0],
+      client.redirect_uris[0]!,
       parResponse.request_uri,
     );
   } else {
     code = await authorize(
       server,
       client.client_id,
-      client.redirect_uris[0],
+      client.redirect_uris[0]!,
       undefined,
       pkce,
     );
@@ -459,7 +459,7 @@ export async function completeOAuthFlow(
     clientId: client.client_id,
     clientSecret: client.client_secret,
     code,
-    redirectUri: client.redirect_uris[0],
+    redirectUri: client.redirect_uris[0]!,
     codeVerifier: pkce.codeVerifier,
   });
 

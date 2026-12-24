@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { handleUnsubscribe } from '#handlers/unsubscribe';
 
-import { abort, session } from '../fixtures';
+import { abort, channelId, session } from '../fixtures';
 
 type Params = Parameters<typeof handleUnsubscribe>[0];
 
@@ -16,6 +16,7 @@ describe('fn:handleUnsubscribe', () => {
       const context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleUnsubscribe(params, context)).resolves.toEqual({});
@@ -32,6 +33,7 @@ describe('fn:handleUnsubscribe', () => {
         const context = {
           session,
           abort,
+          channelId,
         };
 
         await expect(handleUnsubscribe(params, context)).resolves.toEqual({});
@@ -46,6 +48,7 @@ describe('fn:handleUnsubscribe', () => {
       const context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleUnsubscribe(params, context)).resolves.toEqual({});

@@ -124,7 +124,7 @@ describe('session management', () => {
       const result1 = await connector.readResource('test://info');
 
       expect(result1.contents[0]).toBeDefined();
-      expect('text' in result1.contents[0]).toBe(true);
+      expect('text' in result1.contents[0]!).toBe(true);
       const info1 = JSON.parse(
         (result1.contents[0] as TextResourceContents).text,
       ) as InfoResource;
@@ -136,7 +136,7 @@ describe('session management', () => {
       const result2 = await connector.readResource('test://info');
 
       expect(result2.contents[0]).toBeDefined();
-      expect('text' in result2.contents[0]).toBe(true);
+      expect('text' in result2.contents[0]!).toBe(true);
       const info2 = JSON.parse(
         (result2.contents[0] as TextResourceContents).text,
       ) as InfoResource;
@@ -162,7 +162,7 @@ describe('session management', () => {
       const result1 = await connector.readResource('test://info');
 
       expect(result1.contents[0]).toBeDefined();
-      expect('text' in result1.contents[0]).toBe(true);
+      expect('text' in result1.contents[0]!).toBe(true);
       const info1 = JSON.parse(
         (result1.contents[0] as TextResourceContents).text,
       ) as InfoResource;
@@ -174,7 +174,7 @@ describe('session management', () => {
       const result2 = await connector.readResource('test://info');
 
       expect(result2.contents[0]).toBeDefined();
-      expect('text' in result2.contents[0]).toBe(true);
+      expect('text' in result2.contents[0]!).toBe(true);
       const info2 = JSON.parse(
         (result2.contents[0] as TextResourceContents).text,
       ) as InfoResource;
@@ -215,16 +215,16 @@ describe('concurrent operations', () => {
       const echo2 = results[1] as { content?: Array<{ text: string }> };
 
       expect(echo1.content).toBeDefined();
-      expect(echo1.content![0].text).toBe('concurrent-1');
+      expect(echo1.content![0]!.text).toBe('concurrent-1');
 
       expect(echo2.content).toBeDefined();
-      expect(echo2.content![0].text).toBe('concurrent-2');
+      expect(echo2.content![0]!.text).toBe('concurrent-2');
 
       // verify add result
       const addResult = results[2] as { content?: Array<{ text: string }> };
 
       expect(addResult.content).toBeDefined();
-      expect(addResult.content![0].text).toBe('30');
+      expect(addResult.content![0]!.text).toBe('30');
 
       // verify list results are arrays
       expect(Array.isArray(results[3])).toBe(true);

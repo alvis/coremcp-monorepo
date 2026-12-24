@@ -311,7 +311,7 @@ describe('client-connector-stdio / 17-edge-cases', () => {
         })) as ToolCallResult;
 
         expect(result.content.length).toBeGreaterThan(0);
-        results.push(result.content[0].text);
+        results.push(result.content[0]!.text);
       }
 
       // sequential order preserved

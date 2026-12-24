@@ -30,7 +30,7 @@ export function initializeFromEvents(data: SessionData): SessionInitResult {
     events,
     firstActivity: Math.min(...timestamps),
     lastActivity: Math.max(...timestamps),
-    lastSyncedEventId: events[events.length - 1].id,
+    lastSyncedEventId: events.at(-1)?.id ?? null,
   };
 }
 

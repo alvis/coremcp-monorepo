@@ -179,7 +179,7 @@ describe('cl:ResourceManager', () => {
 
       expect(mockServer2.listResources).toHaveBeenCalled();
       expect(result).toHaveLength(1);
-      expect(result[0].serverName).toBe('server2');
+      expect(result[0]!.serverName).toBe('server2');
     });
   });
 
@@ -469,7 +469,7 @@ describe('cl:ResourceManager', () => {
 
       expect(mockServer2.listResourceTemplates).toHaveBeenCalled();
       expect(result).toHaveLength(1);
-      expect(result[0].serverName).toBe('server2');
+      expect(result[0]!.serverName).toBe('server2');
     });
   });
 });

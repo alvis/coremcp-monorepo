@@ -131,7 +131,7 @@ describe('fn:handleCallback', () => {
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string,
       );
 
       expect(redirectUrl.origin).toBe('https://app.example.com');
@@ -177,7 +177,7 @@ describe('fn:handleCallback', () => {
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string,
       );
 
       expect(redirectUrl.origin).toBe('https://app.example.com');
@@ -225,7 +225,7 @@ describe('fn:handleCallback', () => {
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string,
       );
 
       expect(redirectUrl.searchParams.get('code')).toBe('auth-code-789');
@@ -261,7 +261,7 @@ describe('fn:handleCallback', () => {
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string,
       );
 
       expect(redirectUrl.searchParams.get('error')).toBe('server_error');

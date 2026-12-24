@@ -4,6 +4,7 @@ import { handleCallTool } from '#handlers/call-tool';
 
 import {
   abort,
+  channelId,
   basicCallToolParams,
   complexCallToolParams,
   customCallToolParams,
@@ -23,7 +24,7 @@ describe('fn:handleCallTool', () => {
   describe('default implementation', () => {
     it('should throw error for any tool name', async () => {
       await expect(
-        handleCallTool(basicCallToolParams, { session, abort }),
+        handleCallTool(basicCallToolParams, { session, abort, channelId }),
       ).rejects.toThrow(
         "Tool not found: test-tool. Please check the tool name and ensure it's registered with the server.",
       );
@@ -31,7 +32,7 @@ describe('fn:handleCallTool', () => {
 
     it('should throw error with tool name in message', async () => {
       await expect(
-        handleCallTool(customCallToolParams, { session, abort }),
+        handleCallTool(customCallToolParams, { session, abort, channelId }),
       ).rejects.toThrow(
         "Tool not found: my-custom-tool. Please check the tool name and ensure it's registered with the server.",
       );
@@ -39,7 +40,11 @@ describe('fn:handleCallTool', () => {
 
     it('should handle tool name with special characters', async () => {
       await expect(
-        handleCallTool(specialCharsCallToolParams, { session, abort }),
+        handleCallTool(specialCharsCallToolParams, {
+          session,
+          abort,
+          channelId,
+        }),
       ).rejects.toThrow(
         "Tool not found: tool-with-dashes_and_underscores. Please check the tool name and ensure it's registered with the server.",
       );
@@ -47,7 +52,7 @@ describe('fn:handleCallTool', () => {
 
     it('should handle empty tool name', async () => {
       await expect(
-        handleCallTool(emptyCallToolParams, { session, abort }),
+        handleCallTool(emptyCallToolParams, { session, abort, channelId }),
       ).rejects.toThrow(
         "Tool not found: . Please check the tool name and ensure it's registered with the server.",
       );
@@ -55,7 +60,7 @@ describe('fn:handleCallTool', () => {
 
     it('should handle tool call without arguments', async () => {
       await expect(
-        handleCallTool(noArgsCallToolParams, { session, abort }),
+        handleCallTool(noArgsCallToolParams, { session, abort, channelId }),
       ).rejects.toThrow(
         "Tool not found: no-args-tool. Please check the tool name and ensure it's registered with the server.",
       );
@@ -67,7 +72,9 @@ describe('fn:handleCallTool', () => {
         arguments: undefined,
       };
 
-      await expect(handleCallTool(params, { session, abort })).rejects.toThrow(
+      await expect(
+        handleCallTool(params, { session, abort, channelId }),
+      ).rejects.toThrow(
         "Tool not found: undefined-args-tool. Please check the tool name and ensure it's registered with the server.",
       );
     });
@@ -78,7 +85,9 @@ describe('fn:handleCallTool', () => {
         arguments: null,
       } as unknown as CallToolParams;
 
-      await expect(handleCallTool(params, { session, abort })).rejects.toThrow(
+      await expect(
+        handleCallTool(params, { session, abort, channelId }),
+      ).rejects.toThrow(
         "Tool not found: null-args-tool. Please check the tool name and ensure it's registered with the server.",
       );
     });
@@ -89,14 +98,16 @@ describe('fn:handleCallTool', () => {
         arguments: {},
       };
 
-      await expect(handleCallTool(params, { session, abort })).rejects.toThrow(
+      await expect(
+        handleCallTool(params, { session, abort, channelId }),
+      ).rejects.toThrow(
         "Tool not found: empty-args-tool. Please check the tool name and ensure it's registered with the server.",
       );
     });
 
     it('should handle tool call with complex arguments', async () => {
       await expect(
-        handleCallTool(complexCallToolParams, { session, abort }),
+        handleCallTool(complexCallToolParams, { session, abort, channelId }),
       ).rejects.toThrow(
         "Tool not found: complex-tool. Please check the tool name and ensure it's registered with the server.",
       );
@@ -109,7 +120,7 @@ describe('fn:handleCallTool', () => {
       };
 
       await expect(
-        handleCallTool(params, { session: sessionWithUser, abort }),
+        handleCallTool(params, { session: sessionWithUser, abort, channelId }),
       ).rejects.toThrow(
         "Tool not found: user-tool. Please check the tool name and ensure it's registered with the server.",
       );
@@ -122,7 +133,7 @@ describe('fn:handleCallTool', () => {
       };
 
       await expect(
-        handleCallTool(params, { session: legacySession, abort }),
+        handleCallTool(params, { session: legacySession, abort, channelId }),
       ).rejects.toThrow(
         "Tool not found: legacy-tool. Please check the tool name and ensure it's registered with the server.",
       );
@@ -136,7 +147,7 @@ describe('fn:handleCallTool', () => {
 
       // default implementation doesn't check session tools
       await expect(
-        handleCallTool(params, { session: sessionWithTools, abort }),
+        handleCallTool(params, { session: sessionWithTools, abort, channelId }),
       ).rejects.toThrow(
         "Tool not found: different-tool. Please check the tool name and ensure it's registered with the server.",
       );
@@ -152,7 +163,7 @@ describe('fn:handleCallTool', () => {
         };
 
         await expect(
-          handleCallTool(params, { session, abort }),
+          handleCallTool(params, { session, abort, channelId }),
         ).rejects.toThrow(
           `Tool not found: ${toolName}. Please check the tool name and ensure it's registered with the server.`,
         );
@@ -165,16 +176,9 @@ describe('fn:handleCallTool', () => {
         arguments: { input: 'test' },
       };
 
-      try {
-        await handleCallTool(params, { session, abort });
-        // should not reach here
-        expect(true).toBe(false);
-      } catch (error) {
-        expect(error).toBeInstanceOf(Error);
-        expect(error.message).toBe(
-          "Tool not found: test-tool. Please check the tool name and ensure it's registered with the server.",
-        );
-      }
+      await expect(
+        handleCallTool(params, { session, abort, channelId }),
+      ).rejects.toThrow(Error);
     });
 
     it('should handle unicode tool names', async () => {
@@ -183,7 +187,9 @@ describe('fn:handleCallTool', () => {
         arguments: { input: 'test' },
       };
 
-      await expect(handleCallTool(params, { session, abort })).rejects.toThrow(
+      await expect(
+        handleCallTool(params, { session, abort, channelId }),
+      ).rejects.toThrow(
         "Tool not found: test. Please check the tool name and ensure it's registered with the server.",
       );
     });
@@ -195,7 +201,9 @@ describe('fn:handleCallTool', () => {
         arguments: { input: 'test' },
       };
 
-      await expect(handleCallTool(params, { session, abort })).rejects.toThrow(
+      await expect(
+        handleCallTool(params, { session, abort, channelId }),
+      ).rejects.toThrow(
         `Tool not found: ${longToolName}. Please check the tool name and ensure it's registered with the server.`,
       );
     });
@@ -209,7 +217,7 @@ describe('fn:handleCallTool', () => {
 
         // the function should be called without type errors
         await expect(
-          handleCallTool(params, { session, abort }),
+          handleCallTool(params, { session, abort, channelId }),
         ).rejects.toThrow();
       });
 
@@ -219,7 +227,7 @@ describe('fn:handleCallTool', () => {
         };
 
         await expect(
-          handleCallTool(params, { session, abort }),
+          handleCallTool(params, { session, abort, channelId }),
         ).rejects.toThrow();
       });
 
@@ -230,7 +238,7 @@ describe('fn:handleCallTool', () => {
         };
 
         await expect(
-          handleCallTool(params, { session: minimalSession, abort }),
+          handleCallTool(params, { session: minimalSession, abort, channelId }),
         ).rejects.toThrow(
           "Tool not found: test-tool. Please check the tool name and ensure it's registered with the server.",
         );

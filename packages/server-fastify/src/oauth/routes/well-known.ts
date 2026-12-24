@@ -23,9 +23,11 @@ export function registerWellKnownRoutes(
       reply: FastifyReply,
     ): Promise<void> => {
       const authServerUrl = inferBaseUrlFromRequest(request);
-      const requestPath = request.url.split('?')[0];
-      const resourcePath =
-        requestPath.replace('/.well-known/oauth-protected-resource', '') || '';
+      const requestPath = request.url.split('?', 1)[0]!;
+      const resourcePath = requestPath.replace(
+        '/.well-known/oauth-protected-resource',
+        '',
+      );
       const resourceUrl = `${authServerUrl}${resourcePath}`;
       const metadata = createProtectedResourceMetadata(
         resourceUrl,

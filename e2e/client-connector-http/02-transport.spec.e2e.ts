@@ -71,20 +71,20 @@ describe('client-connector-http / 02-transport', () => {
 
       expect(results).toHaveLength(3);
 
-      expect(results[0].content).toBeDefined();
-      expect(results[0].content![0]).toMatchObject({
+      expect(results[0]!.content).toBeDefined();
+      expect(results[0]!.content![0]).toMatchObject({
         type: 'text',
         text: 'Echo: first',
       });
 
-      expect(results[1].content).toBeDefined();
-      expect(results[1].content![0]).toMatchObject({
+      expect(results[1]!.content).toBeDefined();
+      expect(results[1]!.content![0]).toMatchObject({
         type: 'text',
         text: 'Echo: second',
       });
 
-      expect(results[2].content).toBeDefined();
-      expect(results[2].content![0]).toMatchObject({
+      expect(results[2]!.content).toBeDefined();
+      expect(results[2]!.content![0]).toMatchObject({
         type: 'text',
         text: expect.stringContaining('3'),
       });
@@ -103,7 +103,7 @@ describe('client-connector-http / 02-transport', () => {
 
       results.forEach((result, index) => {
         expect(result.contents).toHaveLength(1);
-        expect(result.contents[0].uri).toBe(testResources[index].uri);
+        expect(result.contents[0]!.uri).toBe(testResources[index]!.uri);
       });
     });
 
@@ -123,7 +123,7 @@ describe('client-connector-http / 02-transport', () => {
       // verify echo result
       const echoResult = results[0] as { content: TextContent[] };
 
-      expect(echoResult.content[0].text).toBe('Echo: mixed-1');
+      expect(echoResult.content[0]!.text).toBe('Echo: mixed-1');
 
       // verify list results are arrays
       expect(Array.isArray(results[1])).toBe(true);

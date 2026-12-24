@@ -452,7 +452,7 @@ describe('user decline/cancel', () => {
         );
 
         // verify the result includes the decline action
-        expect(toolResult.content[0].text).toContain('decline');
+        expect(toolResult.content[0]!.text).toContain('decline');
       } finally {
         await rawSession.close();
       }
@@ -525,7 +525,7 @@ describe('user decline/cancel', () => {
         );
 
         // verify the result includes the cancel action
-        expect(toolResult.content[0].text).toContain('cancel');
+        expect(toolResult.content[0]!.text).toContain('cancel');
       } finally {
         await rawSession.close();
       }

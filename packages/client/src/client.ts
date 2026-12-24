@@ -1,3 +1,5 @@
+import { jsonifyError } from '@coremcp/core';
+
 import { CacheManager } from '#cache';
 import { ConnectionManager } from '#connection';
 import {
@@ -215,7 +217,7 @@ export class McpClient {
       this.#log?.('error', 'Failed to refresh list cache', {
         serverName: server,
         listType,
-        error,
+        error: jsonifyError(error),
       });
     }
   }

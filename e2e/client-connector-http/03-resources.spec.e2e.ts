@@ -39,7 +39,7 @@ describe('client-connector-http / resources', () => {
       expect(resources.length).toBeGreaterThan(0);
 
       // read the first available resource
-      const firstUri = resources[0].uri;
+      const firstUri = resources[0]!.uri;
       const result = await connector.readResource(firstUri);
 
       expect(result.contents).toHaveLength(1);
@@ -96,7 +96,7 @@ describe('client-connector-http / resources', () => {
 
       expect(result.contents).toHaveLength(1);
 
-      const content = result.contents[0];
+      const content = result.contents[0]!;
       expect(content.uri).toBe('demo://resource/dynamic/blob/2');
       expect('blob' in content).toBe(true);
     });
@@ -108,7 +108,7 @@ describe('client-connector-http / resources', () => {
       expect(resources.length).toBeGreaterThan(0);
 
       await expect(
-        connector.subscribeToResource(resources[0].uri),
+        connector.subscribeToResource(resources[0]!.uri),
       ).resolves.toBeUndefined();
     });
   });
@@ -119,11 +119,11 @@ describe('client-connector-http / resources', () => {
       expect(resources.length).toBeGreaterThan(0);
 
       // subscribe first
-      await connector.subscribeToResource(resources[0].uri);
+      await connector.subscribeToResource(resources[0]!.uri);
 
       // unsubscribe should not throw
       await expect(
-        connector.unsubscribeFromResource(resources[0].uri),
+        connector.unsubscribeFromResource(resources[0]!.uri),
       ).resolves.toBeUndefined();
     });
   });

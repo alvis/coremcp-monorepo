@@ -109,7 +109,7 @@ describe('server-transport-stdio / 08-sampling', () => {
       );
       expect(jsonMatch).not.toBeNull();
 
-      const samplingResponse = JSON.parse(jsonMatch![1]) as Record<
+      const samplingResponse = JSON.parse(jsonMatch![1]!) as Record<
         string,
         unknown
       >;

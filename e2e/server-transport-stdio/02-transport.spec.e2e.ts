@@ -128,7 +128,7 @@ describe('server-transport-stdio / 02-transport', () => {
 
       expect(result.contents).toHaveLength(1);
 
-      const content = result.contents[0];
+      const content = result.contents[0]!;
       expect(content.uri).toBe('test://text/1');
       expect(content.mimeType).toBe('text/plain');
       expect('text' in content && content.text).toContain(
@@ -150,7 +150,7 @@ describe('server-transport-stdio / 02-transport', () => {
 
       expect(result.contents).toHaveLength(1);
 
-      const content = result.contents[0];
+      const content = result.contents[0]!;
       expect(content.uri).toBe('test://binary/1');
       expect(content.mimeType).toBe('image/png');
       expect('blob' in content && content.blob).toBeDefined();

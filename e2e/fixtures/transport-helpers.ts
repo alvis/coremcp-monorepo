@@ -18,6 +18,7 @@ import {
   waitForHttpTestServer,
   waitForServer,
 } from './index';
+import { EVERYTHING_SERVER_PATH } from './server-spawner';
 
 import type { ChildProcess } from 'node:child_process';
 
@@ -200,7 +201,7 @@ export async function createClientHttpContext(
  * creates a client stdio context for testing StdioConnector against server-everything
  *
  * provides a configured StdioConnector that spawns the external server-everything
- * via npx in stdio mode. this ensures client-connector-stdio tests exercise the
+ * in stdio mode. this ensures client-connector-stdio tests exercise the
  * same reference server as client-connector-http tests.
  * the caller must call connector.connect() and is responsible for calling teardown.
  * @param options configuration for the client context
@@ -217,8 +218,8 @@ export function createClientStdioContext(
 
   const connector = new StdioConnector({
     name: name ?? 'everything-server',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-everything', 'stdio'],
+    command: process.execPath,
+    args: [EVERYTHING_SERVER_PATH, 'stdio'],
     clientInfo: CLIENT_INFO,
     capabilities,
     onRequest,

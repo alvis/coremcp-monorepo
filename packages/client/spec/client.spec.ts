@@ -1375,7 +1375,7 @@ describe('McpClient', () => {
         expect.objectContaining({
           serverName: testServerName,
           listType: 'tools',
-          error: expect.any(Error),
+          error: expect.objectContaining({ type: 'Error' }),
         }),
       );
     });

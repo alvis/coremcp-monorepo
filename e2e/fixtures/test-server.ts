@@ -931,7 +931,8 @@ const callTool = async (
   params: CallToolRequest['params'],
   { session, abort, channelId }: RequestContext,
 ): Promise<CallToolResult> => {
-  const { name, arguments: args, task } = params;
+  const { name, task } = params;
+  const args = params.arguments;
   switch (name) {
     case 'echo': {
       const text = extractString(args, 'text', '');
@@ -1518,7 +1519,7 @@ const getPrompt: GetPrompt = async ({ name, arguments: args }) => {
           : 'Hi friend! How can I help?',
       };
 
-      const messageText = messages[style] ?? messages.casual;
+      const messageText = messages[style] ?? messages.casual!;
 
       return {
         description: `A ${style} message in ${format} format`,

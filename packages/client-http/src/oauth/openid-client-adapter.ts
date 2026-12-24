@@ -134,14 +134,11 @@ export async function discoverFromChallenge(
     challengeInfo.resourceMetadata,
   );
 
-  if (
-    !resourceMetadata.authorization_servers ||
-    resourceMetadata.authorization_servers.length === 0
-  ) {
+  const authServerUrl = resourceMetadata.authorization_servers?.[0];
+
+  if (!authServerUrl) {
     throw new ExternalError('Resource metadata missing authorization servers');
   }
-
-  const authServerUrl = resourceMetadata.authorization_servers[0];
 
   try {
     const authServerMetadata =

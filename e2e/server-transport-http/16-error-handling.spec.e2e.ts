@@ -240,7 +240,7 @@ describe('connection recovery after errors', () => {
       const toolResult = result as {
         content: Array<{ type: string; text: string }>;
       };
-      expect(toolResult.content[0].text).toBe('after-error');
+      expect(toolResult.content[0]!.text).toBe('after-error');
     },
   );
 
@@ -270,7 +270,7 @@ describe('connection recovery after errors', () => {
       const toolResult = result as {
         content: Array<{ type: string; text: string }>;
       };
-      expect(toolResult.content[0].text).toBe('still-working');
+      expect(toolResult.content[0]!.text).toBe('still-working');
 
       const tools = await connector.listTools();
       expect(tools.length).toBeGreaterThan(0);

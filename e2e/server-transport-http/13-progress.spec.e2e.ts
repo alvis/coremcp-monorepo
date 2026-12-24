@@ -73,7 +73,7 @@ describe('progress with known total', () => {
           content: Array<{ type: string; text: string }>;
         };
 
-        expect(callResult.content[0].text).toContain('Operation completed');
+        expect(callResult.content[0]!.text).toContain('Operation completed');
 
         // verify progress notifications were received
         expect(progressNotifications.length).toBeGreaterThan(0);
@@ -85,21 +85,21 @@ describe('progress with known total', () => {
         }
 
         // verify all notifications carry the same token (they belong to one request)
-        const firstToken = progressNotifications[0].progressToken;
+        const firstToken = progressNotifications[0]!.progressToken;
         for (const notification of progressNotifications) {
           expect(notification.progressToken).toBe(firstToken);
         }
 
         // verify progress strictly monotonically increases (spec: "MUST increase")
         for (let i = 1; i < progressNotifications.length; i++) {
-          expect(progressNotifications[i].progress).toBeGreaterThan(
-            progressNotifications[i - 1].progress,
+          expect(progressNotifications[i]!.progress).toBeGreaterThan(
+            progressNotifications[i - 1]!.progress,
           );
         }
 
         // verify total is present (server sends total = 5)
         const lastNotification =
-          progressNotifications[progressNotifications.length - 1];
+          progressNotifications[progressNotifications.length - 1]!;
         expect(lastNotification.total).toBeDefined();
         expect(lastNotification.total).toBe(5);
       } finally {
@@ -150,7 +150,7 @@ describe('progress with unknown total', () => {
           content: Array<{ type: string; text: string }>;
         };
 
-        expect(callResult.content[0].text).toContain('Operation completed');
+        expect(callResult.content[0]!.text).toContain('Operation completed');
 
         // verify progress notifications were received
         expect(progressNotifications.length).toBeGreaterThan(0);
@@ -166,8 +166,8 @@ describe('progress with unknown total', () => {
           expect(typeof notification.progress).toBe('number');
         }
         for (let i = 1; i < progressNotifications.length; i++) {
-          expect(progressNotifications[i].progress).toBeGreaterThan(
-            progressNotifications[i - 1].progress,
+          expect(progressNotifications[i]!.progress).toBeGreaterThan(
+            progressNotifications[i - 1]!.progress,
           );
         }
       } finally {

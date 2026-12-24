@@ -319,7 +319,7 @@ describe('server-transport-stdio / 09-elicitation', () => {
         );
 
         // verify the result includes the decline action
-        expect(toolResult.content[0].text).toContain('decline');
+        expect(toolResult.content[0]!.text).toContain('decline');
       } finally {
         if (rawSession) {
           await rawSession.close();
@@ -369,7 +369,7 @@ describe('server-transport-stdio / 09-elicitation', () => {
         );
 
         // verify the result includes the cancel action
-        expect(toolResult.content[0].text).toContain('cancel');
+        expect(toolResult.content[0]!.text).toContain('cancel');
       } finally {
         if (rawSession) {
           await rawSession.close();

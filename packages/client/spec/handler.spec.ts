@@ -195,7 +195,7 @@ describe('fn:createServerRequestHandler', () => {
         'Error handling server request',
         expect.objectContaining({
           method: 'elicitation/create',
-          error: expect.any(Error),
+          error: expect.objectContaining({ type: 'Error' }),
         }),
       );
     });
@@ -606,7 +606,7 @@ describe('fn:createServerNotificationHandler', () => {
         'Failed to handle server notification',
         expect.objectContaining({
           method: 'notifications/message',
-          error: expect.any(Error),
+          error: expect.objectContaining({ type: 'Error' }),
         }),
       );
     });
