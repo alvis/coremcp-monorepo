@@ -314,7 +314,7 @@ export function parseSSE(block: string): ParsedSSE | null {
 
   // return null if no meaningful content found
   if (
-    !sseData.dataParts.length &&
+    sseData.dataParts.length === 0 &&
     !sseData.id &&
     !sseData.retry &&
     sseData.event === 'message'
@@ -365,11 +365,8 @@ export function parseSSEField(params: {
 
     case 'retry': {
       const n = Number(value);
-      if (Number.isFinite(n) && n >= 0) {
-        return { ...sseData, retry: n };
-      }
 
-      return sseData;
+      return Number.isFinite(n) && n >= 0 ? { ...sseData, retry: n } : sseData;
     }
     default:
       // unknown field - ignore per SSE spec

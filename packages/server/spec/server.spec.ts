@@ -64,7 +64,7 @@ const baseServer = new McpServer({
         type: 'object',
         properties: {},
         required: [],
-      } as import('@coremcp/protocol').Tool['inputSchema'],
+      },
     },
     {
       name: 'mixed-tool',
@@ -73,7 +73,7 @@ const baseServer = new McpServer({
         type: 'object',
         properties: {},
         required: [],
-      } as import('@coremcp/protocol').Tool['inputSchema'],
+      },
     },
   ],
   prompts: [
@@ -198,7 +198,7 @@ describe('cl:McpServer', () => {
               type: 'object',
               properties: {},
               required: [],
-            } as import('@coremcp/protocol').Tool['inputSchema'],
+            },
           },
         ],
         handlers: {
@@ -374,7 +374,10 @@ describe('cl:McpServer', () => {
 
   describe('mt:handleRequestMessage', () => {
     it('should route error response for unknown request method', async () => {
-      const writeSpy = vi.fn<(msg: import('@coremcp/protocol').JsonRpcMessage) => Promise<void>>();
+      const writeSpy =
+        vi.fn<
+          (msg: import('@coremcp/protocol').JsonRpcMessage) => Promise<void>
+        >();
 
       await baseServer.handleRequestMessage({
         message: unknownMethodMessage,
@@ -491,10 +494,7 @@ describe('cl:McpServer', () => {
 
       const notifySpy = vi.spyOn(session, 'notify');
 
-      await baseServer.handleNotificationMessage(
-        malformedMessage,
-        session,
-      );
+      await baseServer.handleNotificationMessage(malformedMessage, session);
 
       expect(notifySpy).toHaveBeenCalled();
 
@@ -946,7 +946,7 @@ describe('cl:McpServer', () => {
 
       expect(server.status.totalSessions).toBe(1);
 
-      const count = server.cleanupInactiveSessions(60000);
+      const count = server.cleanupInactiveSessions(60_000);
 
       expect(count).toBe(1);
       expect(server.status.totalSessions).toBe(0);
@@ -995,7 +995,7 @@ describe('cl:McpServer', () => {
 
       expect(server.status.totalSessions).toBe(3);
 
-      const count = server.cleanupInactiveSessions(300000);
+      const count = server.cleanupInactiveSessions(300_000);
 
       expect(count).toBe(2);
       expect(server.status.totalSessions).toBe(1);
@@ -1052,7 +1052,7 @@ describe('cl:McpServer', () => {
 
       const dedicatedServer = new McpServer({
         serverInfo: basicServerInfo,
-        sessionStore: testStore as any,
+        sessionStore: testStore,
       });
 
       getSession.mockResolvedValueOnce(null);
@@ -1275,8 +1275,7 @@ describe('cl:McpServer', () => {
   describe('Session storage subscription', () => {
     it('should trigger storage callback to add events to session', async () => {
       let capturedCallback:
-        | ((event: Record<string, unknown>) => Promise<void>)
-        | undefined;
+        ((event: Record<string, unknown>) => Promise<void>) | undefined;
       const testStore = {
         capabilities: { push: true },
         get: vi.fn().mockResolvedValue(null),
@@ -1293,7 +1292,7 @@ describe('cl:McpServer', () => {
 
       const server = new McpServer({
         serverInfo: basicServerInfo,
-        sessionStore: testStore as any,
+        sessionStore: testStore,
       });
 
       const session = await server.initializeSession(
@@ -1915,7 +1914,7 @@ describe('cl:McpServer', () => {
           type: 'object',
           properties: {},
           required: [],
-        } as import('@coremcp/protocol').Tool['inputSchema'],
+        },
       });
 
       await vi.advanceTimersByTimeAsync(50);

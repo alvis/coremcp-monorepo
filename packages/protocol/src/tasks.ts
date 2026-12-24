@@ -9,11 +9,7 @@ import type { Cursor } from '#primitives';
 
 /** lifecycle states for a task */
 export type TaskStatus =
-  | 'working'
-  | 'input_required'
-  | 'completed'
-  | 'failed'
-  | 'cancelled';
+  'working' | 'input_required' | 'completed' | 'failed' | 'cancelled';
 
 /** metadata used to request task-augmented execution */
 export type TaskMetadata = {

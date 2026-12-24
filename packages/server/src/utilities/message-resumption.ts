@@ -84,22 +84,26 @@ export async function replayUndeliveredEvents(
     event: SessionEvent,
   ): Promise<void> => {
     /* istanbul ignore next */
-    if (
+    if (!(
       event.type === 'server-message' &&
       event.responseToRequestId === lastEvent.responseToRequestId
-    ) {
-      /* istanbul ignore next */
-      await context.write(event.message);
-
-      /* istanbul ignore next */
-      if (event.message.result) {
-        // when a request is finished
-        /* istanbul ignore next */
-        signalChannelEnded();
-        /* istanbul ignore next */
-        clearTimeout(timeout);
-      }
+    )) {
+      return;
     }
+
+    /* istanbul ignore next */
+    await context.write(event.message);
+
+    /* istanbul ignore next */
+    if (!event.message.result) {
+      return;
+    }
+
+    // when a request is finished
+    /* istanbul ignore next */
+    signalChannelEnded();
+    /* istanbul ignore next */
+    clearTimeout(timeout);
   };
 
   sessionStorage?.subscribe(session.id, handleEvent);

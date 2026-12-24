@@ -188,9 +188,7 @@ export type SetLevel = (
   context: RequestContext,
 ) => Promise<Record<string, never>>;
 
-/**
- * server-side handler methods for processing mcp client requests
- */
+/** server-side handler methods for processing mcp client requests */
 export interface ServerRequestHandler {
   initialize: Initialize;
   listResources: ListResources;

@@ -9,9 +9,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import type { ProxyClient, ProxyStorageAdapter } from './adapter';
 
-/**
- * Client registration request following RFC 7591.
- */
+/** Client registration request following RFC 7591. */
 /* eslint-disable @typescript-eslint/naming-convention */
 export interface ClientRegistrationRequest {
   /** human-readable client name */
@@ -59,9 +57,7 @@ export interface ClientRegistrationResponse {
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
-/**
- * Error thrown when client registration fails.
- */
+/** Error thrown when client registration fails. */
 export class ClientRegistrationError extends Error {
   public readonly code: string;
 
@@ -338,13 +334,7 @@ export async function validateClientCredentials(
 ): Promise<ProxyClient | null> {
   const client = await storage.findClient(clientId);
 
-  if (!client) {
-    return null;
-  }
-
-  if (!verifyClientSecret(clientSecret, client.client_secret_hash)) {
-    return null;
-  }
-
-  return client;
+  return !client || !verifyClientSecret(clientSecret, client.client_secret_hash)
+    ? null
+    : client;
 }

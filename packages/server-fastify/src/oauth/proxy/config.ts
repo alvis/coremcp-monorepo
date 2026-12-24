@@ -74,9 +74,7 @@ export interface OAuthProxyConfig {
   stateExpirySeconds?: number;
 }
 
-/**
- * Default configuration values for the OAuth proxy.
- */
+/** Default configuration values for the OAuth proxy. */
 export const DEFAULT_STATE_EXPIRY_SECONDS = 600;
 export const MINIMUM_STATE_SECRET_LENGTH = 32;
 

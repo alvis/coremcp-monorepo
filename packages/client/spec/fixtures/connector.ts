@@ -1,6 +1,6 @@
 /**
- * @file test connector fixture for McpConnector testing
  * @module spec/fixtures/connector
+ * @file test connector fixture for McpConnector testing
  * @description
  * provides a concrete TestConnector implementation for testing the abstract
  * McpConnector class. exposes protected methods and captures sent messages.
@@ -89,16 +89,12 @@ export class TestConnector extends McpConnector {
     return this[onMessage](message);
   }
 
-  /**
-   * get the current initialize request envelope for verification.
-   */
+  /** get the current initialize request envelope for verification. */
   public getInitializeRequest(): JsonRpcRequestEnvelope {
     return this[initializeRequest];
   }
 
-  /**
-   * get the internal status symbol value for testing status transitions.
-   */
+  /** get the internal status symbol value for testing status transitions. */
   public getInternalStatus(): Status {
     return this[status];
   }
@@ -111,9 +107,7 @@ export class TestConnector extends McpConnector {
     this[status] = newStatus;
   }
 
-  /**
-   * clear captured messages for test isolation.
-   */
+  /** clear captured messages for test isolation. */
   public clearSentMessages(): void {
     this.sentMessages.length = 0;
   }
@@ -176,7 +170,7 @@ export const createAutoConnector = (
           jsonrpc: JSONRPC_VERSION,
           id: message.id,
           result: testInitializeResult,
-        } as JsonRpcMessage);
+        });
       }
     },
     ...overrides,
@@ -205,7 +199,7 @@ export const createMethodResponder = (
           jsonrpc: JSONRPC_VERSION,
           id: message.id,
           result: testInitializeResult,
-        } as JsonRpcMessage);
+        });
       } else if ('method' in message && message.method === method) {
         await connector.receiveMessage({
           jsonrpc: JSONRPC_VERSION,

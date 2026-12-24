@@ -1,6 +1,6 @@
 /**
- * @file consolidated manager test data
  * @module spec/fixtures/manager-test-data
+ * @file consolidated manager test data
  * @description
  * shared test data for manager classes (PromptManager, ToolManager, ResourceManager)
  * including prompts, tools, resources, and resource templates for multiple test servers.
@@ -51,7 +51,7 @@ export const testTools1: Tool[] = [
         arg1: { type: 'string', description: 'First argument' },
       },
       required: ['arg1'],
-    } as Tool['inputSchema'],
+    },
   },
   {
     name: 'server1-tool2',
@@ -63,7 +63,7 @@ export const testTools1: Tool[] = [
         arg2: { type: 'boolean', description: 'Boolean argument' },
       },
       required: [],
-    } as Tool['inputSchema'],
+    },
   },
 ];
 
@@ -77,7 +77,7 @@ export const testTools2: Tool[] = [
         input: { type: 'string', description: 'Input text' },
       },
       required: ['input'],
-    } as Tool['inputSchema'],
+    },
   },
 ];
 

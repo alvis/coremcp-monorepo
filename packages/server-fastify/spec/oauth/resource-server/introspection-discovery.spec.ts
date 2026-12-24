@@ -10,8 +10,8 @@ import {
 import type { TokenInfo } from '#oauth/types';
 /**
  * creates a mock introspection response for testing
- * @param active - whether the token is active
- * @param overrides - partial token info properties to override defaults
+ * @param active whether the token is active
+ * @param overrides partial token info properties to override defaults
  * @returns token info object
  */
 function createIntrospectionResponse(

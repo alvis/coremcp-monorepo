@@ -4,10 +4,7 @@
  * Refers to any valid JSON-RPC object that can be decoded off the wire, or encoded to be sent.
  */
 export type JSONRPCMessage =
-  | JSONRPCRequest
-  | JSONRPCNotification
-  | JSONRPCResponse
-  | JSONRPCError;
+  JSONRPCRequest | JSONRPCNotification | JSONRPCResponse | JSONRPCError;
 
 export const LATEST_PROTOCOL_VERSION = '2025-06-18';
 export const JSONRPC_VERSION = '2.0';
@@ -1001,11 +998,7 @@ export interface Annotations {
 
 /** content block that can contain text, images, audio, or resource links */
 export type ContentBlock =
-  | TextContent
-  | ImageContent
-  | AudioContent
-  | ResourceLink
-  | EmbeddedResource;
+  TextContent | ImageContent | AudioContent | ResourceLink | EmbeddedResource;
 
 /**
  * Text provided to or from an LLM.
@@ -1327,10 +1320,7 @@ export interface ElicitRequest extends Request {
  * without nested objects or arrays.
  */
 export type PrimitiveSchemaDefinition =
-  | StringSchema
-  | NumberSchema
-  | BooleanSchema
-  | EnumSchema;
+  StringSchema | NumberSchema | BooleanSchema | EnumSchema;
 
 export interface StringSchema {
   type: 'string';
@@ -1406,17 +1396,11 @@ export type ClientNotification =
   | RootsListChangedNotification;
 
 export type ClientResult =
-  | EmptyResult
-  | CreateMessageResult
-  | ListRootsResult
-  | ElicitResult;
+  EmptyResult | CreateMessageResult | ListRootsResult | ElicitResult;
 
 /* Server messages */
 export type ServerRequest =
-  | PingRequest
-  | CreateMessageRequest
-  | ListRootsRequest
-  | ElicitRequest;
+  PingRequest | CreateMessageRequest | ListRootsRequest | ElicitRequest;
 
 export type ServerNotification =
   | CancelledNotification

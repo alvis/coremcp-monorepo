@@ -509,7 +509,8 @@ describe('fn:handleStream', () => {
             controller.error(new Error('Connection failed'));
           },
         });
-      } else if (attempt === 1) {
+      }
+      if (attempt === 1) {
         // second attempt succeeds
         return createMockStream([eventData + '\n\n']);
       }

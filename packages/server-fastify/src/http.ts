@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { MCP_ERROR_CODES } from '@coremcp/protocol';
 import { ServerTransport, start, stop } from '@coremcp/server/transport';
 import formbody from '@fastify/formbody';
-import fastify, { type FastifyError } from 'fastify';
+import fastify from 'fastify';
 
 import {
   DEFAULT_HOST,
@@ -35,7 +35,7 @@ import { registerMcpRoutes } from '#routes/mcp';
 import { registerUtilityRoutes } from '#routes/utility';
 
 import type { McpServer, ServerTransportOptions } from '@coremcp/server';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyError, FastifyInstance } from 'fastify';
 
 import type { AuthOptions, ExternalAuthOptions } from '#oauth/types';
 import type { ResolveUserId } from '#types';
@@ -414,20 +414,22 @@ export class HTTPTransport extends ServerTransport {
 
     // setup error handling - intercept Fastify JSON parse errors and return
     // a proper JSON-RPC parse error (-32700) instead of Fastify's default format
-    this.#fastify.setErrorHandler(async (error: FastifyError, _request, reply) => {
-      if (error.code === 'FST_ERR_CTP_INVALID_JSON_BODY') {
-        return reply.code(HTTP_BAD_REQUEST).send({
-          jsonrpc: '2.0',
-          id: null,
-          error: {
-            code: MCP_ERROR_CODES.PARSE_ERROR,
-            message: 'Parse error',
-          },
-        });
-      }
+    this.#fastify.setErrorHandler(
+      async (error: FastifyError, _request, reply) => {
+        if (error.code === 'FST_ERR_CTP_INVALID_JSON_BODY') {
+          return reply.code(HTTP_BAD_REQUEST).send({
+            jsonrpc: '2.0',
+            id: null,
+            error: {
+              code: MCP_ERROR_CODES.PARSE_ERROR,
+              message: 'Parse error',
+            },
+          });
+        }
 
-      throw error;
-    });
+        throw error;
+      },
+    );
 
     setupNotFoundHandler(this.#fastify);
   }

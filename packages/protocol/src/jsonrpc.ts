@@ -108,9 +108,7 @@ export interface JsonRpcErrorEnvelope extends JsonRpcEnvelope {
 
 /** error data structure for JSON-RPC error responses */
 export interface JsonRpcErrorData extends JsonifibleObject {
-  /**
-   * the error type that occurred.
-   */
+  /** the error type that occurred. */
   code: number;
   /**
    * a short description of the error. The message SHOULD be limited to a concise single sentence.
@@ -124,9 +122,7 @@ export interface JsonRpcErrorData extends JsonifibleObject {
 
 /** JSON-RPC error class for structured error handling */
 export class JsonRpcError extends Error {
-  /**
-   * the error type that occurred.
-   */
+  /** the error type that occurred. */
   public readonly code: number;
   /**
    * additional information about the error. The value of this member is defined by the sender (e.g. detailed error information, nested errors etc.).

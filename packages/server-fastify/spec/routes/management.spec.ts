@@ -93,7 +93,7 @@ describe('POST /management/cleanup', () => {
     const expected = {
       success: true,
       sessionsCleanedUp: 3,
-      inactivityTimeoutMs: 300000,
+      inactivityTimeoutMs: 300_000,
       timestamp: expect.any(String),
     };
 
@@ -109,14 +109,14 @@ describe('POST /management/cleanup', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(expected);
-    expect(cleanupSpy).toHaveBeenCalledWith(300000);
+    expect(cleanupSpy).toHaveBeenCalledWith(300_000);
   });
 
   it('should cleanup inactive sessions with custom timeout', async () => {
     const cleanupSpy = vi
       .spyOn(mcpServer, 'cleanupInactiveSessions')
       .mockReturnValue(5);
-    const customTimeout = 60000;
+    const customTimeout = 60_000;
     const expected = {
       success: true,
       sessionsCleanedUp: 5,
@@ -239,7 +239,7 @@ describe('POST /management/cleanup', () => {
       'Management cleanup completed',
       {
         sessionsCleanedUp: 4,
-        inactivityTimeoutMs: 300000,
+        inactivityTimeoutMs: 300_000,
       },
     );
   });

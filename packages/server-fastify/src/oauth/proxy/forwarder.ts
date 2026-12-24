@@ -81,9 +81,7 @@ export class ForwarderError extends Error {
 
 // RESPONSE TYPES //
 
-/**
- * Result of a forwarded request.
- */
+/** Result of a forwarded request. */
 export interface ForwardResult<T> {
   /** Whether the request was successful */
   success: boolean;
@@ -137,11 +135,7 @@ export function parseBasicAuthHeader(
     const clientId = decoded.slice(0, colonIndex);
     const clientSecret = decoded.slice(colonIndex + 1);
 
-    if (!clientId || !clientSecret) {
-      return null;
-    }
-
-    return { clientId, clientSecret };
+    return !clientId || !clientSecret ? null : { clientId, clientSecret };
   } catch {
     return null;
   }
@@ -449,10 +443,8 @@ export function createRevocationForwarder(
 
     // RFC 7009: revocation endpoint should return 200 even for invalid tokens
     // we treat any 2xx as success
-    if (result.statusCode >= HTTP_OK && result.statusCode < HTTP_MAX_SUCCESS) {
-      return { success: true, statusCode: result.statusCode };
-    }
-
-    return result as ForwardResult<void>;
+    return result.statusCode >= HTTP_OK && result.statusCode < HTTP_MAX_SUCCESS
+      ? { success: true, statusCode: result.statusCode }
+      : (result as ForwardResult<void>);
   };
 }

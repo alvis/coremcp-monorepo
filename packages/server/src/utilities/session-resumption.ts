@@ -85,7 +85,10 @@ export async function resumeSession(
     },
   });
 
-  await session.addEvent({ type: 'channel-started', channelId: connectionContext.channelId });
+  await session.addEvent({
+    type: 'channel-started',
+    channelId: connectionContext.channelId,
+  });
 
   return session;
 }

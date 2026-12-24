@@ -22,7 +22,8 @@ export function jsonifyError(error: unknown): JsonifibleObject {
           ...('cause' in error &&
             error.cause !== undefined && { cause: jsonifyError(error.cause) }),
         };
-      } else if (error === null) {
+      }
+      if (error === null) {
         return { type: 'null', value: error };
       } else {
         const toString = Object.prototype.toString.call(error);

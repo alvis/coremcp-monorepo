@@ -110,9 +110,7 @@ export interface OAuthParameters {
 
 /** valid OAuth 2.0 error codes per RFC 6750 */
 export type OAuthErrorCode =
-  | 'invalid_request'
-  | 'invalid_token'
-  | 'insufficient_scope';
+  'invalid_request' | 'invalid_token' | 'insufficient_scope';
 
 /** parsed WWW-Authenticate header information for OAuth challenges */
 export interface WWWAuthenticateInfo {

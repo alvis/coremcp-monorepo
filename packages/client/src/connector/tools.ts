@@ -37,6 +37,7 @@ export async function listTools(sendRequest: SendRequest): Promise<Tool[]> {
  * @param sendRequest function to send a request to the server
  * @param name name of the tool to invoke
  * @param args optional arguments to pass to the tool
+ * @param task
  * @returns tool execution result
  * @throws {ToolError} when the server returns a result with isError set to true
  */

@@ -21,12 +21,12 @@ const BASE62_RADIX = 62n;
  * @returns unique session id in base62 encoding
  */
 export function generateBase62Uuid(): string {
-  const uuid = globalThis.crypto.randomUUID().replace(/-/g, '');
+  const uuid = crypto.randomUUID().replace(/-/g, '');
   let num = BigInt(`0x${uuid}`);
   let result = '';
   while (num > 0) {
     result = BASE62_CHARS[Number(num % BASE62_RADIX)] + result;
-    num = num / BASE62_RADIX;
+    num /= BASE62_RADIX;
   }
 
   return result;

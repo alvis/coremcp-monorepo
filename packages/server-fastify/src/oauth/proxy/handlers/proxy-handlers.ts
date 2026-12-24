@@ -86,47 +86,20 @@ export function createProxyHandlers(
   config: OAuthProxyConfig,
   storage: ProxyStorageAdapter,
 ): ProxyHandlers {
-  /* eslint-disable @typescript-eslint/naming-convention */
   return {
     authorize: async (request, reply) =>
-      handleAuthorize(
-        request as FastifyRequest<{ Querystring: ProxyAuthorizeRequestWire }>,
-        reply,
-        config,
-        storage,
-      ),
+      handleAuthorize(request, reply, config, storage),
 
     callback: async (request, reply) =>
-      handleCallback(
-        request as FastifyRequest<{ Querystring: CallbackQueryWire }>,
-        reply,
-        config,
-        storage,
-      ),
+      handleCallback(request, reply, config, storage),
 
     token: async (request, reply) =>
-      handleToken(
-        request as FastifyRequest<{ Body: ProxyTokenRequestWire }>,
-        reply,
-        config,
-        storage,
-      ),
+      handleToken(request, reply, config, storage),
 
     introspect: async (request, reply) =>
-      handleIntrospect(
-        request as FastifyRequest<{ Body: ProxyIntrospectionRequestWire }>,
-        reply,
-        config,
-        storage,
-      ),
+      handleIntrospect(request, reply, config, storage),
 
     revoke: async (request, reply) =>
-      handleRevoke(
-        request as FastifyRequest<{ Body: ProxyRevocationRequestWire }>,
-        reply,
-        config,
-        storage,
-      ),
+      handleRevoke(request, reply, config, storage),
   };
-  /* eslint-enable @typescript-eslint/naming-convention */
 }

@@ -51,14 +51,14 @@ export class StdioConnector extends McpConnector {
 
   /**
    * creates a new stdio transport connector
-   * @param params - Configuration object containing command and arguments
-   * @param params.command - Command to spawn (e.g., 'node', '/usr/bin/python')
-   * @param params.args - Optional command-line arguments for the spawned process
-   * @param params.env - Optional environment variables to pass to the spawned process
-   * @param params.name - Connector name for identification
-   * @param params.clientInfo - Client information for the MCP protocol
-   * @param params.capabilities - Client capabilities for the MCP protocol
-   * @param params.log - Optional logging function
+   * @param params Configuration object containing command and arguments
+   * @param params.command Command to spawn (e.g., 'node', '/usr/bin/python')
+   * @param params.args Optional command-line arguments for the spawned process
+   * @param params.env Optional environment variables to pass to the spawned process
+   * @param params.name Connector name for identification
+   * @param params.clientInfo Client information for the MCP protocol
+   * @param params.capabilities Client capabilities for the MCP protocol
+   * @param params.log Optional logging function
    * The command will be spawned when {@link connect} is called, not during construction.
    */
   constructor(params: StdioConnectorParams) {
@@ -71,12 +71,12 @@ export class StdioConnector extends McpConnector {
 
   /**
    * sends a message through stdin to the spawned process
-   * @param message - JSON-RPC 2.0 message to send to the server
+   * @internal
+   * @param message JSON-RPC 2.0 message to send to the server
    * @returns Promise that resolves when the message is written to stdin
    * @throws {Error} when writing to stdin fails
    * Messages are serialized as line-delimited JSON (JSONL format).
    * This method is only called after the connection is established.
-   * @internal
    */
   public async [send](message: JsonRpcMessage): Promise<void> {
     // NOTE: the only places that call [send] are connect (after spawning the process) and the public send method in the base class (which checks status === 'connected' first)
@@ -102,6 +102,7 @@ export class StdioConnector extends McpConnector {
 
   /**
    * establishes connection by spawning child process and sending initialization request
+   * @internal
    * @returns Promise that resolves when the server responds to initialization
    * @throws {Error} when the command fails to spawn or initialization times out
    * This method:
@@ -112,7 +113,6 @@ export class StdioConnector extends McpConnector {
    * 5. Waits for the initialization response (handled by base class)
    *
    * The spawned process will inherit stderr for debugging output.
-   * @internal
    */
   public async [connect](): Promise<void> {
     this.#serverProcess = spawn(this.#command, this.#args, {
@@ -159,7 +159,7 @@ export class StdioConnector extends McpConnector {
 
   /**
    * parses a line of JSON text into a JSON-RPC message
-   * @param line - Raw JSON string to parse (without newline)
+   * @param line Raw JSON string to parse (without newline)
    * @returns Parsed JSON-RPC message, or undefined if parsing fails
    * Malformed JSON is logged as a warning but does not throw an error.
    * This allows the connection to continue even if individual messages are corrupted.
@@ -181,8 +181,8 @@ export class StdioConnector extends McpConnector {
 
   /**
    * creates a promise that resolves when the process exits or times out
-   * @param serverProcess - the child process to wait for
-   * @param timeoutMs - maximum time to wait in milliseconds
+   * @param serverProcess the child process to wait for
+   * @param timeoutMs maximum time to wait in milliseconds
    * @returns promise resolving to true if process exited, false if timed out
    */
   async #waitForProcessExit(
@@ -212,7 +212,7 @@ export class StdioConnector extends McpConnector {
 
   /**
    * attempts to close the stdin stream of the child process
-   * @param serverProcess - the child process whose stdin to close
+   * @param serverProcess the child process whose stdin to close
    */
   #closeStdin(serverProcess: ChildProcess): void {
     try {
@@ -232,8 +232,8 @@ export class StdioConnector extends McpConnector {
 
   /**
    * sends a signal to the child process
-   * @param serverProcess - the child process to signal
-   * @param signal - the signal to send (SIGTERM or SIGKILL)
+   * @param serverProcess the child process to signal
+   * @param signal the signal to send (SIGTERM or SIGKILL)
    * @throws {Error} when sending SIGKILL fails
    */
   #sendSignal(
@@ -264,6 +264,7 @@ export class StdioConnector extends McpConnector {
 
   /**
    * terminates the spawned process and cleans up resources
+   * @internal
    * @returns Promise that resolves when the process is terminated
    * @throws {Error} when force killing the process fails (only in final SIGKILL stage)
    * Implements a graceful shutdown sequence with escalating termination signals:
@@ -282,7 +283,6 @@ export class StdioConnector extends McpConnector {
    *
    * Errors during stdin close or SIGTERM are logged but don't prevent
    * escalation to the next stage.
-   * @internal
    */
   public async [disconnect](): Promise<void> {
     const serverProcess = this.#serverProcess;

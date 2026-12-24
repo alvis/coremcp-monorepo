@@ -41,7 +41,7 @@ export interface MessageHandlers {
 
 /**
  * creates message handlers with the given context
- * @param context - dependencies and callbacks for message handling
+ * @param context dependencies and callbacks for message handling
  * @returns object containing handlers for each message type
  */
 export function createMessageHandlers(
@@ -52,7 +52,7 @@ export function createMessageHandlers(
   return {
     /**
      * handles error responses from the server
-     * @param message - json-rpc error message from server
+     * @param message json-rpc error message from server
      */
     handleError(message: JsonRpcMessage): void {
       const meta = requestManager.getRequest(message.id!);
@@ -71,7 +71,7 @@ export function createMessageHandlers(
 
     /**
      * handles successful responses from the server
-     * @param message - json-rpc success message from server
+     * @param message json-rpc success message from server
      */
     handleSuccess(message: JsonRpcMessage): void {
       const meta = requestManager.getRequest(message.id!);
@@ -86,7 +86,7 @@ export function createMessageHandlers(
 
     /**
      * handles incoming requests from the server
-     * @param message - json-rpc request message from server
+     * @param message json-rpc request message from server
      */
     async handleRequest(message: JsonRpcMessage): Promise<void> {
       log?.('info', 'received a request from the server', {
@@ -100,7 +100,7 @@ export function createMessageHandlers(
       if (message.method === 'ping') {
         void send({
           jsonrpc: JSONRPC_VERSION,
-          id: message.id!,
+          id: message.id,
           result: {},
         });
 
@@ -121,7 +121,7 @@ export function createMessageHandlers(
 
     /**
      * handles notifications from the server
-     * @param message - json-rpc notification message from server
+     * @param message json-rpc notification message from server
      */
     handleNotification(message: JsonRpcMessage): void {
       log?.('info', 'received a notification from the server', {

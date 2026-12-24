@@ -123,8 +123,8 @@ async function validateClientScopes(
     return false;
   }
   if (requiredScopes.length > 0 && client.scope) {
-    const clientScopes = client.scope.split(' ');
-    if (!requiredScopes.every((scope) => clientScopes.includes(scope))) {
+    const clientScopes = new Set(client.scope.split(' '));
+    if (requiredScopes.some((scope) => !clientScopes.has(scope))) {
       sendTokenError(
         reply,
         HTTP_FORBIDDEN,

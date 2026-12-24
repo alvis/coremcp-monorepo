@@ -32,10 +32,10 @@ export class RequestManager {
 
   /**
    * creates a new request with unique id and promise resolvers
-   * @param method - the json-rpc method name
-   * @param params - optional request parameters
-   * @returns object containing request id, message envelope, and promise
    * @template T - the expected response type
+   * @param method the json-rpc method name
+   * @param params optional request parameters
+   * @returns object containing request id, message envelope, and promise
    */
   public createRequest<T = unknown>(
     method: string,
@@ -65,17 +65,17 @@ export class RequestManager {
       resolve: resolve as (value: unknown) => void,
       reject,
       promise,
-    } as PendingRequest<unknown>);
+    });
 
     return { id, message, promise };
   }
 
   /**
    * registers an existing request (used for initialization)
-   * @param id - unique identifier for the request
-   * @param method - the json-rpc method name
-   * @returns promise that resolves when the request completes
    * @template T - the expected response type
+   * @param id unique identifier for the request
+   * @param method the json-rpc method name
+   * @returns promise that resolves when the request completes
    */
   public async registerRequest<T = unknown>(
     id: number | string,
@@ -88,7 +88,7 @@ export class RequestManager {
       resolve: resolve as (value: unknown) => void,
       reject,
       promise,
-    } as PendingRequest<unknown>);
+    });
 
     return promise;
   }
@@ -131,7 +131,7 @@ export class RequestManager {
 
   /**
    * gets metadata for a pending request
-   * @param id - unique identifier of the request
+   * @param id unique identifier of the request
    * @returns pending request metadata or undefined if not found
    */
   public getRequest(id: string | number): PendingRequest | undefined {
@@ -140,7 +140,7 @@ export class RequestManager {
 
   /**
    * gets the duration of a pending request in milliseconds
-   * @param id - unique identifier of the request
+   * @param id unique identifier of the request
    * @returns duration in milliseconds or undefined if request not found
    */
   public getRequestDuration(id: string | number): number | undefined {

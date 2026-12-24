@@ -9,8 +9,8 @@ const DEFAULT_PORT = 8080;
 
 /**
  * creates an http transport instance for testing
- * @param options - transport configuration options
- * @param options.port - port number to use
+ * @param options transport configuration options
+ * @param options.port port number to use
  * @returns transport configuration and instance
  */
 function createHttpTransport(options?: { port?: number }): {

@@ -113,7 +113,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: executeFn,
       });
       const input = { input: 'test-value' };
@@ -140,7 +140,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: executeFn,
       });
       const input = { input: 'invalid-input' };
@@ -164,7 +164,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: executeFn2,
       });
       const input = { input: 'test-value' };
@@ -313,7 +313,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: vi.fn(),
       });
 
@@ -446,7 +446,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: vi.fn().mockResolvedValue({}),
       });
 
@@ -483,7 +483,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: vi.fn().mockResolvedValue({ result: 'test' }),
       });
 
@@ -513,7 +513,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: vi.fn().mockResolvedValue({ result: 'test' }),
       });
 

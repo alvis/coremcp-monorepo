@@ -52,7 +52,7 @@ export class ConnectionManager {
 
   /**
    * creates a new connection manager instance
-   * @param params - configuration parameters for the connection manager
+   * @param params configuration parameters for the connection manager
    */
   constructor(params: ConnectionManagerParams) {
     this.#info = params.info;
@@ -135,7 +135,7 @@ export class ConnectionManager {
    * @returns a record of server names to connector instances
    */
   public listServers(): Record<string, McpConnector> {
-    return Object.fromEntries(this.#connectors.entries());
+    return Object.fromEntries(this.#connectors);
   }
 
   /**

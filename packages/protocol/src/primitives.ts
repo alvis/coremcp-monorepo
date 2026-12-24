@@ -162,27 +162,27 @@ export interface McpError extends Error {
 /** standard mcp error codes _(custom extension)_ */
 export const MCP_ERROR_CODES = {
   /** invalid json was received */
-  PARSE_ERROR: -32700,
+  PARSE_ERROR: -32_700,
   /** invalid request object */
-  INVALID_REQUEST: -32600,
+  INVALID_REQUEST: -32_600,
   /** method does not exist */
-  METHOD_NOT_FOUND: -32601,
+  METHOD_NOT_FOUND: -32_601,
   /** invalid method parameters */
-  INVALID_PARAMS: -32602,
+  INVALID_PARAMS: -32_602,
   /** internal server error */
-  INTERNAL_ERROR: -32603,
+  INTERNAL_ERROR: -32_603,
   /** tool execution failed */
-  TOOL_ERROR: -32000,
+  TOOL_ERROR: -32_000,
   /** resource not found */
-  RESOURCE_NOT_FOUND: -32001,
+  RESOURCE_NOT_FOUND: -32_001,
   /** authentication required */
-  AUTHENTICATION_REQUIRED: -32002,
+  AUTHENTICATION_REQUIRED: -32_002,
   /** insufficient permissions */
-  AUTHORIZATION_FAILED: -32003,
+  AUTHORIZATION_FAILED: -32_003,
   /** session expired or invalid */
-  SESSION_INVALID: -32004,
+  SESSION_INVALID: -32_004,
   /** rate limit exceeded */
-  RATE_LIMITED: -32005,
+  RATE_LIMITED: -32_005,
 } as const;
 
 /** type for mcp error code values _(custom extension)_ */

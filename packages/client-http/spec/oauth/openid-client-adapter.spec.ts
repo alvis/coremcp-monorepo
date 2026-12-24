@@ -81,13 +81,13 @@ describe('fn:discoverFromChallenge', () => {
     const fetchMock = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(resourceMetadata), {
+        Response.json(resourceMetadata, {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(MOCK_AUTH_SERVER_METADATA), {
+        Response.json(MOCK_AUTH_SERVER_METADATA, {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
@@ -119,27 +119,33 @@ describe('fn:discoverFromChallenge', () => {
     const fetchMock = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(resourceMetadata), {
+        Response.json(resourceMetadata, {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ error: 'not_found' }), {
-          status: 404,
-          statusText: 'Not Found',
-          headers: { 'content-type': 'application/json' },
-        }),
+        Response.json(
+          { error: 'not_found' },
+          {
+            status: 404,
+            statusText: 'Not Found',
+            headers: { 'content-type': 'application/json' },
+          },
+        ),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ error: 'not_found' }), {
-          status: 404,
-          statusText: 'Not Found',
-          headers: { 'content-type': 'application/json' },
-        }),
+        Response.json(
+          { error: 'not_found' },
+          {
+            status: 404,
+            statusText: 'Not Found',
+            headers: { 'content-type': 'application/json' },
+          },
+        ),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(authServerMetadata), {
+        Response.json(authServerMetadata, {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),

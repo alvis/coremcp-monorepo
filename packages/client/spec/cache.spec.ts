@@ -1,6 +1,6 @@
 /**
- * @file tests for CacheManager list caching with TTL and auto-update
  * @module spec/cache-manager
+ * @file tests for CacheManager list caching with TTL and auto-update
  * @description
  * this test suite validates the CacheManager's ability to cache list operations
  * with TTL-based expiration and auto-update capabilities. It covers:
@@ -100,7 +100,7 @@ describe('CacheManager', () => {
         {
           name: 'test-tool',
           description: 'Test tool',
-          inputSchema: { type: 'object', required: [] } as Tool['inputSchema'],
+          inputSchema: { type: 'object', required: [] },
         },
       ];
 
@@ -193,7 +193,7 @@ describe('CacheManager', () => {
         {
           name: 'test-tool',
           description: 'Test tool',
-          inputSchema: { type: 'object', required: [] } as Tool['inputSchema'],
+          inputSchema: { type: 'object', required: [] },
         },
       ];
 
@@ -236,7 +236,7 @@ describe('CacheManager', () => {
         {
           name: 'test-tool',
           description: 'Test tool',
-          inputSchema: { type: 'object', required: [] } as Tool['inputSchema'],
+          inputSchema: { type: 'object', required: [] },
         },
       ];
 
@@ -289,7 +289,7 @@ describe('CacheManager', () => {
         {
           name: 'test-tool',
           description: 'Test tool',
-          inputSchema: { type: 'object', required: [] } as Tool['inputSchema'],
+          inputSchema: { type: 'object', required: [] },
         },
       ];
 

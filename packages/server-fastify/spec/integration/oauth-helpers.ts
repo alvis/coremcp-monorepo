@@ -5,9 +5,7 @@ import { makeRequest } from './helpers';
 import type { RequestResponse } from './helpers';
 import type { TestServerInstance } from './setup';
 
-/**
- * PKCE code verifier and challenge pair
- */
+/** PKCE code verifier and challenge pair */
 export interface PKCEPair {
   /** code verifier (random string) */
   codeVerifier: string;
@@ -17,9 +15,7 @@ export interface PKCEPair {
   codeChallengeMethod: 'S256';
 }
 
-/**
- * OAuth client registration data
- */
+/** OAuth client registration data */
 export interface ClientRegistration {
   client_id: string;
   client_secret?: string;
@@ -30,9 +26,7 @@ export interface ClientRegistration {
   scope: string;
 }
 
-/**
- * OAuth token response
- */
+/** OAuth token response */
 export interface TokenResponse {
   access_token: string;
   token_type: string;
@@ -41,17 +35,13 @@ export interface TokenResponse {
   scope?: string;
 }
 
-/**
- * PAR (Pushed Authorization Request) response
- */
+/** PAR (Pushed Authorization Request) response */
 export interface PARResponse {
   request_uri: string;
   expires_in: number;
 }
 
-/**
- * options for creating a PAR request
- */
+/** options for creating a PAR request */
 export interface PARRequestOptions {
   server: TestServerInstance;
   clientId: string;
@@ -61,9 +51,7 @@ export interface PARRequestOptions {
   scope?: string;
 }
 
-/**
- * options for exchanging an authorization code for tokens
- */
+/** options for exchanging an authorization code for tokens */
 export interface TokenExchangeOptions {
   server: TestServerInstance;
   clientId: string;
@@ -94,7 +82,7 @@ export function generatePKCE(): PKCEPair {
 
 /**
  * base64url encodes a buffer (URL-safe base64 without padding)
- * @param buffer - buffer to encode
+ * @param buffer buffer to encode
  * @returns base64url encoded string
  */
 function base64urlEncode(buffer: Buffer): string {
@@ -107,8 +95,8 @@ function base64urlEncode(buffer: Buffer): string {
 
 /**
  * registers a dynamic OAuth client with the authorization server
- * @param server - test server instance
- * @param registration - partial client registration data
+ * @param server test server instance
+ * @param registration partial client registration data
  * @returns client registration response
  */
 export async function registerClient(
@@ -146,7 +134,7 @@ export async function registerClient(
 
 /**
  * creates a PAR (Pushed Authorization Request) and returns the request_uri
- * @param options - PAR request options
+ * @param options PAR request options
  * @returns PAR response with request_uri
  */
 export async function createPARRequest(
@@ -183,11 +171,11 @@ export async function createPARRequest(
 
 /**
  * performs authorization request and extracts authorization code from redirect
- * @param server - test server instance
- * @param clientId - OAuth client ID
- * @param redirectUri - redirect URI
- * @param requestUri - PAR request URI (optional, if using PAR flow)
- * @param pkce - PKCE pair (optional, if not using PAR flow)
+ * @param server test server instance
+ * @param clientId OAuth client ID
+ * @param redirectUri redirect URI
+ * @param requestUri PAR request URI (optional, if using PAR flow)
+ * @param pkce PKCE pair (optional, if not using PAR flow)
  * @returns authorization code
  */
 export async function authorize(
@@ -246,7 +234,7 @@ export async function authorize(
 
 /**
  * exchanges authorization code for access token
- * @param options - token exchange options
+ * @param options token exchange options
  * @returns token response
  */
 export async function exchangeCodeForToken(
@@ -286,10 +274,10 @@ export async function exchangeCodeForToken(
 
 /**
  * introspects an access token
- * @param server - test server instance
- * @param token - access token to introspect
- * @param clientId - OAuth client ID (for authentication)
- * @param clientSecret - OAuth client secret (for authentication)
+ * @param server test server instance
+ * @param token access token to introspect
+ * @param clientId OAuth client ID (for authentication)
+ * @param clientSecret OAuth client secret (for authentication)
  * @returns introspection response
  */
 export async function introspectToken(
@@ -331,11 +319,11 @@ export async function introspectToken(
 
 /**
  * revokes an access or refresh token
- * @param server - test server instance
- * @param token - token to revoke
- * @param tokenTypeHint - hint about token type ('access_token' or 'refresh_token')
- * @param clientId - OAuth client ID (for authentication)
- * @param clientSecret - OAuth client secret (for authentication)
+ * @param server test server instance
+ * @param token token to revoke
+ * @param tokenTypeHint hint about token type ('access_token' or 'refresh_token')
+ * @param clientId OAuth client ID (for authentication)
+ * @param clientSecret OAuth client secret (for authentication)
  * @returns response
  */
 export async function revokeToken(
@@ -370,10 +358,10 @@ export async function revokeToken(
 
 /**
  * refreshes an access token using a refresh token
- * @param server - test server instance
- * @param refreshToken - refresh token
- * @param clientId - OAuth client ID
- * @param clientSecret - OAuth client secret (if confidential client)
+ * @param server test server instance
+ * @param refreshToken refresh token
+ * @param clientId OAuth client ID
+ * @param clientSecret OAuth client secret (if confidential client)
  * @returns new token response
  */
 export async function refreshAccessToken(
@@ -411,8 +399,8 @@ export async function refreshAccessToken(
 
 /**
  * performs complete OAuth flow (register -> PAR -> authorize -> token)
- * @param server - test server instance
- * @param usePAR - whether to use PAR flow
+ * @param server test server instance
+ * @param usePAR whether to use PAR flow
  * @returns object with client, tokens, and PKCE pair
  */
 export async function completeOAuthFlow(

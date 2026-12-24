@@ -4,7 +4,7 @@
  */
 export const DEFAULT_INTROSPECTION_CACHE_TTL = 60;
 /** default inactive-session cleanup timeout in milliseconds */
-export const DEFAULT_INACTIVITY_TIMEOUT_MS = 300000;
+export const DEFAULT_INACTIVITY_TIMEOUT_MS = 300_000;
 
 /**
  * default HTTP server port

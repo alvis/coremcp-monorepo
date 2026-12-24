@@ -136,11 +136,8 @@ export class LocalSessionStore extends SessionStore {
 
     // if lastEventId not found, return all events (client may be out of sync)
     const lastIndex = events.findIndex((e) => e.id === lastEventId);
-    if (lastIndex === -1) {
-      return events;
-    }
 
-    return events.slice(lastIndex + 1);
+    return lastIndex === -1 ? events : events.slice(lastIndex + 1);
   }
 
   /**
@@ -306,9 +303,7 @@ export class LocalSessionStore extends SessionStore {
 
   // directory Management //
 
-  /**
-   * ensures the store directory and timestamp index directory exist
-   */
+  /** ensures the store directory and timestamp index directory exist */
   async #ensureDirectory(): Promise<void> {
     try {
       await access(this.#storeDirectory);
@@ -322,9 +317,7 @@ export class LocalSessionStore extends SessionStore {
     }
   }
 
-  /**
-   * ensures the timestamp index is initialized by rebuilding it if necessary
-   */
+  /** ensures the timestamp index is initialized by rebuilding it if necessary */
   async #ensureTimestampIndex(): Promise<void> {
     try {
       await stat(this.#timestampIndexDir);
@@ -355,9 +348,7 @@ export class LocalSessionStore extends SessionStore {
 
   // cleanup Operations //
 
-  /**
-   * cleans up expired sessions based on the configured timeout
-   */
+  /** cleans up expired sessions based on the configured timeout */
   async #cleanupSessions(): Promise<void> {
     if (!this.#sessionTimeout) {
       return;
@@ -384,9 +375,7 @@ export class LocalSessionStore extends SessionStore {
 
   // fs watch //
 
-  /**
-   * ensures a file system watcher is active for monitoring session directory
-   */
+  /** ensures a file system watcher is active for monitoring session directory */
   #ensureWatcher(): void {
     if (this.#watchController) {
       return;

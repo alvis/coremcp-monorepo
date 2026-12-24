@@ -32,13 +32,13 @@ const sessionContext: SessionContext = {};
 const notificationMessage: JsonRpcMessage = {
   jsonrpc: JSONRPC_VERSION,
   method: 'notifications/tools/list_changed',
-} as JsonRpcMessage;
+};
 
 const responseMessage: JsonRpcMessage = {
   jsonrpc: JSONRPC_VERSION,
   id: 'req-1',
   result: { tools: [] },
-} as JsonRpcMessage;
+};
 
 // HELPERS //
 

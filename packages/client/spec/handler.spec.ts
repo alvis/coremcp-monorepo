@@ -141,7 +141,7 @@ describe('fn:createServerRequestHandler', () => {
 
       expect(result).toEqual({
         error: {
-          code: -32601,
+          code: -32_601,
           message: 'Method not found: unknown/method',
           data: { request },
         },
@@ -167,7 +167,7 @@ describe('fn:createServerRequestHandler', () => {
 
       expect(result).toEqual({
         error: {
-          code: -32603,
+          code: -32_603,
           message: 'Elicitation callback not configured',
         },
       });
@@ -219,7 +219,7 @@ describe('fn:createServerRequestHandler', () => {
 
       expect(result).toEqual({
         error: {
-          code: -32603,
+          code: -32_603,
           message: 'Sampling callback not configured',
         },
       });

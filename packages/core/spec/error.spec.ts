@@ -127,7 +127,7 @@ describe('fn:jsonifyError', () => {
   });
 
   it('should handle bigint as string value', () => {
-    const bigInt = BigInt('9007199254740992');
+    const bigInt = 9_007_199_254_740_992n;
 
     const result = jsonifyError(bigInt);
 

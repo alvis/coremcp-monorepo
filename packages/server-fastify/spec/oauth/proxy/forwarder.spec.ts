@@ -170,7 +170,7 @@ describe('Forwarder', () => {
   });
 
   describe('fn:forwardJsonRequest', () => {
-    const originalFetch = globalThis.fetch;
+    const originalFetch = fetch;
 
     beforeEach(() => {
       vi.resetAllMocks();
@@ -252,7 +252,7 @@ describe('Forwarder', () => {
   });
 
   describe('fn:forwardFormRequest', () => {
-    const originalFetch = globalThis.fetch;
+    const originalFetch = fetch;
 
     beforeEach(() => {
       vi.resetAllMocks();

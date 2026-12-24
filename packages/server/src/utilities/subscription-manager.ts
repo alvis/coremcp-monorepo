@@ -40,12 +40,14 @@ export function unsubscribeFromResource(
 ): void {
   const subscribers = subscriptions.get(uri);
 
-  if (subscribers) {
-    subscribers.delete(sessionId);
+  if (!subscribers) {
+    return;
+  }
 
-    if (subscribers.size === 0) {
-      subscriptions.delete(uri);
-    }
+  subscribers.delete(sessionId);
+
+  if (subscribers.size === 0) {
+    subscriptions.delete(uri);
   }
 }
 
@@ -64,13 +66,15 @@ export function cleanupSessionSubscriptions(
     const subscribers = subscriptions.get(uri);
 
     /* istanbul ignore next - defensive check: subscribers should exist for subscribed resources */
-    if (subscribers) {
-      subscribers.delete(sessionId);
+    if (!subscribers) {
+      continue;
+    }
 
-      // clean up empty subscription sets
-      if (subscribers.size === 0) {
-        subscriptions.delete(uri);
-      }
+    subscribers.delete(sessionId);
+
+    // clean up empty subscription sets
+    if (subscribers.size === 0) {
+      subscriptions.delete(uri);
     }
   }
 }

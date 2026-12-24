@@ -1,6 +1,6 @@
 /**
- * @file tests for RequestManager request lifecycle management
  * @module spec/request-manager
+ * @file tests for RequestManager request lifecycle management
  * @description
  * this test suite validates the RequestManager's request lifecycle functionality:
  * - Request creation with unique IDs

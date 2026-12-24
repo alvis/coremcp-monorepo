@@ -1,8 +1,6 @@
 import type { JsonObject } from '@coremcp/protocol';
 
-/**
- * HTTP error with customizable status code, headers, and response body
- */
+/** HTTP error with customizable status code, headers, and response body */
 export class HTTPError extends Error {
   public readonly code: number;
   public readonly headers: Record<string, string>;

@@ -89,10 +89,7 @@ export function updateRequestFromEvent(
   const requestId = message.id as RequestId;
 
   if ('method' in message) {
-    requests.set(
-      requestId,
-      createRequestFromEvent(event, message as JsonRpcRequestData),
-    );
+    requests.set(requestId, createRequestFromEvent(event, message));
   } else {
     const request = requests.get(requestId);
     if (request) {

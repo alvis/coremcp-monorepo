@@ -145,10 +145,10 @@ async function handleAuthorizationCodeGrant(
 
     return false;
   }
-  if (!validateCodeMapping(codeMapping, credentials, redirectUri, reply)) {
-    return false;
-  }
-  if (!validateCodeVerifier(codeMapping, codeVerifier, reply)) {
+  if (
+    !validateCodeMapping(codeMapping, credentials, redirectUri, reply) ||
+    !validateCodeVerifier(codeMapping, codeVerifier, reply)
+  ) {
     return false;
   }
   const result = await forwardTokenRequest(config, {

@@ -1,6 +1,6 @@
 /**
- * @file tests for McpConnector abstract class
  * @module spec/connector
+ * @file tests for McpConnector abstract class
  * @description
  * tests public and protected methods via TestConnector subclass.
  * covers connection lifecycle, request/notification handling,
@@ -260,7 +260,7 @@ describe('cl:McpConnector', () => {
         jsonrpc: JSONRPC_VERSION,
         id: 1,
         result: { data: 'response' },
-      } as JsonRpcMessage);
+      });
 
       const result = await requestPromise;
 
@@ -295,8 +295,8 @@ describe('cl:McpConnector', () => {
       await connector.receiveMessage({
         jsonrpc: JSONRPC_VERSION,
         id: 1,
-        error: { code: -32600, message: 'Invalid Request' },
-      } as JsonRpcMessage);
+        error: { code: -32_600, message: 'Invalid Request' },
+      });
 
       await expect(requestPromise).rejects.toThrow(JsonRpcError);
     });
@@ -309,7 +309,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result: testInitializeResult,
-            } as JsonRpcMessage);
+            });
           } else if (
             'method' in message &&
             message.method === 'notifications/initialized'
@@ -335,7 +335,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result: testInitializeResult,
-            } as JsonRpcMessage);
+            });
           } else if (
             'method' in message &&
             message.method === 'notifications/initialized'
@@ -405,7 +405,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result: testInitializeResult,
-            } as JsonRpcMessage);
+            });
           } else if ('method' in message && message.method === 'prompts/list') {
             callCount++;
             const result =
@@ -416,7 +416,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result,
-            } as JsonRpcMessage);
+            });
           }
         },
       });
@@ -613,7 +613,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result: testInitializeResult,
-            } as JsonRpcMessage);
+            });
           } else if ('method' in message && message.method === 'tools/list') {
             callCount++;
             const result =
@@ -624,7 +624,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result,
-            } as JsonRpcMessage);
+            });
           }
         },
       });
@@ -850,7 +850,7 @@ describe('cl:McpConnector', () => {
         jsonrpc: JSONRPC_VERSION,
         id: 1,
         result: { data: 'success' },
-      } as JsonRpcMessage);
+      });
 
       await expect(requestPromise).resolves.toEqual({ data: 'success' });
     });
@@ -868,8 +868,8 @@ describe('cl:McpConnector', () => {
       await connector.receiveMessage({
         jsonrpc: JSONRPC_VERSION,
         id: 1,
-        error: { code: -32600, message: 'Test error' },
-      } as JsonRpcMessage);
+        error: { code: -32_600, message: 'Test error' },
+      });
 
       await expect(requestPromise).rejects.toThrow(JsonRpcError);
       expect(log).toHaveBeenCalledWith(
@@ -890,7 +890,7 @@ describe('cl:McpConnector', () => {
         id: 'server-req-1',
         method: 'sampling/createMessage',
         params: { prompt: 'test' },
-      } as JsonRpcMessage);
+      });
 
       expect(onRequest).toHaveBeenCalledWith({
         method: 'sampling/createMessage',
@@ -921,7 +921,7 @@ describe('cl:McpConnector', () => {
         id: 'server-req-1',
         method: 'sampling/createMessage',
         params: {},
-      } as JsonRpcMessage);
+      });
 
       await vi.waitFor(() => {
         expect(connector.sentMessages).toContainEqual(
@@ -944,7 +944,7 @@ describe('cl:McpConnector', () => {
         id: 'server-req-1',
         method: 'sampling/createMessage',
         params: {},
-      } as JsonRpcMessage);
+      });
 
       await vi.waitFor(() => {
         expect(connector.sentMessages).toContainEqual(
@@ -967,7 +967,7 @@ describe('cl:McpConnector', () => {
         jsonrpc: JSONRPC_VERSION,
         method: 'notifications/resources/updated',
         params: { uri: 'file://test.txt' },
-      } as JsonRpcMessage);
+      });
 
       expect(onNotification).toHaveBeenCalledWith({
         method: 'notifications/resources/updated',
@@ -985,7 +985,7 @@ describe('cl:McpConnector', () => {
           jsonrpc: JSONRPC_VERSION,
           method: 'notifications/resources/updated',
           params: {},
-        } as JsonRpcMessage),
+        }),
       ).resolves.toBeUndefined();
 
       expect(log).toHaveBeenCalledWith(

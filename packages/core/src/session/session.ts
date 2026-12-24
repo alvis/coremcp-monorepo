@@ -440,10 +440,12 @@ export class Session {
    */
   public unsubscribeResource(uri: string): void {
     const hook = this.#hooks?.onUnsubscribe;
-    if (unsubscribeResource(this.#subscriptions, uri, hook)) {
-      this.#timestamps.last = Date.now();
-      void this.save();
+    if (!unsubscribeResource(this.#subscriptions, uri, hook)) {
+      return;
     }
+
+    this.#timestamps.last = Date.now();
+    void this.save();
   }
 
   /**
@@ -580,9 +582,9 @@ export class Session {
       clientInfo: this.#clientInfo,
       serverInfo: this.#serverInfo,
       capabilities: this.#capabilities,
-      ...(this.#instructions !== undefined
-        ? { instructions: this.#instructions }
-        : {}),
+      ...(this.#instructions !== undefined && {
+        instructions: this.#instructions,
+      }),
       tools: [...this.#tools],
       prompts: [...this.#prompts],
       resources: [...this.#resources],

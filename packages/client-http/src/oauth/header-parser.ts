@@ -53,7 +53,7 @@ export function parseWWWAuthenticate(headerValue: string): WWWAuthenticateInfo {
   const trimmed = headerValue.trim();
 
   // Extract the authentication scheme (e.g., "Bearer") using regex
-  // eslint-disable-next-line sonarjs/slow-regex -- safe for RFC 6750 header parsing, input limited to HTTP header length
+
   const [, scheme, parametersString] = /^(\S+)\s*(.*)$/.exec(trimmed) ?? [];
   if (scheme === undefined || parametersString === undefined) {
     throw new ExternalError('Invalid WWW-Authenticate header format');
@@ -95,7 +95,7 @@ function parseAuthParameters(
 
   // Parse parameter=value pairs using regex that handles escaped quotes
   // Matches: key=value or key="quoted value with escaped \"quotes\""
-  // eslint-disable-next-line sonarjs/slow-regex -- safe for RFC 6750 parameter parsing, format strictly defined by spec
+
   const paramRegex = /([^=,\s]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^,]*))/g;
   let match: RegExpExecArray | null;
 
