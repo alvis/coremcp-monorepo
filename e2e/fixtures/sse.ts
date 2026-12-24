@@ -64,7 +64,8 @@ export async function readSseRequest(
     throw new Error('SSE stream ended without receiving a request');
   } finally {
     clearTimeout(timeout);
-    void reader.cancel();
+    // a stream that failed cannot be cancelled either
+    void reader.cancel().catch(() => undefined);
   }
 }
 
