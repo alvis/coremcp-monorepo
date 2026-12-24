@@ -3,23 +3,22 @@ import { jsonifyError, Session } from '@coremcp/core';
 import {
   getVersionedValidators,
   JSONRPC_VERSION,
-  JsonRpcError,
-  MCP_ERROR_CODES,
-  SUPPORTED_PROTOCOL_VERSIONS,
+  SESSION_PROTOCOL_VERSIONS,
   negotiateProtocolVersion,
 } from '@coremcp/protocol';
 
-import { createCapabilities } from '#capability';
 import { DEFAULT_INACTIVITY_TIMEOUT_MS } from '#constants/defaults';
-import { methodToHandlerMap, resolveHandlers } from '#handlers';
+import { resolveHandlers } from '#handlers';
+import { createProfile } from '#profile';
+import { StatelessDispatcher } from '#stateless';
 import {
+  broadcastListChanged,
   broadcastResourceUpdate,
   cleanupInactiveSessions,
   createSessionData,
   generateSessionId,
-  handleMessageError,
   notifySessionInitialized,
-  validateRequest,
+  processRequest,
   processNotification,
   replayUndeliveredEvents,
   streamSessionNotifications,
@@ -31,56 +30,22 @@ import {
 
 import type { Log, SessionStore } from '@coremcp/core';
 import type {
-  Implementation,
   InitializeRequest,
   JsonRpcMessage,
   JsonRpcNotificationEnvelope,
   JsonRpcRequestEnvelope,
-  Prompt,
-  Resource,
-  ResourceTemplate,
   ServerCapabilities,
   Tool,
 } from '@coremcp/protocol';
 
-import type { ConnectionContext, ServerRequestHandler } from '#types';
-import type { SubscriptionMap } from '#utilities';
-
-/** configuration options for initializing an mcp server instance */
-export interface McpServerOptions {
-  /** server application information including name and version */
-  serverInfo: Implementation;
-  /** optional session storage backend for persisting session state */
-  sessionStore?: SessionStore;
-  /** logs server operations */
-  log?: Log;
-  /** default set of tools available to all clients */
-  tools?: Tool[];
-  /** default set of prompts available to all clients */
-  prompts?: Prompt[];
-  /** default set of resources available to all clients */
-  resources?: Resource[];
-  /** default set of resource templates available to all clients */
-  resourceTemplates?: ResourceTemplate[];
-  /** optional usage instructions for the server */
-  instructions?: string;
-  /** handles dynamic MCP method processing */
-  handlers?: Partial<ServerRequestHandler>;
-  /**
-   * custom session ID generator function.
-   *
-   * if not provided, uses default Base62 UUID generation.
-   * generator errors fall back to default with warning logs.
-   */
-  sessionIdGenerator?: () => string;
-  /**
-   * lifecycle callback invoked after session successfully initialized.
-   *
-   * receives session ID and user ID (if authenticated). errors in callback
-   * do not affect session creation. async callbacks are fire-and-forget.
-   */
-  onSessionInitialized?: (sessionId: string, userId?: string) => Promise<void>;
-}
+import type { ServerProfile } from '#profile';
+import type { ListName } from '#stateless';
+import type {
+  ConnectionContext,
+  McpServerOptions,
+  ServerRequestHandler,
+} from '#types';
+import type { RequestContext, SubscriptionMap } from '#utilities';
 
 const {
   requests: { initialize: validateInitializeRequest },
@@ -90,22 +55,12 @@ const {
 export class McpServer {
   // private fields //
 
-  /** default set of tools available to all clients */
-  #tools: Tool[];
-  /** default set of prompts available to all clients */
-  #prompts: Prompt[];
-  /** default set of resources available to all clients */
-  #resources: Resource[];
-  /** default set of resource templates available to all clients */
-  #resourceTemplates: ResourceTemplate[];
-  /** server capabilities declaration */
-  #capabilities: ServerCapabilities;
+  /** what the server offers to all clients */
+  #profile: ServerProfile;
   /** optional session storage backend for persisting session state */
   #sessionStorage?: SessionStore;
   /** resolved handler functions */
   #handlers: ServerRequestHandler;
-  /** server application information including name and version */
-  #serverInfo: Implementation;
   /** logs server operations */
   #log?: Log;
   /** subscription management - maps resource uri to set of subscribed session ids */
@@ -114,8 +69,8 @@ export class McpServer {
   #activeSessions = new Map<string, Session>();
   /** custom session ID generator function */
   #sessionIdGenerator?: () => string;
-  /** optional usage instructions for the server */
-  #instructions?: string;
+  /** answers requests that belong to no session */
+  #stateless: StatelessDispatcher;
   /** lifecycle callback invoked after session initialized */
   #onSessionInitialized?: (sessionId: string, userId?: string) => Promise<void>;
 
@@ -126,19 +81,18 @@ export class McpServer {
    * @param params configuration options for the mcp server
    */
   constructor(params: McpServerOptions) {
-    this.#prompts = params.prompts ?? [];
-    this.#resources = params.resources ?? [];
-    this.#resourceTemplates = params.resourceTemplates ?? [];
-    this.#tools = params.tools ?? [];
-    this.#serverInfo = params.serverInfo;
     this.#log = params.log;
     this.#sessionStorage = params.sessionStore;
     this.#sessionIdGenerator = params.sessionIdGenerator;
     this.#onSessionInitialized = params.onSessionInitialized;
-    this.#instructions = params.instructions;
-
     this.#handlers = resolveHandlers(params.handlers);
-    this.#capabilities = createCapabilities(params);
+    this.#profile = createProfile(params);
+    this.#stateless = new StatelessDispatcher({
+      profile: this.#profile,
+      handlers: this.#handlers,
+      cacheHint: params.cacheHint,
+      log: this.#log,
+    });
   }
 
   // public getters //
@@ -148,7 +102,7 @@ export class McpServer {
    * @returns frozen server capabilities object
    */
   public get capabilities(): ServerCapabilities {
-    return this.#capabilities;
+    return this.#profile.capabilities;
   }
 
   /**
@@ -159,7 +113,7 @@ export class McpServer {
     return {
       pendingRequests: [...this.#activeSessions.values()].reduce(
         (total, session) => total + session.activeRequests.size,
-        0,
+        this.#stateless.pendingRequests,
       ),
       totalSessions: this.#activeSessions.size,
     };
@@ -182,7 +136,7 @@ export class McpServer {
     // negotiate protocol version - use the highest supported version that the server support if unmatched
     const negotiatedVersion = negotiateProtocolVersion(
       params.protocolVersion,
-      SUPPORTED_PROTOCOL_VERSIONS,
+      SESSION_PROTOCOL_VERSIONS,
     );
 
     // generate session ID using custom generator or default
@@ -191,19 +145,15 @@ export class McpServer {
       log: this.#log,
     });
 
+    const { capabilities, ...offering } = this.#profile;
     const data = createSessionData({
+      ...offering,
       sessionId,
       protocolVersion: negotiatedVersion,
       userId: context.userId,
       clientInfo: params.clientInfo,
-      serverInfo: this.#serverInfo,
       clientCapabilities: params.capabilities,
-      serverCapabilities: this.#capabilities,
-      instructions: this.#instructions,
-      tools: this.#tools,
-      prompts: this.#prompts,
-      resources: this.#resources,
-      resourceTemplates: this.#resourceTemplates,
+      serverCapabilities: capabilities,
     });
 
     // store the new session to the store
@@ -271,6 +221,11 @@ export class McpServer {
     // IMPORTANT NOTE: handleMessage will not disconnect the channel at the end; it only write to the channel in response to any incoming requests
 
     try {
+      // REQUESTS WITHOUT A SESSION //
+      if (await this.#stateless.accept(message, context)) {
+        return;
+      }
+
       // FIRST REQUEST //
       if (message.method === 'initialize' && 'params' in message) {
         // validate initialization-specific parameters
@@ -375,11 +330,7 @@ export class McpServer {
     });
 
     /* istanbul ignore next */
-    if (replayed !== undefined) {
-      return replayed;
-    }
-
-    return context.waitUntilClosed;
+    return replayed ?? context.waitUntilClosed;
   }
 
   /**
@@ -408,71 +359,17 @@ export class McpServer {
   /**
    * handles incoming json-rpc request messages by routing them to appropriate handlers
    * @param context request context containing message, session, write function, and channel id
-   * @param context.message
-   * @param context.session
-   * @param context.write
-   * @param context.channelId
+   * @param context.message request envelope to answer
+   * @param context.session session the request belongs to
+   * @param context.write sends the response back to the client
+   * @param context.channelId channel the request arrived on
+   * @returns promise that resolves when the response is written
    */
-  public async handleRequestMessage(context: {
-    message: JsonRpcRequestEnvelope;
-    session: Session;
-    write: (msg: JsonRpcMessage) => Promise<void>;
-    channelId: string;
-  }): Promise<void> {
-    const { message, session, write, channelId } = context;
-
-    this.#log?.('debug', `processing JSON-RPC request: ${message.method}`, {
-      messageId: message.id,
-      messageMethod: message.method,
+  public async handleRequestMessage(context: RequestContext): Promise<void> {
+    return processRequest(context, {
+      handlers: this.#handlers,
+      log: this.#log,
     });
-    await session.addEvent({ type: 'client-message', channelId, message });
-
-    const { signal: abort } = session.startRequest(message.id, message);
-
-    try {
-      const validators = await getVersionedValidators(session.protocolVersion);
-      const handle = this.#handlers[methodToHandlerMap[message.method] ?? ''];
-      const verify = validators.requests[message.method];
-
-      if (!(handle && verify)) {
-        throw new JsonRpcError({
-          code: MCP_ERROR_CODES.METHOD_NOT_FOUND,
-          message: `Unknown request: ${message.method}`,
-        });
-      }
-
-      const { params } = validateRequest(verify, message);
-      const result = await handle(params, { abort, session, channelId });
-
-      const responseMessage: JsonRpcMessage = {
-        jsonrpc: JSONRPC_VERSION,
-        id: message.id,
-        result,
-      };
-      await write(responseMessage);
-      await session.addEvent({
-        type: 'server-message',
-        channelId,
-        responseToRequestId: responseMessage.id,
-        message: responseMessage,
-      });
-
-      this.#log?.('debug', `JSON-RPC request completed: ${message.method}`, {
-        messageId: message.id,
-        messageMethod: message.method,
-      });
-    } catch (exception) {
-      await handleMessageError({
-        message,
-        exception,
-        session,
-        log: this.#log,
-        write,
-        channelId,
-      });
-    } finally {
-      session.endRequest(message.id);
-    }
   }
 
   /**
@@ -480,7 +377,7 @@ export class McpServer {
    * @param message json-rpc notification envelope
    * @param session current client session
    * @returns promise that resolves when notification processing is complete
-   * @throws {JsonRpcError} when notification method is unknown
+   * @throws {import('@coremcp/protocol').JsonRpcError} when notification method is unknown
    */
   public async handleNotificationMessage(
     message: JsonRpcNotificationEnvelope,
@@ -490,16 +387,50 @@ export class McpServer {
   }
 
   /**
-   * broadcasts resource update notification to all subscribed sessions
+   * tells every client subscribed to a resource that it changed
    * @param uri resource uri that was updated
-   * @returns promise that resolves when all notifications are sent
    */
   public async notifyResourceUpdate(uri: string): Promise<void> {
-    return broadcastResourceUpdate(
-      this.#subscriptions,
-      this.#activeSessions,
-      uri,
-    );
+    await Promise.all([
+      broadcastResourceUpdate(this.#subscriptions, this.#activeSessions, uri),
+      this.#stateless.subscriptions.notifyResourceUpdate(uri),
+    ]);
+  }
+
+  /**
+   * tells clients that a list has new content
+   *
+   * clients with a session always hear about it, others when they opened a
+   * stream asking for it.
+   * @param list list that changed
+   */
+  public async notifyListChanged(list: ListName): Promise<void> {
+    if (!this.#profile.capabilities[list]?.listChanged) {
+      return;
+    }
+
+    await Promise.all([
+      broadcastListChanged(this.#activeSessions, list),
+      this.#stateless.subscriptions.notifyListChanged(list),
+    ]);
+  }
+
+  /**
+   * finds the definition of the tool a request without a session calls
+   * @param message tool call received from the client
+   * @param context connection the request arrived on
+   * @returns definition as clients see it, undefined when there is no such tool
+   */
+  public async findTool(
+    message: JsonRpcRequestEnvelope,
+    context: ConnectionContext,
+  ): Promise<Tool | undefined> {
+    return this.#stateless.findTool(message, context);
+  }
+
+  /** ends open streams and waits until their clients have been told */
+  public async close(): Promise<void> {
+    await this.#stateless.close();
   }
 
   /**
@@ -541,7 +472,7 @@ export class McpServer {
    * validates that a session exists for the given context
    * @param context connection context containing the session id to validate
    * @returns resolves when validation succeeds
-   * @throws {JsonRpcError} with RESOURCE_NOT_FOUND when session does not exist
+   * @throws {import('@coremcp/protocol').JsonRpcError} with RESOURCE_NOT_FOUND when session does not exist
    */
   public async validateSession(context: ConnectionContext): Promise<void> {
     return validateSessionExists(context, {

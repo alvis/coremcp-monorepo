@@ -1,38 +1,26 @@
 import { JSONRPC_VERSION } from '@coremcp/protocol';
 
+import { SessionCatalog } from './catalog';
 import { createSessionEvent, recordEvent } from './event-manager';
 import {
   getSortedEventsForRebuilding,
   initializeFromEvents,
 } from './initializer';
-import { addPrompt, dropPrompt } from './prompt-manager';
 import {
   cancelTracking,
   endTracking,
   startTracking,
   updateRequestFromEvent,
 } from './request-manager';
-import {
-  addResource,
-  addResourceTemplate,
-  dropResource,
-  dropResourceTemplate,
-  subscribeResource,
-  unsubscribeResource,
-} from './resource-manager';
+import { subscribeResource, unsubscribeResource } from './resource-manager';
 import { getUnsyncedEvents, mergeEvents } from './sync';
-import { addTool, dropTool } from './tool-manager';
 
 import type {
   JsonifibleValue,
   JsonRpcMessage,
   JsonRpcRequestEnvelope,
   McpLogLevel,
-  Prompt,
   RequestId,
-  Resource,
-  ResourceTemplate,
-  Tool,
 } from '@coremcp/protocol';
 
 import type {
@@ -61,7 +49,7 @@ const LOG_LEVEL_SEVERITY: Record<McpLogLevel, number> = {
 /**
  * manages an mcp session with message tracking, request handling and resource management
  */
-export class Session {
+export class Session extends SessionCatalog {
   /** unique session identifier */
   #id: string;
   /** user associated with this session */
@@ -76,14 +64,6 @@ export class Session {
   #capabilities: SessionData['capabilities'];
   /** optional usage instructions for the server */
   #instructions: string | undefined;
-  /** available tools in this session */
-  #tools: Tool[];
-  /** available prompts in this session */
-  #prompts: Prompt[];
-  /** available resources in this session */
-  #resources: Resource[];
-  /** available resource templates in this session */
-  #resourceTemplates: ResourceTemplate[];
   /** subscribed resource URIs */
   #subscriptions: Set<string>;
   #lastSyncedEventId: string | null = null;
@@ -109,6 +89,8 @@ export class Session {
    * @param context session context including store
    */
   constructor(data: SessionData, context: SessionContext) {
+    super(data);
+
     this.#store = context.store;
     this.save = async () => context.store?.set(this.toJSON());
     this.#hooks = context.hooks;
@@ -119,10 +101,6 @@ export class Session {
     this.#serverInfo = data.serverInfo;
     this.#capabilities = data.capabilities;
     this.#instructions = data.instructions;
-    this.#tools = [...data.tools];
-    this.#prompts = [...data.prompts];
-    this.#resources = [...data.resources];
-    this.#resourceTemplates = [...data.resourceTemplates];
     this.#subscriptions = new Set(data.subscriptions);
 
     const init = initializeFromEvents(data);
@@ -170,64 +148,6 @@ export class Session {
     return this.#instructions;
   }
 
-  /** gets all available tools in this session */
-  public get tools(): Tool[] {
-    return [...this.#tools];
-  }
-
-  /**
-   * sets the available tools for this session
-   * @param tools record of tool identifiers to tool definitions
-   */
-  public set tools(tools: Record<string, Tool>) {
-    this.#tools = Object.values(tools);
-    this.#notify('notifications/tools/list_changed');
-  }
-
-  /** gets all available prompts in this session */
-  public get prompts(): Prompt[] {
-    return [...this.#prompts];
-  }
-
-  /**
-   * sets the available prompts for this session
-   * @param prompts record of prompt names to prompt definitions
-   */
-  public set prompts(prompts: Record<string, Prompt>) {
-    this.#prompts = Object.values(prompts);
-    this.#notify('notifications/prompts/list_changed');
-  }
-
-  /** gets all available resources in this session */
-  public get resources(): Resource[] {
-    return [...this.#resources];
-  }
-
-  /**
-   * sets the available resources for this session
-   * @param resources record of resource URIs to resource definitions
-   */
-  public set resources(resources: Record<string, Resource>) {
-    this.#resources = Object.values(resources);
-    this.#notify('notifications/resources/list_changed');
-  }
-
-  /** gets all available resource templates in this session */
-  public get resourceTemplates(): ResourceTemplate[] {
-    return [...this.#resourceTemplates];
-  }
-
-  /**
-   * sets the available resource templates for this session
-   * @param resourceTemplates record of resource template URIs to resource template definitions
-   */
-  public set resourceTemplates(
-    resourceTemplates: Record<string, ResourceTemplate>,
-  ) {
-    this.#resourceTemplates = Object.values(resourceTemplates);
-    this.#notify('notifications/resource_templates/list_changed');
-  }
-
   /**
    * gets all subscribed resource URIs
    * @returns array of subscribed resource URIs
@@ -247,6 +167,31 @@ export class Session {
    */
   public set logLevel(level: McpLogLevel | null) {
     this.#logLevel = level;
+  }
+
+  /** gets the event history for this session */
+  public get events(): SessionEvent[] {
+    return [...this.#events];
+  }
+
+  /** timestamp of first activity in milliseconds, null for no activity */
+  public get firstActivity(): number | null {
+    return this.#timestamps.first;
+  }
+
+  /** timestamp of last activity in milliseconds, null for no activity */
+  public get lastActivity(): number | null {
+    return this.#timestamps.last;
+  }
+
+  /** gets all requests in this session */
+  public get requests(): Record<RequestId, SessionRequest> {
+    return Object.fromEntries(this.#requests);
+  }
+
+  /** gets the active requests map */
+  public get activeRequests(): ReadonlyMap<RequestId, ActiveRequestEntry> {
+    return this.#activeRequests;
   }
 
   /**
@@ -313,31 +258,6 @@ export class Session {
     });
   }
 
-  /** gets the event history for this session */
-  public get events(): SessionEvent[] {
-    return [...this.#events];
-  }
-
-  /** timestamp of first activity in milliseconds, null for no activity */
-  public get firstActivity(): number | null {
-    return this.#timestamps.first;
-  }
-
-  /** timestamp of last activity in milliseconds, null for no activity */
-  public get lastActivity(): number | null {
-    return this.#timestamps.last;
-  }
-
-  /** gets all requests in this session */
-  public get requests(): Record<RequestId, SessionRequest> {
-    return Object.fromEntries(this.#requests);
-  }
-
-  /** gets the active requests map */
-  public get activeRequests(): ReadonlyMap<RequestId, ActiveRequestEntry> {
-    return this.#activeRequests;
-  }
-
   /**
    * retrieves a request by its identifier
    * @param id request identifier to lookup
@@ -356,75 +276,6 @@ export class Session {
   }
 
   /**
-   * adds a tool to this session
-   * @param tool tool definition to add
-   */
-  public addTool(tool: Tool): void {
-    this.#tools = addTool(this.#tools, tool);
-    this.#notify('notifications/tools/list_changed');
-  }
-
-  /**
-   * drops a tool from this session
-   * @param name tool name to drop
-   * @returns true if tool was dropped, false if not found
-   */
-  public dropTool(name: string): boolean {
-    const removed = dropTool(this.#tools, name);
-    if (removed) {
-      this.#notify('notifications/tools/list_changed');
-    }
-
-    return removed;
-  }
-
-  /**
-   * adds a prompt to this session
-   * @param prompt prompt definition to add
-   */
-  public addPrompt(prompt: Prompt): void {
-    this.#prompts = addPrompt(this.#prompts, prompt);
-    this.#notify('notifications/prompts/list_changed');
-  }
-
-  /**
-   * drops a prompt from this session
-   * @param name prompt name to drop
-   * @returns true if prompt was dropped, false if not found
-   */
-  public dropPrompt(name: string): boolean {
-    const removed = dropPrompt(this.#prompts, name);
-    if (removed) {
-      this.#notify('notifications/prompts/list_changed');
-    }
-
-    return removed;
-  }
-
-  /**
-   * adds a resource to this session
-   * @param resource resource definition to add
-   */
-  public addResource(resource: Resource): void {
-    this.#resources = addResource(this.#resources, resource);
-    this.#notify('notifications/resources/list_changed');
-  }
-
-  /**
-   * drops a resource from this session
-   * @param uri resource URI to drop
-   * @returns true if resource was dropped, false if not found
-   */
-  public dropResource(uri: string): boolean {
-    const removed = dropResource(this.#resources, uri);
-    if (removed) {
-      this.#notify('notifications/resources/list_changed');
-    }
-
-    return removed;
-  }
-
-  /**
    * subscribes to a resource URI
    * @param uri resource URI to subscribe to
    */
@@ -440,34 +291,12 @@ export class Session {
    */
   public unsubscribeResource(uri: string): void {
     const hook = this.#hooks?.onUnsubscribe;
-    if (unsubscribeResource(this.#subscriptions, uri, hook)) {
-      this.#timestamps.last = Date.now();
-      void this.save();
-    }
-  }
-
-  /**
-   * adds a resource template to this session
-   * @param template resource template definition to add
-   */
-  public addResourceTemplate(template: ResourceTemplate): void {
-    const rt = this.#resourceTemplates;
-    this.#resourceTemplates = addResourceTemplate(rt, template);
-    this.#notify('notifications/resource_templates/list_changed');
-  }
-
-  /**
-   * drops a resource template from this session
-   * @param uriTemplate resource template URI template to drop
-   * @returns true if resource template was dropped, false if not found
-   */
-  public dropResourceTemplate(uriTemplate: string): boolean {
-    const removed = dropResourceTemplate(this.#resourceTemplates, uriTemplate);
-    if (removed) {
-      this.#notify('notifications/resource_templates/list_changed');
+    if (!unsubscribeResource(this.#subscriptions, uri, hook)) {
+      return;
     }
 
-    return removed;
+    this.#timestamps.last = Date.now();
+    void this.save();
   }
 
   /**
@@ -481,13 +310,12 @@ export class Session {
     options?: { skipSave?: boolean },
   ): Promise<void> {
     const event = createSessionEvent(partial, partial.channelId ?? '');
-    recordEvent(
-      this.#events,
-      this.#requests,
-      event,
-      this.#timestamps,
-      this.#hooks?.onEvent,
-    );
+    recordEvent(event, {
+      events: this.#events,
+      requests: this.#requests,
+      timestamps: this.#timestamps,
+      onEvent: this.#hooks?.onEvent,
+    });
 
     for (const listener of this.#listeners) {
       listener(event);
@@ -510,7 +338,8 @@ export class Session {
     const newEvents =
       (await this.#store?.pullEvents(
         this.#id,
-        this.events[this.events.length - 1].id,
+        // an unknown id makes the store return every event
+        this.events.at(-1)?.id ?? '',
       )) ?? [];
 
     for (const event of newEvents) {
@@ -558,16 +387,6 @@ export class Session {
   }
 
   /**
-   * updates activity timestamp and sends a notification
-   * @param method the notification method to send
-   */
-  #notify(method: string): void {
-    this.#timestamps.last = Date.now();
-    void this.save();
-    void this.notify({ method });
-  }
-
-  /**
    * exports all current session state as a json-compatible object
    * @returns session state object suitable for json serialization
    */
@@ -579,15 +398,25 @@ export class Session {
       clientInfo: this.#clientInfo,
       serverInfo: this.#serverInfo,
       capabilities: this.#capabilities,
-      ...(this.#instructions !== undefined
-        ? { instructions: this.#instructions }
-        : {}),
-      tools: [...this.#tools],
-      prompts: [...this.#prompts],
-      resources: [...this.#resources],
-      resourceTemplates: [...this.#resourceTemplates],
+      ...(this.#instructions !== undefined && {
+        instructions: this.#instructions,
+      }),
+      tools: [...this.tools],
+      prompts: [...this.prompts],
+      resources: [...this.resources],
+      resourceTemplates: [...this.resourceTemplates],
       subscriptions: [...this.#subscriptions],
       events: [...this.#events],
     };
+  }
+
+  /**
+   * updates activity timestamp and sends a notification
+   * @param method the notification method to send
+   */
+  protected notifyListChanged(method: string): void {
+    this.#timestamps.last = Date.now();
+    void this.save();
+    void this.notify({ method });
   }
 }

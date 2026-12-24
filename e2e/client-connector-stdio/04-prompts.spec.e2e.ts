@@ -44,9 +44,7 @@ describe('client-connector-stdio / prompts', () => {
       expect(prompts.length).toBe(TEST_PROMPTS.length);
 
       const promptNames = prompts.map((prompt: Prompt) => prompt.name);
-      expect(promptNames).toEqual(
-        expect.arrayContaining(TEST_PROMPTS),
-      );
+      expect(promptNames).toEqual(expect.arrayContaining(TEST_PROMPTS));
     });
 
     it('should include prompt argument definitions [PROMPT-001]', async () => {
@@ -93,7 +91,7 @@ describe('client-connector-stdio / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const firstMessage = result.messages[0];
+      const firstMessage = result.messages[0]!;
       expect(firstMessage.role).toBe('user');
       expect(firstMessage.content).toBeDefined();
     });
@@ -114,7 +112,7 @@ describe('client-connector-stdio / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const firstMessage = result.messages[0];
+      const firstMessage = result.messages[0]!;
       expect(firstMessage.role).toBe('user');
 
       // the prompt should include the temperature value
@@ -138,7 +136,7 @@ describe('client-connector-stdio / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const content = result.messages[0].content as TextContent;
+      const content = result.messages[0]!.content as TextContent;
       expect(content.text).toContain('cold');
       expect(content.text).toContain('formal');
     });
@@ -158,7 +156,7 @@ describe('client-connector-stdio / prompts', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const content = result.messages[0].content as TextContent;
+      const content = result.messages[0]!.content as TextContent;
       expect(content.text).toContain('Alice');
     });
   });

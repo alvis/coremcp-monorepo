@@ -6,7 +6,7 @@ import type { TokenIntrospector } from './types';
 
 // time constants
 const DEFAULT_CACHE_TTL_SECONDS = 60;
-const DEFAULT_CACHE_MAX_SIZE = 10000;
+const DEFAULT_CACHE_MAX_SIZE = 10_000;
 
 // cache for discovered endpoints
 const endpointCache = new Map<string, string>();
@@ -74,9 +74,7 @@ class LRUCache<K, V> {
     return entry.value;
   }
 
-  /**
-   * clears all entries from the cache
-   */
+  /** clears all entries from the cache */
   public clear(): void {
     this.#cache.clear();
   }
@@ -106,14 +104,16 @@ class LRUCache<K, V> {
    */
   #findLRUKey(): K | undefined {
     let lruKey: K | undefined;
-    let oldestTime = Number.POSITIVE_INFINITY;
+    let oldestTime = Infinity;
 
     // scan cache to find entry with oldest timestamp
-    for (const [key, entry] of this.#cache.entries()) {
-      if (entry.timestamp < oldestTime) {
-        oldestTime = entry.timestamp;
-        lruKey = key;
+    for (const [key, entry] of this.#cache) {
+      if (entry.timestamp >= oldestTime) {
+        continue;
       }
+
+      oldestTime = entry.timestamp;
+      lruKey = key;
     }
 
     return lruKey;
@@ -130,9 +130,7 @@ interface TokenInspectorOptions {
   ttl?: number;
 }
 
-/**
- * cached introspection result with expiration time
- */
+/** cached introspection result with expiration time */
 interface CachedIntrospection {
   /** introspection result */
   info: TokenInfo;
@@ -197,7 +195,7 @@ export function createTokenInspector(
   options?: TokenInspectorOptions,
 ): (token: string) => Promise<TokenInfo> {
   const { clientId, clientSecret } = { ...config.clientCredentials };
-  const { fetch = global.fetch, additionalParams = {} } = { ...options };
+  const { fetch = globalThis.fetch, additionalParams = {} } = { ...options };
 
   return async (token: string): Promise<TokenInfo> => {
     const endpoint = await getEndpoint(config, fetch);
@@ -262,7 +260,7 @@ export async function getEndpoint(
 ): Promise<string> {
   // if endpoint is explicitly configured, use it
   if (config.endpoints?.introspection) {
-    return new URL(config.endpoints.introspection, config.issuer).toString();
+    return new URL(config.endpoints.introspection, config.issuer).href;
   }
 
   // check cache first

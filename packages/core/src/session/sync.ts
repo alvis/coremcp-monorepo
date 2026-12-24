@@ -33,7 +33,7 @@ export function mergeEvents(
 
   return {
     events: merged,
-    lastSyncedEventId: merged.length > 0 ? merged[merged.length - 1].id : null,
+    lastSyncedEventId: merged.at(-1)?.id ?? null,
   };
 }
 

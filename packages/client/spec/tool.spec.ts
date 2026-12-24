@@ -1,6 +1,6 @@
 /**
- * @file tests for ToolManager cross-server tool operations
  * @module spec/tool
+ * @file tests for ToolManager cross-server tool operations
  * @description
  * this test suite validates the ToolManager's ability to coordinate tool
  * operations across multiple connected MCP servers. It covers:
@@ -64,7 +64,7 @@ describe('ToolManager', () => {
           arg1: { type: 'string', description: 'First argument' },
         },
         required: ['arg1'],
-      } as Tool['inputSchema'],
+      },
     },
     {
       name: 'server1-tool2',
@@ -76,7 +76,7 @@ describe('ToolManager', () => {
           arg2: { type: 'boolean', description: 'Boolean argument' },
         },
         required: [],
-      } as Tool['inputSchema'],
+      },
     },
   ];
 
@@ -90,7 +90,7 @@ describe('ToolManager', () => {
           input: { type: 'string', description: 'Input text' },
         },
         required: ['input'],
-      } as Tool['inputSchema'],
+      },
     },
   ];
 
@@ -142,7 +142,7 @@ describe('ToolManager', () => {
 
       expect(mockServer2.listTools).toHaveBeenCalled();
       expect(result).toHaveLength(1);
-      expect(result[0].serverName).toBe('server2');
+      expect(result[0]!.serverName).toBe('server2');
     });
   });
 
@@ -223,10 +223,7 @@ describe('ToolManager', () => {
 
       const result = await manager.callTool('server2', 'no-args-tool');
 
-      expect(mockServer2.callTool).toHaveBeenCalledWith(
-        'no-args-tool',
-        undefined,
-      );
+      expect(mockServer2.callTool).toHaveBeenCalledWith('no-args-tool');
       expect(result).toEqual(expectedResult);
     });
 
@@ -274,7 +271,7 @@ describe('ToolManager', () => {
           type: 'object',
           properties: {},
           required: [],
-        } as Tool['inputSchema'],
+        },
       };
 
       testTools1.push(commonTool);
@@ -311,7 +308,7 @@ describe('ToolManager', () => {
             type: 'object',
             properties: {},
             required: [],
-          } as Tool['inputSchema'],
+          },
         },
       ];
       cacheManager.set('server1', 'tools', cachedTools);
@@ -340,7 +337,7 @@ describe('ToolManager', () => {
             type: 'object',
             properties: {},
             required: [],
-          } as Tool['inputSchema'],
+          },
         },
       ];
       cacheManager.set('server2', 'tools', cachedTools);

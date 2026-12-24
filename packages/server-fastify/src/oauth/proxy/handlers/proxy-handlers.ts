@@ -32,6 +32,7 @@ export interface CallbackQueryWire {
   error?: string;
   error_description?: string;
   error_uri?: string;
+  iss?: string;
 }
 
 /** handler function signature for authorization endpoint */
@@ -80,53 +81,36 @@ export interface ProxyHandlers {
  * creates proxy handlers bound to the given config and storage.
  * @param config OAuth proxy configuration
  * @param storage storage adapter for client and token data
+ * @param getBaseUrl finds the base URL clients reach the proxy at
  * @returns collection of bound handler functions
  */
 export function createProxyHandlers(
   config: OAuthProxyConfig,
   storage: ProxyStorageAdapter,
+  getBaseUrl: (request: FastifyRequest) => string,
 ): ProxyHandlers {
-  /* eslint-disable @typescript-eslint/naming-convention */
   return {
     authorize: async (request, reply) =>
-      handleAuthorize(
-        request as FastifyRequest<{ Querystring: ProxyAuthorizeRequestWire }>,
-        reply,
+      handleAuthorize(request, reply, {
         config,
         storage,
-      ),
+        baseUrl: getBaseUrl(request),
+      }),
 
     callback: async (request, reply) =>
-      handleCallback(
-        request as FastifyRequest<{ Querystring: CallbackQueryWire }>,
-        reply,
+      handleCallback(request, reply, {
         config,
         storage,
-      ),
+        baseUrl: getBaseUrl(request),
+      }),
 
     token: async (request, reply) =>
-      handleToken(
-        request as FastifyRequest<{ Body: ProxyTokenRequestWire }>,
-        reply,
-        config,
-        storage,
-      ),
+      handleToken(request, reply, { config, storage }),
 
     introspect: async (request, reply) =>
-      handleIntrospect(
-        request as FastifyRequest<{ Body: ProxyIntrospectionRequestWire }>,
-        reply,
-        config,
-        storage,
-      ),
+      handleIntrospect(request, reply, { config, storage }),
 
     revoke: async (request, reply) =>
-      handleRevoke(
-        request as FastifyRequest<{ Body: ProxyRevocationRequestWire }>,
-        reply,
-        config,
-        storage,
-      ),
+      handleRevoke(request, reply, { config, storage }),
   };
-  /* eslint-enable @typescript-eslint/naming-convention */
 }

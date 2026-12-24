@@ -69,12 +69,16 @@ function runVisualLayoutAudit(options = {}) {
     const main = document.querySelector('main');
     const heroSection = main?.querySelector('section');
     const heading = heroSection?.querySelector('h1');
-    const visual =
-      heroSection?.querySelector('[class*="heroArtwork"], [class*="heroImageWrap"], [class*="docsHeroMedia"], img');
+    const visual = heroSection?.querySelector(
+      '[class*="heroArtwork"], [class*="heroImageWrap"], [class*="docsHeroMedia"], img',
+    );
 
     if (!heroSection || !heading || !visual) return;
 
-    const copy = heading.closest('[class*="heroCopy"], [class*="heroInner"], [class*="docsHeroInner"]') || heading.parentElement;
+    const copy =
+      heading.closest(
+        '[class*="heroCopy"], [class*="heroInner"], [class*="docsHeroInner"]',
+      ) || heading.parentElement;
     const heroRect = getRect(heroSection);
     const copyRect = getRect(copy);
     const visualRect = getRect(visual);
@@ -83,14 +87,16 @@ function runVisualLayoutAudit(options = {}) {
     const heightRatio = visualRect.height / Math.max(copyRect.height, 1);
     const overflow = heroRect.bottom - window.innerHeight;
 
-    if (heightRatio >= settings.heroHeightRatio && overflow >= settings.heroBottomOverflow) {
+    if (
+      heightRatio >= settings.heroHeightRatio &&
+      overflow >= settings.heroBottomOverflow
+    ) {
       issues.push({
         category: 'visual',
         ruleId: 'hero-visual-balance',
         severity: 'medium',
         title: 'Hero artwork dominates the first screen',
-        summary:
-          `Hero media is ${heightRatio.toFixed(2)}x taller than the copy block and pushes the first section ${Math.round(overflow)}px below the fold.`,
+        summary: `Hero media is ${heightRatio.toFixed(2)}x taller than the copy block and pushes the first section ${Math.round(overflow)}px below the fold.`,
         details:
           'The opening composition feels visually underweighted on the text side, which makes the page read sparse instead of deliberate.',
         selector: selectorHint(heroSection),
@@ -134,7 +140,13 @@ function runVisualLayoutAudit(options = {}) {
     const tocRect = getRect(tocWrap);
     const articleRect = getRect(article);
     const tocStyle = getComputedStyle(tocWrap);
-    if (!tocRect || !articleRect || tocStyle.display === 'none' || tocRect.width < 1) return;
+    if (
+      !tocRect ||
+      !articleRect ||
+      tocStyle.display === 'none' ||
+      tocRect.width < 1
+    )
+      return;
 
     const gap = tocRect.left - articleRect.right;
 
@@ -144,8 +156,7 @@ function runVisualLayoutAudit(options = {}) {
         ruleId: 'detached-desktop-toc',
         severity: gap > settings.tocDetachedGap + 16 ? 'medium' : 'low',
         title: 'Desktop table of contents feels detached from the article',
-        summary:
-          `Desktop TOC sits ${Math.round(gap)}px away from the article and is ${Math.round(tocRect.width)}px wide.`,
+        summary: `Desktop TOC sits ${Math.round(gap)}px away from the article and is ${Math.round(tocRect.width)}px wide.`,
         details:
           'The right-rail navigation reads like a disconnected gutter element instead of an intentional reading aid.',
         selector: '.theme-doc-toc-desktop',
@@ -181,7 +192,9 @@ function runVisualLayoutAudit(options = {}) {
     const main = document.querySelector('main');
     if (!main) return;
 
-    const candidateElements = Array.from(main.querySelectorAll('article, a, div, section')).filter((element) => {
+    const candidateElements = Array.from(
+      main.querySelectorAll('article, a, div, section'),
+    ).filter((element) => {
       const style = getComputedStyle(element);
       const rect = getRect(element);
       const borderRadius = Number.parseFloat(style.borderRadius || '0') || 0;
@@ -203,7 +216,8 @@ function runVisualLayoutAudit(options = {}) {
       );
     });
 
-    const pageHeightRatio = document.documentElement.scrollHeight / Math.max(window.innerHeight, 1);
+    const pageHeightRatio =
+      document.documentElement.scrollHeight / Math.max(window.innerHeight, 1);
 
     if (
       candidateElements.length >= settings.mobileFragmentationCount &&
@@ -214,8 +228,7 @@ function runVisualLayoutAudit(options = {}) {
         ruleId: 'mobile-boxed-fragmentation',
         severity: 'medium',
         title: 'Mobile page is over-segmented into boxed panels',
-        summary:
-          `The page stacks ${candidateElements.length} wide boxed panels across ${pageHeightRatio.toFixed(1)} viewport heights.`,
+        summary: `The page stacks ${candidateElements.length} wide boxed panels across ${pageHeightRatio.toFixed(1)} viewport heights.`,
         details:
           'The layout reads as a long sequence of repeated cards instead of a paced narrative, which makes mobile scanning feel dense and repetitive.',
         selector: selectorHint(candidateElements[0]),
@@ -225,7 +238,10 @@ function runVisualLayoutAudit(options = {}) {
           pageHeightRatio: Number(pageHeightRatio.toFixed(1)),
         },
       });
-    } else if (candidateElements.length >= settings.mobileFragmentationCount - 2) {
+    } else if (
+      candidateElements.length >=
+      settings.mobileFragmentationCount - 2
+    ) {
       manualReview.push(
         createManualReviewEntry({
           selector: selectorHint(candidateElements[0]),
@@ -260,7 +276,9 @@ function runVisualLayoutAudit(options = {}) {
   };
 
   if (!settings.quiet) {
-    console.groupCollapsed(`[Visual Audit] ${issues.length} issue(s), ${manualReview.length} manual review item(s)`);
+    console.groupCollapsed(
+      `[Visual Audit] ${issues.length} issue(s), ${manualReview.length} manual review item(s)`,
+    );
     if (issues.length > 0) console.table(issues);
     if (manualReview.length > 0) console.table(manualReview);
     console.groupEnd();

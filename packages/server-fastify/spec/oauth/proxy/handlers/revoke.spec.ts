@@ -54,7 +54,7 @@ describe('fn:handleRevoke', () => {
   let config: OAuthProxyConfig;
   let testClientId: string;
   let testClientSecret: string;
-  const originalFetch = globalThis.fetch;
+  const originalFetch = fetch;
 
   beforeEach(async () => {
     storage = new MemoryProxyStorageAdapter();
@@ -88,7 +88,7 @@ describe('fn:handleRevoke', () => {
       });
       const reply = createReply();
 
-      await handleRevoke(request, reply, config, storage);
+      await handleRevoke(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(401);
       expect(reply.send).toHaveBeenCalledWith(
@@ -115,7 +115,7 @@ describe('fn:handleRevoke', () => {
       );
       const reply = createReply();
 
-      await handleRevoke(request, reply, config, storage);
+      await handleRevoke(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(200);
       expect(reply.send).toHaveBeenCalled();
@@ -143,7 +143,7 @@ describe('fn:handleRevoke', () => {
       );
       const reply = createReply();
 
-      await handleRevoke(request, reply, config, storage);
+      await handleRevoke(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(200);
     });
@@ -163,7 +163,7 @@ describe('fn:handleRevoke', () => {
       );
       const reply = createReply();
 
-      await handleRevoke(request, reply, config, storage);
+      await handleRevoke(request, reply, { config, storage });
 
       expect(fetch).toHaveBeenCalledWith(
         expect.any(String),
@@ -205,7 +205,7 @@ describe('fn:handleRevoke', () => {
       );
       const reply = createReply();
 
-      await handleRevoke(request, reply, config, storage);
+      await handleRevoke(request, reply, { config, storage });
 
       // verify mapping was deleted
       const mappingAfter = await storage.findTokenMapping(tokenHash);
@@ -228,7 +228,7 @@ describe('fn:handleRevoke', () => {
       );
       const reply = createReply();
 
-      await handleRevoke(request, reply, config, storage);
+      await handleRevoke(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(200);
     });

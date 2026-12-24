@@ -14,6 +14,7 @@ import type {
   GetPromptResult,
   InitializeRequest,
   InitializeResult,
+  InputRequiredResult,
   JsonRpcResultData,
   ListTasksRequest,
   ListTasksResult,
@@ -69,12 +70,12 @@ export type ListResourceTemplates = (
  * handles requests to read resource contents
  * @param params request parameters including resource uri
  * @param context request context containing session and abort signal
- * @returns resource contents as text or blob
+ * @returns resource contents as text or blob, or the input needed from the client first
  */
 export type ReadResource = (
   params: ReadResourceRequest['params'],
   context: RequestContext,
-) => Promise<ReadResourceResult>;
+) => Promise<ReadResourceResult | InputRequiredResult>;
 
 /**
  * handles requests to subscribe to resource updates
@@ -113,12 +114,12 @@ export type ListPrompts = (
  * handles requests to retrieve a specific prompt
  * @param params request parameters including prompt name and arguments
  * @param context request context containing session and abort signal
- * @returns prompt with resolved message content
+ * @returns prompt with resolved message content, or the input needed from the client first
  */
 export type GetPrompt = (
   params: GetPromptRequest['params'],
   context: RequestContext,
-) => Promise<GetPromptResult>;
+) => Promise<GetPromptResult | InputRequiredResult>;
 
 /**
  * handles requests to list available tools
@@ -135,12 +136,12 @@ export type ListTools = (
  * handles requests to invoke a specific tool
  * @param params request parameters including tool name and arguments
  * @param context request context containing session and abort signal
- * @returns tool execution result with content and error status
+ * @returns tool execution result with content and error status, or the input needed from the client first
  */
 export type CallTool = (
   params: CallToolRequest['params'],
   context: RequestContext,
-) => Promise<CallToolResult>;
+) => Promise<CallToolResult | InputRequiredResult>;
 
 /** handles requests to retrieve task state */
 export type GetTask = (
@@ -188,9 +189,7 @@ export type SetLevel = (
   context: RequestContext,
 ) => Promise<Record<string, never>>;
 
-/**
- * server-side handler methods for processing mcp client requests
- */
+/** server-side handler methods for processing mcp client requests */
 export interface ServerRequestHandler {
   initialize: Initialize;
   listResources: ListResources;

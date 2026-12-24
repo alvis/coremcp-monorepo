@@ -25,12 +25,14 @@ export function severityRank(value) {
 }
 
 export function slugify(value) {
-  return String(value || 'audit')
-    .toLowerCase()
-    .replace(/https?:\/\//g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80) || 'audit';
+  return (
+    String(value || 'audit')
+      .toLowerCase()
+      .replace(/https?:\/\//g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80) || 'audit'
+  );
 }
 
 function penaltyForOccurrences(severity, occurrences) {
@@ -58,34 +60,40 @@ export function computeScore(issues) {
 
   if (issuesByCategory.size === 0) return 100;
 
-  const categoryScores = Array.from(issuesByCategory.values()).map((categoryIssues) => {
-    const penaltiesByRule = new Map();
+  const categoryScores = Array.from(issuesByCategory.values()).map(
+    (categoryIssues) => {
+      const penaltiesByRule = new Map();
 
-    for (const issue of categoryIssues) {
-      const ruleId = issue.ruleId || 'unknown-rule';
-      const current = penaltiesByRule.get(ruleId) ?? {
-        occurrences: 0,
-        severity: normalizeSeverity(issue.severity),
-      };
+      for (const issue of categoryIssues) {
+        const ruleId = issue.ruleId || 'unknown-rule';
+        const current = penaltiesByRule.get(ruleId) ?? {
+          occurrences: 0,
+          severity: normalizeSeverity(issue.severity),
+        };
 
-      current.occurrences += 1;
+        current.occurrences += 1;
 
-      if (severityRank(issue.severity) < severityRank(current.severity)) {
-        current.severity = normalizeSeverity(issue.severity);
+        if (severityRank(issue.severity) < severityRank(current.severity)) {
+          current.severity = normalizeSeverity(issue.severity);
+        }
+
+        penaltiesByRule.set(ruleId, current);
       }
 
-      penaltiesByRule.set(ruleId, current);
-    }
+      const penalty = Array.from(penaltiesByRule.values()).reduce(
+        (total, entry) =>
+          total + penaltyForOccurrences(entry.severity, entry.occurrences),
+        0,
+      );
 
-    const penalty = Array.from(penaltiesByRule.values()).reduce(
-      (total, entry) => total + penaltyForOccurrences(entry.severity, entry.occurrences),
-      0,
-    );
+      return Math.max(0, Math.round(100 - Math.min(45, penalty)));
+    },
+  );
 
-    return Math.max(0, Math.round(100 - Math.min(45, penalty)));
-  });
-
-  return Math.round(categoryScores.reduce((sum, score) => sum + score, 0) / categoryScores.length);
+  return Math.round(
+    categoryScores.reduce((sum, score) => sum + score, 0) /
+      categoryScores.length,
+  );
 }
 
 export function countBy(items, getKey) {
@@ -101,7 +109,9 @@ export function countBy(items, getKey) {
 
 export function computeRisk(issues) {
   const counts = countBy(issues, (issue) => normalizeSeverity(issue.severity));
-  const blockingIssues = issues.filter((issue) => issue.tags?.includes('blocking'));
+  const blockingIssues = issues.filter((issue) =>
+    issue.tags?.includes('blocking'),
+  );
   const criticalCount = counts.critical || 0;
   const highCount = counts.high || 0;
   const mediumCount = counts.medium || 0;
@@ -134,7 +144,8 @@ export function computeRisk(issues) {
 
 export function sortIssues(issues) {
   return [...issues].sort((left, right) => {
-    const severityDiff = severityRank(left.severity) - severityRank(right.severity);
+    const severityDiff =
+      severityRank(left.severity) - severityRank(right.severity);
     if (severityDiff !== 0) return severityDiff;
 
     const leftRule = left.ruleId || '';
@@ -209,16 +220,25 @@ export function createPageReport(page) {
     ),
   );
   const sortedIssues = sortIssues(issues);
-  const countsBySeverity = countBy(sortedIssues, (issue) => normalizeSeverity(issue.severity));
-  const countsByCategory = countBy(sortedIssues, (issue) => issue.category || 'uncategorized');
-  const countsByRuleId = countBy(sortedIssues, (issue) => issue.ruleId || 'unknown-rule');
+  const countsBySeverity = countBy(sortedIssues, (issue) =>
+    normalizeSeverity(issue.severity),
+  );
+  const countsByCategory = countBy(
+    sortedIssues,
+    (issue) => issue.category || 'uncategorized',
+  );
+  const countsByRuleId = countBy(
+    sortedIssues,
+    (issue) => issue.ruleId || 'unknown-rule',
+  );
   const score = computeScore(sortedIssues);
   const risk = computeRisk(sortedIssues);
   const manualReview = collectManualReviewEntries(page);
 
   return {
     url: page.url,
-    title: page.title || page.passes.find((pass) => pass.title)?.title || page.url,
+    title:
+      page.title || page.passes.find((pass) => pass.title)?.title || page.url,
     score,
     risk,
     issueCount: sortedIssues.length,
@@ -237,12 +257,23 @@ export function createSiteReport({ target, pages, metadata = {} }) {
   const allIssues = pageReports.flatMap((page) => page.issues);
   const averageScore =
     pageReports.length > 0
-      ? Math.round(pageReports.reduce((sum, page) => sum + page.score, 0) / pageReports.length)
+      ? Math.round(
+          pageReports.reduce((sum, page) => sum + page.score, 0) /
+            pageReports.length,
+        )
       : 100;
 
-  const countsBySeverity = countBy(allIssues, (issue) => normalizeSeverity(issue.severity));
-  const countsByCategory = countBy(allIssues, (issue) => issue.category || 'uncategorized');
-  const countsByRuleId = countBy(allIssues, (issue) => issue.ruleId || 'unknown-rule');
+  const countsBySeverity = countBy(allIssues, (issue) =>
+    normalizeSeverity(issue.severity),
+  );
+  const countsByCategory = countBy(
+    allIssues,
+    (issue) => issue.category || 'uncategorized',
+  );
+  const countsByRuleId = countBy(
+    allIssues,
+    (issue) => issue.ruleId || 'unknown-rule',
+  );
   const risk = computeRisk(allIssues);
   const manualReview = pageReports.flatMap((page) =>
     page.manualReview.map((entry) => ({
@@ -267,7 +298,10 @@ export function createSiteReport({ target, pages, metadata = {} }) {
       countsByRuleId,
       manualReviewCount: manualReview.length,
       worstPages: [...pageReports]
-        .sort((left, right) => left.score - right.score || right.issueCount - left.issueCount)
+        .sort(
+          (left, right) =>
+            left.score - right.score || right.issueCount - left.issueCount,
+        )
         .slice(0, 10)
         .map((page) => ({
           url: page.url,

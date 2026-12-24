@@ -51,8 +51,7 @@ export type TitledSingleSelectEnumSchema = {
 };
 
 export type SingleSelectEnumSchema =
-  | UntitledSingleSelectEnumSchema
-  | TitledSingleSelectEnumSchema;
+  UntitledSingleSelectEnumSchema | TitledSingleSelectEnumSchema;
 
 export type UntitledMultiSelectEnumSchema = {
   type: 'array';
@@ -83,8 +82,7 @@ export type TitledMultiSelectEnumSchema = {
 };
 
 export type MultiSelectEnumSchema =
-  | UntitledMultiSelectEnumSchema
-  | TitledMultiSelectEnumSchema;
+  UntitledMultiSelectEnumSchema | TitledMultiSelectEnumSchema;
 
 export type LegacyTitledEnumSchema = {
   type: 'string';
@@ -96,15 +94,10 @@ export type LegacyTitledEnumSchema = {
 };
 
 export type EnumSchema =
-  | SingleSelectEnumSchema
-  | MultiSelectEnumSchema
-  | LegacyTitledEnumSchema;
+  SingleSelectEnumSchema | MultiSelectEnumSchema | LegacyTitledEnumSchema;
 
 export type PrimitiveSchemaDefinition =
-  | BooleanSchema
-  | EnumSchema
-  | NumberSchema
-  | StringSchema;
+  BooleanSchema | EnumSchema | NumberSchema | StringSchema;
 
 /**
  * request from server to client for additional user input via a form interface _(since 2025-06-18)_
@@ -143,8 +136,8 @@ export interface ElicitRequest extends JsonRpcRequestData {
         task?: {
           ttl?: number;
         };
-        /** opaque identifier for this elicitation */
-        elicitationId: string;
+        /** opaque identifier for this elicitation _(2025-11-25 only)_ */
+        elicitationId?: string;
         /** URL the user should open */
         url: string;
       };

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { handleSetLevel } from '#handlers/set-level';
 
-import { abort, sessionContext, sessionData } from '../fixtures';
+import { abort, channelId, sessionContext, sessionData } from '../fixtures';
 
 import type { McpLogLevel } from '@coremcp/protocol';
 
@@ -19,6 +19,7 @@ describe('fn:handleSetLevel', () => {
     const context = {
       session,
       abort,
+      channelId,
     };
 
     await expect(handleSetLevel(params, context)).resolves.toEqual({});
@@ -33,6 +34,7 @@ describe('fn:handleSetLevel', () => {
     const context = {
       session,
       abort,
+      channelId,
     };
 
     await handleSetLevel(params, context);
@@ -52,6 +54,7 @@ describe('fn:handleSetLevel', () => {
       const context = {
         session,
         abort,
+        channelId,
       };
 
       await handleSetLevel(params, context);

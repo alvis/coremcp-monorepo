@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { CacheManager } from '#cache';
-import {
-  createServerNotificationHandler,
-  createServerRequestHandler,
-} from '#handler';
+import { createServerRequestHandler } from '#handler';
+import { createServerNotificationHandler } from '#notification-handler';
 
 import type {
   CreateTaskResult,
@@ -141,7 +139,7 @@ describe('fn:createServerRequestHandler', () => {
 
       expect(result).toEqual({
         error: {
-          code: -32601,
+          code: -32_601,
           message: 'Method not found: unknown/method',
           data: { request },
         },
@@ -167,7 +165,7 @@ describe('fn:createServerRequestHandler', () => {
 
       expect(result).toEqual({
         error: {
-          code: -32603,
+          code: -32_603,
           message: 'Elicitation callback not configured',
         },
       });
@@ -195,7 +193,7 @@ describe('fn:createServerRequestHandler', () => {
         'Error handling server request',
         expect.objectContaining({
           method: 'elicitation/create',
-          error: expect.any(Error),
+          error: expect.objectContaining({ type: 'Error' }),
         }),
       );
     });
@@ -219,7 +217,7 @@ describe('fn:createServerRequestHandler', () => {
 
       expect(result).toEqual({
         error: {
-          code: -32603,
+          code: -32_603,
           message: 'Sampling callback not configured',
         },
       });
@@ -606,7 +604,7 @@ describe('fn:createServerNotificationHandler', () => {
         'Failed to handle server notification',
         expect.objectContaining({
           method: 'notifications/message',
-          error: expect.any(Error),
+          error: expect.objectContaining({ type: 'Error' }),
         }),
       );
     });

@@ -7,6 +7,10 @@
 
 import { MockAgent, fetch as undiciFetch } from 'undici';
 
+import { HTTP_STATUS } from './http-status';
+
+import type { RequestInfo, RequestInit } from 'undici';
+
 // FUNCTIONS //
 
 /**
@@ -54,7 +58,7 @@ export function interceptWithTimeout(
   const pool = agent.get(origin);
 
   pool.intercept({ path: /.*/, method: /.*/ }).reply(
-    200,
+    HTTP_STATUS.OK,
     async () =>
       new Promise((resolve) => {
         setTimeout(() => resolve(''), delayMs);
@@ -89,11 +93,15 @@ export function interceptWithAbortMidStream(
 export function createInterceptedFetch(
   agent: MockAgent,
 ): typeof globalThis.fetch {
-  return (input, init) => {
+  return async (input, init) => {
     // strip the incompatible dispatcher type from global RequestInit
     // before forwarding to undici, which uses its own Dispatcher type
     const { dispatcher: _, ...options } = { ...init };
 
-    return undiciFetch(input, { ...options, dispatcher: agent });
+    // node's global fetch types come from a different undici release
+    return undiciFetch(input as RequestInfo, {
+      ...(options as RequestInit),
+      dispatcher: agent,
+    });
   };
 }

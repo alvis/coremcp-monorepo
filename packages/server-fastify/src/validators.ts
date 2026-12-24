@@ -1,17 +1,16 @@
-import {
-  MCP_ERROR_CODES,
-  SUPPORTED_PROTOCOL_VERSIONS,
-} from '@coremcp/protocol';
+import { MCP_ERROR_CODES, SESSION_PROTOCOL_VERSIONS } from '@coremcp/protocol';
 
 import {
   HTTP_BAD_REQUEST,
   HTTP_FORBIDDEN,
+  HTTP_METHOD_NOT_ALLOWED,
   HTTP_NOT_ACCEPTABLE,
   HTTP_UNSUPPORTED_MEDIA_TYPE,
 } from '#constants/http';
 
 import { HTTPError } from '#errors';
 import { inferBaseUrlFromRequest } from '#request-context';
+import { isStatelessExchange } from '#stateless/detection';
 
 import type { FastifyRequest } from 'fastify';
 
@@ -21,20 +20,44 @@ import type { FastifyRequest } from 'fastify';
  */
 export function validateProtocolVersion(protocolVersion?: string): void {
   if (
-    !(
-      SUPPORTED_PROTOCOL_VERSIONS as Readonly<Array<string | undefined>>
-    ).includes(protocolVersion)
+    (SESSION_PROTOCOL_VERSIONS as Readonly<Array<string | undefined>>).includes(
+      protocolVersion,
+    )
   ) {
-    const supportedVersions = SUPPORTED_PROTOCOL_VERSIONS.join(', ');
+    return;
+  }
 
+  const supportedVersions = SESSION_PROTOCOL_VERSIONS.join(', ');
+
+  throw new HTTPError({
+    code: HTTP_BAD_REQUEST,
+    body: {
+      jsonrpc: '2.0',
+      id: null,
+      error: {
+        code: MCP_ERROR_CODES.TOOL_ERROR,
+        message: `Bad Request: Unsupported protocol version (supported versions: ${supportedVersions})`,
+      },
+    },
+  });
+}
+
+/**
+ * asserts that a client reading or ending a session can have one
+ * @param request the fastify request object
+ * @throws {HTTPError} when the protocol version of the client only knows POST
+ */
+export function validateSessionMethod(request: FastifyRequest): void {
+  if (isStatelessExchange(request)) {
     throw new HTTPError({
-      code: HTTP_BAD_REQUEST,
+      code: HTTP_METHOD_NOT_ALLOWED,
+      headers: { allow: 'POST' },
       body: {
         jsonrpc: '2.0',
         id: null,
         error: {
-          code: MCP_ERROR_CODES.TOOL_ERROR,
-          message: `Bad Request: Unsupported protocol version (supported versions: ${supportedVersions})`,
+          code: MCP_ERROR_CODES.INVALID_REQUEST,
+          message: 'Method Not Allowed: this protocol version only uses POST',
         },
       },
     });
@@ -104,7 +127,9 @@ export function validateAcceptHeader(
  */
 export function validateOrigin(request: FastifyRequest): void {
   const origin = request.headers.origin;
-  if (!origin) return; // no Origin = not a browser CORS request
+  if (!origin) {
+    return;
+  } // no Origin = not a browser CORS request
 
   const expectedOrigin = inferBaseUrlFromRequest(request);
   if (origin !== expectedOrigin) {

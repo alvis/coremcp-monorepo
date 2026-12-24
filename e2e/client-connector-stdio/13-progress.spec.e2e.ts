@@ -47,9 +47,7 @@ describe('client-connector-stdio / 13-progress', () => {
       const textContent = content[0] as { type: string; text: string };
 
       expect(textContent.type).toBe('text');
-      expect(textContent.text).toBe(
-        'Operation completed after 1 second(s)',
-      );
+      expect(textContent.text).toBe('Operation completed after 1 second(s)');
     }, 15_000);
   });
 
@@ -57,7 +55,7 @@ describe('client-connector-stdio / 13-progress', () => {
     it.todo(
       'should handle progress notifications without total field [PROGRESS-002]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing connector handling of progress notifications where total is omitted.
          * per spec, receivers MAY omit total when unknown, but the test server's
@@ -69,7 +67,6 @@ describe('client-connector-stdio / 13-progress', () => {
          * 3. verify progress notifications without total do not cause parse or state errors
          * 4. verify progress values increase monotonically and the final result still resolves
          * 5. verify the connector remains usable for subsequent requests
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/progress
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts#L870-L876 (total?: number)
          */

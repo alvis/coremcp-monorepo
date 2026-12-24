@@ -9,6 +9,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { OAuthProxyConfig } from '#oauth/proxy/config';
 
 describe('fn:handleCallback', () => {
+  const PROXY_ISSUER = 'https://proxy.example.com';
   const STATE_SECRET = 'a-very-long-secret-key-at-least-32-chars';
 
   const createMockRequest = (
@@ -62,8 +63,7 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -87,8 +87,7 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -124,14 +123,14 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.origin).toBe('https://app.example.com');
@@ -140,6 +139,71 @@ describe('fn:handleCallback', () => {
         'User denied access',
       );
       expect(redirectUrl.searchParams.get('state')).toBe('user-state-123');
+      expect(redirectUrl.searchParams.get('iss')).toBe(PROXY_ISSUER);
+    });
+  });
+
+  describe('issuer validation', () => {
+    /**
+     * lets the external authorization server answer
+     * @param response parameters of the answer beyond the state
+     * @returns parameters the original client receives
+     */
+    const receive = async (response: Record<string, string>) => {
+      const state = await encodeProxyState(
+        {
+          clientId: 'test-client',
+          redirectUri: 'https://app.example.com/callback',
+          originalState: 'user-state',
+          timestamp: Date.now(),
+        },
+        STATE_SECRET,
+      );
+      const reply = createMockReply();
+
+      await handleCallback(
+        createMockRequest({ state, ...response }) as FastifyRequest<{
+          Querystring: { code?: string; state?: string };
+        }>,
+        reply,
+        { config, storage, baseUrl: PROXY_ISSUER },
+      );
+
+      const url = new URL(vi.mocked(reply.redirect).mock.calls[0]![0]);
+
+      return Object.fromEntries(url.searchParams);
+    };
+
+    it('should accept the external authorization server', async () => {
+      const parameters = await receive({
+        code: 'code',
+        iss: 'https://external-as.example.com',
+      });
+
+      expect(parameters).toEqual({
+        code: 'code',
+        state: 'user-state',
+        iss: PROXY_ISSUER,
+      });
+    });
+
+    it.each([
+      ['a code', { code: 'code' }],
+      ['an error', { error: 'access_denied', error_description: 'call us' }],
+    ])('should not pass on %s of another server', async (_, response) => {
+      const parameters = await receive({
+        ...response,
+        iss: 'https://attacker.example.com',
+      });
+
+      expect(parameters).toEqual({
+        error: 'server_error',
+        error_description:
+          'Authorization response comes from an unexpected issuer',
+        state: 'user-state',
+        iss: PROXY_ISSUER,
+      });
+      expect(await storage.findAuthCodeMapping('code')).toBeNull();
     });
   });
 
@@ -169,20 +233,21 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       // should redirect to original client
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.origin).toBe('https://app.example.com');
       expect(redirectUrl.pathname).toBe('/callback');
       expect(redirectUrl.searchParams.get('code')).toBe('external-auth-code');
+      expect(redirectUrl.searchParams.get('iss')).toBe(PROXY_ISSUER);
       expect(redirectUrl.searchParams.get('state')).toBe('user-state-456');
 
       // should store auth code mapping
@@ -218,14 +283,14 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.searchParams.get('code')).toBe('auth-code-789');
@@ -253,15 +318,15 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       // should redirect with error
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.searchParams.get('error')).toBe('server_error');

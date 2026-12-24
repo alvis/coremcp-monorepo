@@ -30,9 +30,7 @@ export interface ProxyState {
   timestamp: number;
 }
 
-/**
- * Error thrown when proxy state encoding or decoding fails.
- */
+/** Error thrown when proxy state encoding or decoding fails. */
 export class ProxyStateError extends Error {
   /**
    * Creates a new ProxyStateError.
@@ -131,13 +129,13 @@ export async function decodeProxyState(
 
     // validate required fields
     if (typeof payload.cid !== 'string') {
-      throw new Error('Missing or invalid clientId in state');
+      throw new TypeError('Missing or invalid clientId in state');
     }
     if (typeof payload.ruri !== 'string') {
-      throw new Error('Missing or invalid redirectUri in state');
+      throw new TypeError('Missing or invalid redirectUri in state');
     }
     if (typeof payload.ts !== 'number') {
-      throw new Error('Missing or invalid timestamp in state');
+      throw new TypeError('Missing or invalid timestamp in state');
     }
 
     return {

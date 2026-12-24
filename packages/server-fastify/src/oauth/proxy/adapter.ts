@@ -125,21 +125,21 @@ export interface ProxyStorageAdapter {
 
   /**
    * finds a token mapping by hashed token.
-   * @param tokenHash hash of the token
+   * @param tokenHash SHA256 digest the mapping is keyed by
    * @returns the mapping or null if not found
    */
   findTokenMapping(tokenHash: string): Promise<TokenMapping | null>;
 
   /**
    * stores a token mapping.
-   * @param tokenHash hash of the token
+   * @param tokenHash SHA256 digest the mapping is keyed by
    * @param mapping the mapping data
    */
   upsertTokenMapping(tokenHash: string, mapping: TokenMapping): Promise<void>;
 
   /**
    * deletes a token mapping.
-   * @param tokenHash hash of the token
+   * @param tokenHash SHA256 digest the mapping is keyed by
    */
   destroyTokenMapping(tokenHash: string): Promise<void>;
 
@@ -246,7 +246,7 @@ export class MemoryProxyStorageAdapter implements ProxyStorageAdapter {
 
   /**
    * finds a token mapping by hashed token.
-   * @param tokenHash hash of the token
+   * @param tokenHash SHA256 digest the mapping is keyed by
    * @returns the mapping or null if not found
    */
   public async findTokenMapping(
@@ -270,7 +270,7 @@ export class MemoryProxyStorageAdapter implements ProxyStorageAdapter {
 
   /**
    * stores a token mapping.
-   * @param tokenHash hash of the token
+   * @param tokenHash SHA256 digest the mapping is keyed by
    * @param mapping the mapping data
    */
   public async upsertTokenMapping(
@@ -282,7 +282,7 @@ export class MemoryProxyStorageAdapter implements ProxyStorageAdapter {
 
   /**
    * deletes a token mapping.
-   * @param tokenHash hash of the token
+   * @param tokenHash SHA256 digest the mapping is keyed by
    */
   public async destroyTokenMapping(tokenHash: string): Promise<void> {
     this.#tokenMappings.delete(tokenHash);
@@ -298,18 +298,22 @@ export class MemoryProxyStorageAdapter implements ProxyStorageAdapter {
 
     // cleanup expired auth code mappings
     for (const [code, mapping] of this.#authCodeMappings) {
-      if (now > mapping.expiresAt) {
-        this.#authCodeMappings.delete(code);
-        count++;
+      if (now <= mapping.expiresAt) {
+        continue;
       }
+
+      this.#authCodeMappings.delete(code);
+      count++;
     }
 
     // cleanup expired token mappings
     for (const [hash, mapping] of this.#tokenMappings) {
-      if (mapping.expiresAt && now > mapping.expiresAt) {
-        this.#tokenMappings.delete(hash);
-        count++;
+      if (!(mapping.expiresAt && now > mapping.expiresAt)) {
+        continue;
       }
+
+      this.#tokenMappings.delete(hash);
+      count++;
     }
 
     return count;

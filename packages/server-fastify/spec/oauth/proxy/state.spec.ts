@@ -131,7 +131,7 @@ describe('Proxy State JWT Encoding/Decoding', () => {
       const encoded = await encodeProxyState(state, TEST_SECRET, 60); // 60 seconds expiry
 
       // advance time by 2 minutes
-      vi.advanceTimersByTime(120000);
+      vi.advanceTimersByTime(120_000);
 
       await expect(decodeProxyState(encoded, TEST_SECRET)).rejects.toThrow(
         ProxyStateError,
@@ -182,7 +182,7 @@ describe('Proxy State JWT Encoding/Decoding', () => {
       const encoded = await encodeProxyState(state, TEST_SECRET, 300); // 5 minutes
 
       // should still be valid after 4 minutes
-      vi.advanceTimersByTime(240000);
+      vi.advanceTimersByTime(240_000);
       const decoded = await decodeProxyState(encoded, TEST_SECRET);
 
       expect(decoded.clientId).toBe(state.clientId);

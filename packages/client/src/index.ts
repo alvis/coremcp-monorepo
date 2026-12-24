@@ -1,4 +1,5 @@
 export { McpConnector } from '#connector';
+export { AuthorizationRequiredError } from '#connector/error';
 export { ToolError } from '#connector/tools';
 export { PromptManager } from '#prompt';
 export { ResourceManager } from '#resource';
@@ -11,6 +12,7 @@ export { CacheManager } from '#cache';
 export type {
   ConnectorInfo,
   McpConnectorParams,
+  ProtocolMode,
   Status,
   StatusInfo,
   OnConnect,

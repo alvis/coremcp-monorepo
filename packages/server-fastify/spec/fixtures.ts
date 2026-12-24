@@ -58,7 +58,7 @@ export const mcpServer = new McpServer({
         type: 'object',
         properties: {},
         required: [],
-      } as import('@coremcp/protocol').Tool['inputSchema'],
+      },
     },
     {
       name: 'mixed-tool',
@@ -67,7 +67,7 @@ export const mcpServer = new McpServer({
         type: 'object',
         properties: {},
         required: [],
-      } as import('@coremcp/protocol').Tool['inputSchema'],
+      },
     },
   ],
   prompts: [

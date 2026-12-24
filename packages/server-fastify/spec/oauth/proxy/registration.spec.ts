@@ -181,6 +181,17 @@ describe('Client Registration', () => {
       );
     });
 
+    it('should reject unsupported application types', () => {
+      const request: ClientRegistrationRequest = {
+        redirect_uris: ['https://example.com/callback'],
+        application_type: 'desktop',
+      };
+
+      expect(() => validateRegistrationRequest(request)).toThrow(
+        'unsupported application_type: desktop',
+      );
+    });
+
     it('should validate scopes when allowedScopes provided', () => {
       const request: ClientRegistrationRequest = {
         redirect_uris: ['https://example.com/callback'],
@@ -273,6 +284,23 @@ describe('Client Registration', () => {
       expect(response.grant_types).toEqual(['authorization_code']);
     });
 
+    it.each([
+      ['web', undefined],
+      ['native', 'native'],
+    ])('should register a %s application', async (expected, type) => {
+      const response = await handleClientRegistration(
+        {
+          redirect_uris: ['http://localhost:3000/callback'],
+          application_type: type,
+        },
+        storage,
+      );
+
+      const client = await storage.findClient(response.client_id);
+      expect(response.application_type).toBe(expected);
+      expect(client?.metadata).toMatchObject({ application_type: expected });
+    });
+
     it('should store client metadata', async () => {
       const request: ClientRegistrationRequest = {
         redirect_uris: ['https://example.com/callback'],
@@ -288,6 +316,7 @@ describe('Client Registration', () => {
       const storedClient = await storage.findClient(response.client_id);
 
       expect(storedClient?.metadata).toEqual({
+        application_type: 'web',
         contacts: ['admin@example.com'],
         logo_uri: 'https://example.com/logo.png',
         client_uri: 'https://example.com',

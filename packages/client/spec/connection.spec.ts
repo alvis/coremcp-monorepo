@@ -1,6 +1,6 @@
 /**
- * @file tests for ConnectionManager server connection lifecycle
  * @module spec/connection
+ * @file tests for ConnectionManager server connection lifecycle
  * @description
  * validates connection manager's ability to manage multiple server connections,
  * including connection lifecycle, server lookup, and log level propagation.
@@ -18,7 +18,7 @@ import {
 } from './fixtures';
 
 import type { SessionStore } from '@coremcp/core';
-import type { McpLogLevel, McpServerNotification } from '@coremcp/protocol';
+import type { McpServerNotification } from '@coremcp/protocol';
 
 import type { ConnectionManagerParams, CreateConnector } from '#connection';
 import type { McpConnector, McpConnectorParams } from '#connector';
@@ -181,7 +181,7 @@ describe('ConnectionManager', () => {
       // verify the wrapper calls the original with connector reference
       const notification = {
         method: 'notifications/message',
-        params: { level: 'info' as McpLogLevel, data: 'test' },
+        params: { level: 'info', data: 'test' },
       } satisfies McpServerNotification;
 
       await captured.onNotification!(notification);

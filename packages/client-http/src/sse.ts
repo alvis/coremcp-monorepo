@@ -169,21 +169,23 @@ export async function processSSEStream(params: {
         });
         break;
       }
-      buffer += value;
+      buffer = (buffer + value).replaceAll('\r\n', '\n');
       let boundary: number;
       while ((boundary = buffer.indexOf('\n\n')) !== -1) {
         const rawEvent = buffer.slice(0, boundary);
         buffer = buffer.slice(boundary + 2);
         const reply = parseSSE(rawEvent);
-        if (reply) {
-          const result = handleSSEEvent({
-            event: reply,
-            metadata: currentMetadata,
-            onMessage,
-            log,
-          });
-          currentMetadata = result.metadata;
+        if (!reply) {
+          continue;
         }
+
+        const result = handleSSEEvent({
+          event: reply,
+          metadata: currentMetadata,
+          onMessage,
+          log,
+        });
+        currentMetadata = result.metadata;
       }
     }
   } catch (error) {
@@ -314,7 +316,7 @@ export function parseSSE(block: string): ParsedSSE | null {
 
   // return null if no meaningful content found
   if (
-    !sseData.dataParts.length &&
+    sseData.dataParts.length === 0 &&
     !sseData.id &&
     !sseData.retry &&
     sseData.event === 'message'
@@ -365,11 +367,8 @@ export function parseSSEField(params: {
 
     case 'retry': {
       const n = Number(value);
-      if (Number.isFinite(n) && n >= 0) {
-        return { ...sseData, retry: n };
-      }
 
-      return sseData;
+      return Number.isFinite(n) && n >= 0 ? { ...sseData, retry: n } : sseData;
     }
     default:
       // unknown field - ignore per SSE spec

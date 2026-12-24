@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 
 import { HTTP_FORBIDDEN, HTTP_UNAUTHORIZED } from '#constants/http';
+import { buildWWWAuthenticateHeader } from '#oauth/resource-server/errors';
 import { extractBearerToken } from '#oauth/resource-server/validation';
 
 import type {
@@ -38,22 +39,41 @@ function isExcludedPath(url: string): boolean {
   );
 }
 
-/**
- * sends OAuth error response for invalid tokens
- * @param reply fastify reply object
- * @param statusCode HTTP status code
- * @param errorCode OAuth error code
- * @param description error description message
- */
-function sendTokenError(
-  reply: FastifyReply,
+/** reports why a request is refused */
+type Refuse = (
   statusCode: number,
-  errorCode: string,
-  description: string,
-): void {
-  void reply
-    .code(statusCode)
-    .send({ error: errorCode, error_description: description });
+  failure: { error: string; description: string },
+) => void;
+
+/**
+ * prepares refusals that tell the client how to get a sufficient token
+ * @param request request that may be refused
+ * @param reply fastify reply object
+ * @param offer what the client can ask for, and where
+ * @param offer.requiredScopes scopes a sufficient token needs
+ * @param offer.baseUrl address clients reach the server at
+ * @returns function that sends a refusal
+ */
+function createRefusal(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  { requiredScopes, baseUrl }: { requiredScopes: string[]; baseUrl: string },
+): Refuse {
+  const [path] = request.url.split('?', 1);
+
+  return (statusCode, { error, description }) => {
+    const challenge = buildWWWAuthenticateHeader({
+      // a client that sent no token has made no mistake (RFC 6750 section 3.1)
+      error: request.headers.authorization ? error : undefined,
+      scope: requiredScopes.join(' '),
+      resourceMetadata: `${baseUrl}/.well-known/oauth-protected-resource${path}`,
+    });
+
+    void reply
+      .code(statusCode)
+      .header('WWW-Authenticate', challenge)
+      .send({ error, error_description: description });
+  };
 }
 
 /**
@@ -69,27 +89,28 @@ function hashToken(token: string): string {
  * validates token mapping exists and is not expired
  * @param storage proxy storage adapter
  * @param tokenHash hashed token to lookup
- * @param reply fastify reply for sending errors
+ * @param refuse reports a failed validation
  * @returns token mapping if valid, null otherwise
  */
 async function validateTokenMapping(
   storage: ProxyStorageAdapter,
   tokenHash: string,
-  reply: FastifyReply,
+  refuse: Refuse,
 ): Promise<TokenMapping | null> {
   const mapping = await storage.findTokenMapping(tokenHash);
   if (!mapping) {
-    sendTokenError(
-      reply,
-      HTTP_UNAUTHORIZED,
-      'invalid_token',
-      'token not recognized',
-    );
+    refuse(HTTP_UNAUTHORIZED, {
+      error: 'invalid_token',
+      description: 'token not recognized',
+    });
 
     return null;
   }
   if (mapping.expiresAt && Date.now() > mapping.expiresAt) {
-    sendTokenError(reply, HTTP_UNAUTHORIZED, 'invalid_token', 'token expired');
+    refuse(HTTP_UNAUTHORIZED, {
+      error: 'invalid_token',
+      description: 'token expired',
+    });
 
     return null;
   }
@@ -100,37 +121,33 @@ async function validateTokenMapping(
 /**
  * validates client exists and has required scopes
  * @param storage proxy storage adapter
- * @param clientId client identifier to validate
- * @param requiredScopes scopes that must be present
- * @param reply fastify reply for sending errors
+ * @param requirement client to look up and what it must be allowed to do
+ * @param requirement.clientId client identifier to validate
+ * @param requirement.requiredScopes scopes that must be present
+ * @param refuse reports a failed validation
  * @returns true if valid, false otherwise
  */
 async function validateClientScopes(
   storage: ProxyStorageAdapter,
-  clientId: string,
-  requiredScopes: string[],
-  reply: FastifyReply,
+  { clientId, requiredScopes }: { clientId: string; requiredScopes: string[] },
+  refuse: Refuse,
 ): Promise<boolean> {
   const client = await storage.findClient(clientId);
   if (!client) {
-    sendTokenError(
-      reply,
-      HTTP_UNAUTHORIZED,
-      'invalid_token',
-      'token client not found',
-    );
+    refuse(HTTP_UNAUTHORIZED, {
+      error: 'invalid_token',
+      description: 'token client not found',
+    });
 
     return false;
   }
   if (requiredScopes.length > 0 && client.scope) {
-    const clientScopes = client.scope.split(' ');
-    if (!requiredScopes.every((scope) => clientScopes.includes(scope))) {
-      sendTokenError(
-        reply,
-        HTTP_FORBIDDEN,
-        'insufficient_scope',
-        `required scopes: ${requiredScopes.join(' ')}`,
-      );
+    const clientScopes = new Set(client.scope.split(' '));
+    if (requiredScopes.some((scope) => !clientScopes.has(scope))) {
+      refuse(HTTP_FORBIDDEN, {
+        error: 'insufficient_scope',
+        description: `required scopes: ${requiredScopes.join(' ')}`,
+      });
 
       return false;
     }
@@ -144,11 +161,13 @@ async function validateClientScopes(
  * validates tokens by checking local token mappings and verifying client ownership
  * @param storage proxy storage adapter for token and client lookups
  * @param requiredScopes scopes required for access (default: ['mcp'])
+ * @param baseUrl address clients reach the server at
  * @returns fastify preHandler hook that validates proxy-issued tokens
  */
 export function createProxyAuthMiddleware(
   storage: ProxyStorageAdapter,
   requiredScopes: string[],
+  baseUrl: string,
 ): preHandlerAsyncHookHandler {
   return async (
     request: FastifyRequest,
@@ -158,14 +177,13 @@ export function createProxyAuthMiddleware(
       return;
     }
 
+    const refuse = createRefusal(request, reply, { requiredScopes, baseUrl });
     const token = extractBearerToken(request.headers.authorization);
     if (!token) {
-      sendTokenError(
-        reply,
-        HTTP_UNAUTHORIZED,
-        'invalid_token',
-        'Bearer token required',
-      );
+      refuse(HTTP_UNAUTHORIZED, {
+        error: 'invalid_token',
+        description: 'Bearer token required',
+      });
 
       return;
     }
@@ -173,7 +191,7 @@ export function createProxyAuthMiddleware(
     const mapping = await validateTokenMapping(
       storage,
       hashToken(token),
-      reply,
+      refuse,
     );
     if (!mapping) {
       return;
@@ -181,9 +199,8 @@ export function createProxyAuthMiddleware(
 
     await validateClientScopes(
       storage,
-      mapping.clientId,
-      requiredScopes,
-      reply,
+      { clientId: mapping.clientId, requiredScopes },
+      refuse,
     );
   };
 }

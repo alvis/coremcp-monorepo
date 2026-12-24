@@ -1,27 +1,35 @@
-import { execSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
+
+import { HTTP_STATUS } from './http-status';
 
 import type { ChildProcess } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 
 // MODULE PATH RESOLUTION //
 
+const require = createRequire(import.meta.url);
+
 /** absolute path to the e2e directory */
 const E2E_ROOT = resolve(import.meta.dirname, '..');
 
+/** absolute path to the tsx loader, passed to `--import` when spawning servers */
+const TSX_LOADER_PATH = require.resolve('tsx');
+
 /**
- * absolute path to the tsx loader module resolved via npx
+ * absolute path to the server-everything entry point
  *
- * In pnpm monorepos tsx may not be directly resolvable as a bare specifier
- * because it is a transitive peer dependency. This resolves the actual loader
- * path once at module load time so it can be passed to `--import` when
- * spawning child processes.
+ * the tests run it with node directly, as a signal sent to an npx wrapper
+ * never reaches the server and would leave it running
  */
-const TSX_LOADER_PATH = execSync('npx tsx -e \'console.log(require.resolve("tsx"))\'', {
-  encoding: 'utf8',
-  cwd: E2E_ROOT,
-}).trim();
+export const EVERYTHING_SERVER_PATH =
+  require.resolve('@modelcontextprotocol/server-everything/dist/index.js');
+
+/** absolute path to the entry point of a server-everything that needs no session */
+export const STATELESS_EVERYTHING_SERVER_PATH =
+  require.resolve('@modelcontextprotocol/server-everything-stateless/dist/index.js');
 
 // CONSTANTS //
 
@@ -32,7 +40,7 @@ const DEFAULT_WAIT_TIMEOUT = 60_000;
 const DEFAULT_POLL_INTERVAL = 500;
 
 /** timeout for graceful server shutdown (5 seconds) */
-const GRACEFUL_SHUTDOWN_TIMEOUT = 5_000;
+const GRACEFUL_SHUTDOWN_TIMEOUT = 5000;
 
 // TYPES //
 
@@ -80,10 +88,14 @@ export async function spawnHttpTestServer(): Promise<{
   const port = await getAvailablePort();
   const serverPath = resolve(E2E_ROOT, 'bin', 'test-server-http.ts');
 
-  const serverProcess = spawn(process.execPath, ['--import', TSX_LOADER_PATH, serverPath], {
-    stdio: ['pipe', 'pipe', 'inherit'], // inherit stderr to surface errors
-    env: { ...process.env, PORT: String(port) },
-  });
+  const serverProcess = spawn(
+    process.execPath,
+    ['--import', TSX_LOADER_PATH, serverPath],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'], // inherit stderr to surface errors
+      env: { ...process.env, PORT: String(port) },
+    },
+  );
 
   return { process: serverProcess, port };
 }
@@ -124,13 +136,18 @@ export async function waitForHttpTestServer(
 
   while (Date.now() - startTime < timeout) {
     try {
-      const response = await fetch(url, { method: 'GET' });
+      const response = await fetch(url);
 
       // 400 is valid - streamableHttp returns 400 when no session ID provided
       // 401 is valid - auth-protected server returns 401 for unauthenticated requests
       // 404 is valid - health endpoint might not exist but server is running
       // any of these prove the server is running and accepting connections
-      if (response.ok || response.status === 400 || response.status === 401 || response.status === 404) {
+      if (
+        response.ok ||
+        response.status === HTTP_STATUS.BAD_REQUEST ||
+        response.status === HTTP_STATUS.UNAUTHORIZED ||
+        response.status === HTTP_STATUS.NOT_FOUND
+      ) {
         return;
       }
     } catch {
@@ -184,6 +201,7 @@ export async function killTestServer(process: ChildProcess): Promise<void> {
  *
  * the mock auth server must be started separately via auth-server.ts
  * before spawning this server.
+ * @param options where to find the authorization server
  * @param options.authServerPort port of the running auth server for issuer URL
  * @returns child process handle and the allocated port number
  */
@@ -197,15 +215,19 @@ export async function spawnAuthHttpTestServer(options: {
   const serverPath = resolve(E2E_ROOT, 'bin', 'test-server-http.ts');
   const authIssuer = `http://localhost:${options.authServerPort}`;
 
-  const serverProcess = spawn(process.execPath, ['--import', TSX_LOADER_PATH, serverPath], {
-    stdio: ['pipe', 'pipe', 'inherit'],
-    env: {
-      ...process.env,
-      PORT: String(port),
-      AUTH_MODE: 'external',
-      AUTH_ISSUER: authIssuer,
+  const serverProcess = spawn(
+    process.execPath,
+    ['--import', TSX_LOADER_PATH, serverPath],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      env: {
+        ...process.env,
+        PORT: String(port),
+        AUTH_MODE: 'external',
+        AUTH_ISSUER: authIssuer,
+      },
     },
-  });
+  );
 
   return { process: serverProcess, port };
 }

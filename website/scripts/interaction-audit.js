@@ -14,27 +14,44 @@ function runInteractionAudit(options = {}) {
   const ignoredSelectors = settings.ignoreSelectors.filter(Boolean);
 
   const matchesIgnoredSelector = (element) =>
-    ignoredSelectors.some((selector) => element?.matches?.(selector) || element?.closest?.(selector));
+    ignoredSelectors.some(
+      (selector) =>
+        element?.matches?.(selector) || element?.closest?.(selector),
+    );
 
   const getSelectorHint = (element) => {
     if (!element) return null;
     if (element.id) return `#${element.id}`;
 
     const classNames = Array.from(element.classList || []).slice(0, 3);
-    if (classNames.length > 0) return `${element.tagName.toLowerCase()}.${classNames.join('.')}`;
+    if (classNames.length > 0)
+      return `${element.tagName.toLowerCase()}.${classNames.join('.')}`;
 
     return element.tagName.toLowerCase();
   };
 
   const getVisibleText = (element) =>
-    (element.innerText || element.textContent || element.getAttribute('aria-label') || '')
+    (
+      element.innerText ||
+      element.textContent ||
+      element.getAttribute('aria-label') ||
+      ''
+    )
       .trim()
       .replace(/\s+/g, ' ');
 
   const getRenderedBox = (element) => {
     const rect = element.getBoundingClientRect();
-    const width = Math.max(rect.width, element.offsetWidth || 0, element.clientWidth || 0);
-    const height = Math.max(rect.height, element.offsetHeight || 0, element.clientHeight || 0);
+    const width = Math.max(
+      rect.width,
+      element.offsetWidth || 0,
+      element.clientWidth || 0,
+    );
+    const height = Math.max(
+      rect.height,
+      element.offsetHeight || 0,
+      element.clientHeight || 0,
+    );
 
     return {
       rect,
@@ -106,14 +123,16 @@ function runInteractionAudit(options = {}) {
     const { width, height } = getRenderedBox(element);
     const minDimension = Math.min(width, height);
     const shortfall = settings.minTargetSize - minDimension;
-    const isLinkLike = element.tagName === 'A' || element.getAttribute('role') === 'link';
+    const isLinkLike =
+      element.tagName === 'A' || element.getAttribute('role') === 'link';
     const hasVisualChrome =
       style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
       ['solid', 'dashed', 'double'].includes(style.borderTopStyle) ||
       Number.parseFloat(style.paddingLeft || '0') > 4 ||
       Number.parseFloat(style.paddingRight || '0') > 4;
     const isInlineTextLink = isLinkLike && !hasVisualChrome && height < 32;
-    const shouldCheckTargetSize = window.innerWidth < 768 ? !isInlineTextLink : !isLinkLike;
+    const shouldCheckTargetSize =
+      window.innerWidth < 768 ? !isInlineTextLink : !isLinkLike;
 
     if (shouldCheckTargetSize && shortfall > 0) {
       pushIssue(
@@ -133,7 +152,8 @@ function runInteractionAudit(options = {}) {
   }
 
   const genericLabels = new Map();
-  const genericPattern = /^(learn more|read more|more|click here|get started|details)$/i;
+  const genericPattern =
+    /^(learn more|read more|more|click here|get started|details)$/i;
 
   for (const element of interactiveElements) {
     const label = getVisibleText(element);
@@ -151,7 +171,9 @@ function runInteractionAudit(options = {}) {
   for (const [label, entries] of genericLabels.entries()) {
     if (entries.length <= settings.maxGenericLabelOccurrences) continue;
 
-    const uniqueTargets = new Set(entries.map((entry) => entry.href || getSelectorHint(entry.element)));
+    const uniqueTargets = new Set(
+      entries.map((entry) => entry.href || getSelectorHint(entry.element)),
+    );
     if (uniqueTargets.size <= 1) continue;
 
     pushIssue(
@@ -160,8 +182,12 @@ function runInteractionAudit(options = {}) {
         severity: 'medium',
         title: 'Repeated generic action labels',
         summary: `"${label}" appears ${entries.length} times with different targets.`,
-        details: 'Repeated generic labels reduce scan speed and make it harder to distinguish actions in dense content.',
-        selector: entries.map((entry) => getSelectorHint(entry.element)).slice(0, 5).join(', '),
+        details:
+          'Repeated generic labels reduce scan speed and make it harder to distinguish actions in dense content.',
+        selector: entries
+          .map((entry) => getSelectorHint(entry.element))
+          .slice(0, 5)
+          .join(', '),
         tags: ['content', 'cta'],
         wcagCriteria: ['2.4.4'],
         evidence: { count: entries.length },
@@ -182,7 +208,9 @@ function runInteractionAudit(options = {}) {
   };
 
   if (!settings.quiet) {
-    console.groupCollapsed(`[Design Audit][Interaction] ${report.issueCount} issue(s)`);
+    console.groupCollapsed(
+      `[Design Audit][Interaction] ${report.issueCount} issue(s)`,
+    );
     if (report.issueCount > 0) console.table(report.issues);
     console.groupEnd();
   }

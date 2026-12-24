@@ -14,9 +14,7 @@ export enum OAuthErrorCode {
   InsufficientScope = 'insufficient_scope',
 }
 
-/**
- * OAuth resource server error response
- */
+/** OAuth resource server error response */
 export interface OAuthError {
   error: string;
   error_description?: string;
@@ -48,23 +46,39 @@ export function createOAuthError(
   return error;
 }
 
+/** parameters of a Bearer WWW-Authenticate challenge */
+export interface BearerChallenge {
+  /** security realm for the protected resource */
+  realm?: string;
+  /** oauth error code */
+  error?: string;
+  /** detailed error description */
+  errorDescription?: string;
+  /** authorization server endpoint */
+  authzServer?: string;
+  /** required scope for the resource */
+  scope?: string;
+  /** address of the resource metadata, where clients find the authorization server (RFC 9728) */
+  resourceMetadata?: string;
+}
+
 /**
  * builds WWW-Authenticate header for Bearer token errors
- * @param realm security realm for the protected resource
- * @param error oauth error code
- * @param errorDescription detailed error description
- * @param authzServer authorization server endpoint
- * @param scope required scope for the resource
+ * @param challenge parameters to advertise to the client
  * @returns formatted www-authenticate header string
  * @see https://datatracker.ietf.org/doc/html/rfc6750#section-3
  */
 export function buildWWWAuthenticateHeader(
-  realm = 'MCP Server',
-  error?: string,
-  errorDescription?: string,
-  authzServer?: string,
-  scope?: string,
+  challenge: BearerChallenge = {},
 ): string {
+  const {
+    realm = 'MCP Server',
+    error,
+    errorDescription,
+    authzServer,
+    scope,
+    resourceMetadata,
+  } = challenge;
   const parts = [`Bearer realm="${realm}"`];
 
   if (error) {
@@ -73,12 +87,16 @@ export function buildWWWAuthenticateHeader(
 
   if (errorDescription) {
     // escape quotes in description
-    const escaped = errorDescription.replace(/"/g, '\\"');
+    const escaped = errorDescription.replace(/"/g, String.raw`\"`);
     parts.push(`error_description="${escaped}"`);
   }
 
   if (scope) {
     parts.push(`scope="${scope}"`);
+  }
+
+  if (resourceMetadata) {
+    parts.push(`resource_metadata="${resourceMetadata}"`);
   }
 
   if (authzServer) {

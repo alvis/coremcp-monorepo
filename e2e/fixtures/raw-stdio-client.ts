@@ -8,57 +8,26 @@
 
 import { spawn } from 'node:child_process';
 
-import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+  MCP_ERROR_CODES,
+} from '@coremcp/protocol';
 
 import { CLIENT_INFO, getStdioServerConfig } from './index';
+import { buildMessage, unwrapResult } from './raw-message';
 
-import type { ChildProcess } from 'node:child_process';
+import type { ChildProcessByStdio } from 'node:child_process';
+import type { Readable, Writable } from 'node:stream';
 
 import type { RequestId } from '@coremcp/protocol';
 
+import type {
+  JsonRpcRequestMessage,
+  JsonRpcResponseMessage,
+} from './raw-message';
+
 // TYPES //
-
-/** JSON-RPC message with method field (request or notification) */
-interface JsonRpcIncomingRequest {
-  /** JSON-RPC version identifier */
-  jsonrpc: string;
-  /** request identifier (present for requests, absent for notifications) */
-  id?: RequestId;
-  /** method name */
-  method: string;
-  /** optional parameters */
-  params?: unknown;
-}
-
-/** JSON-RPC response message */
-interface JsonRpcIncomingResponse {
-  /** JSON-RPC version identifier */
-  jsonrpc: string;
-  /** request identifier matching the original request */
-  id: RequestId;
-  /** successful result payload */
-  result?: unknown;
-  /** error payload */
-  error?: {
-    /** numeric error code */
-    code: number;
-    /** human-readable error description */
-    message: string;
-    /** optional additional error data */
-    data?: unknown;
-  };
-}
-
-/** parsed JSON-RPC message from stdout */
-type IncomingMessage = JsonRpcIncomingRequest | JsonRpcIncomingResponse;
-
-/** pending request awaiting a response from the server */
-interface PendingRequest {
-  /** resolves the promise with the result value */
-  resolve: (value: unknown) => void;
-  /** rejects the promise with an error */
-  reject: (error: Error) => void;
-}
 
 /** handler for server-initiated requests that returns a response */
 type ServerRequestHandler = (
@@ -69,39 +38,20 @@ type ServerRequestHandler = (
 /** handler for server-initiated notifications (fire-and-forget, no response) */
 type ServerNotificationHandler = (method: string, params: unknown) => void;
 
+/** pending request awaiting a response from the server */
+interface PendingRequest {
+  /** takes the answer of the server */
+  settle: (response: JsonRpcResponseMessage) => void;
+  /** gives up on the answer */
+  reject: (error: Error) => void;
+}
+
 /** raw stdio response returned by sendRawMessage */
 export interface RawStdioResponse {
   /** parsed JSON-RPC response, or null if the response could not be parsed */
-  parsed: JsonRpcIncomingResponse | null;
+  parsed: JsonRpcResponseMessage | null;
   /** raw response line from stdout, or null if no response was received before timeout */
   raw: string | null;
-}
-
-/** raw stdio MCP session for low-level protocol testing */
-export interface RawStdioSession {
-  /** the JSON-RPC request ID used by the most recent send call */
-  lastRequestId: RequestId | undefined;
-  /** sends a JSON-RPC request and returns the result */
-  send: (method: string, params?: Record<string, unknown>) => Promise<unknown>;
-  /** sends a JSON-RPC notification (no id field, fire-and-forget) */
-  sendNotification: (
-    method: string,
-    params?: Record<string, unknown>,
-  ) => void;
-  /** sends an arbitrary raw string to the server without JSON parsing or envelope wrapping */
-  sendRawMessage: (json: string) => Promise<RawStdioResponse>;
-  /** calls a tool with task metadata for async task lifecycle testing */
-  callToolWithTask: (
-    name: string,
-    args: Record<string, unknown>,
-    task: { ttl: number },
-  ) => Promise<unknown>;
-  /** registers a handler for server-initiated requests */
-  onServerRequest: (handler: ServerRequestHandler) => void;
-  /** registers a handler for server-initiated notifications */
-  onServerNotification: (handler: ServerNotificationHandler) => void;
-  /** closes the session by terminating the child process */
-  close: () => Promise<void>;
 }
 
 // CONSTANTS //
@@ -110,166 +60,38 @@ export interface RawStdioSession {
 const REQUEST_TIMEOUT_MS = 30_000;
 
 /** grace period before sending SIGKILL in milliseconds */
-const KILL_GRACE_PERIOD_MS = 5_000;
+const KILL_GRACE_PERIOD_MS = 5000;
 
-// FUNCTIONS //
+// SESSION //
 
-/**
- * checks whether a parsed message is a response (has result or error, no method)
- * @param message parsed JSON-RPC message
- * @returns true if the message is a response
- */
-function isResponse(message: IncomingMessage): message is JsonRpcIncomingResponse {
-  return (
-    'id' in message &&
-    message.id !== undefined &&
-    !('method' in message && message.method !== undefined)
-  );
-}
+/** raw stdio MCP session for low-level protocol testing */
+export class RawStdioSession {
+  /** the JSON-RPC request ID used by the most recent send call */
+  public lastRequestId: RequestId | undefined;
 
-/**
- * checks whether a parsed message is a server-initiated request (has method and id)
- * @param message parsed JSON-RPC message
- * @returns true if the message is a server request
- */
-function isServerRequest(
-  message: IncomingMessage,
-): message is JsonRpcIncomingRequest & { id: RequestId } {
-  return (
-    'method' in message &&
-    typeof message.method === 'string' &&
-    'id' in message &&
-    message.id !== undefined
-  );
-}
+  readonly #process: ChildProcessByStdio<Writable, Readable, null>;
 
-/**
- * checks whether a parsed message is a server-initiated notification (has method but no id)
- * @param message parsed JSON-RPC message
- * @returns true if the message is a notification
- */
-function isNotification(
-  message: IncomingMessage,
-): message is JsonRpcIncomingRequest & { id?: undefined } {
-  return (
-    'method' in message &&
-    typeof message.method === 'string' &&
-    !('id' in message && message.id !== undefined)
-  );
-}
+  readonly #pending = new Map<RequestId, PendingRequest>();
 
-/**
- * creates a raw stdio MCP session by spawning the test server and initializing
- *
- * spawns the test server via `getStdioServerConfig()`, establishes JSON-RPC
- * communication over stdin/stdout, and performs the initialization handshake.
- * @returns initialized raw stdio session
- * @throws when the server process fails to start or initialization times out
- */
-export async function createRawStdioSession(): Promise<RawStdioSession> {
-  const config = getStdioServerConfig();
-  let nextId = 1;
-  let lastRequestId: RequestId | undefined;
-  let serverProcess: ChildProcess | null = null;
-  let serverRequestHandler: ServerRequestHandler | null = null;
-  let serverNotificationHandler: ServerNotificationHandler | null = null;
+  #nextId = 1;
 
-  const pendingRequests = new Map<RequestId, PendingRequest>();
-  let stdoutBuffer = '';
+  /** start of a line whose end has not arrived yet */
+  #incompleteLine = '';
 
-  /**
-   * processes a single JSON-RPC message received from stdout
-   * @param message parsed JSON-RPC message
-   */
-  function handleMessage(message: IncomingMessage): void {
-    if (isResponse(message)) {
-      const pending = pendingRequests.get(message.id);
+  #requestHandler?: ServerRequestHandler;
 
-      if (pending) {
-        pendingRequests.delete(message.id);
+  #notificationHandler?: ServerNotificationHandler;
 
-        if (message.error) {
-          pending.reject(
-            new Error(
-              `JSON-RPC error ${message.error.code}: ${message.error.message}`,
-            ),
-          );
-        } else {
-          pending.resolve(message.result);
-        }
-      }
+  /** spawns the test server, whose session starts with the initialize request */
+  constructor() {
+    const { command, args } = getStdioServerConfig();
 
-      return;
-    }
-
-    if (isServerRequest(message)) {
-      if (serverRequestHandler) {
-        void serverRequestHandler(message.method, message.params).then(
-          (result) => {
-            writeMessage({
-              jsonrpc: JSONRPC_VERSION,
-              id: message.id,
-              result,
-            });
-          },
-          (error: unknown) => {
-            writeMessage({
-              jsonrpc: JSONRPC_VERSION,
-              id: message.id,
-              error: {
-                code: -32603,
-                message:
-                  error instanceof Error ? error.message : 'Internal error',
-              },
-            });
-          },
-        );
-      }
-    }
-
-    if (isNotification(message)) {
-      if (serverNotificationHandler) {
-        serverNotificationHandler(message.method, message.params);
-      }
-    }
-  }
-
-  /**
-   * processes buffered stdout data, extracting complete JSON-RPC messages
-   *
-   * messages are newline-delimited JSON. partial messages are kept in the
-   * buffer until a complete line is received.
-   */
-  function processBuffer(): void {
-    const lines = stdoutBuffer.split('\n');
-
-    // keep the last incomplete line in the buffer
-    stdoutBuffer = lines.pop() ?? '';
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-
-      if (!trimmed) {
-        continue;
-      }
-
-      try {
-        const message = JSON.parse(trimmed) as IncomingMessage;
-        handleMessage(message);
-      } catch {
-        // skip non-JSON lines (e.g., server diagnostic output)
-      }
-    }
-  }
-
-  /**
-   * writes a JSON-RPC message to the server's stdin
-   * @param message message object to serialize and send
-   */
-  function writeMessage(message: Record<string, unknown>): void {
-    if (serverProcess?.stdin?.writable) {
-      serverProcess.stdin.write(`${JSON.stringify(message)}\n`);
-    }
+    this.#process = spawn(command, args, {
+      stdio: ['pipe', 'pipe', 'inherit'],
+    });
+    this.#process.stdout.on('data', (chunk: Buffer) => {
+      this.#read(chunk.toString());
+    });
   }
 
   /**
@@ -277,69 +99,42 @@ export async function createRawStdioSession(): Promise<RawStdioSession> {
    * @param method JSON-RPC method name
    * @param params optional parameters for the method
    * @returns the result field from the JSON-RPC response
-   * @throws when the request times out or the server returns an error
    */
-  async function send(
+  public async send(
     method: string,
     params?: Record<string, unknown>,
   ): Promise<unknown> {
-    const id = nextId;
-    nextId += 1;
-    lastRequestId = id;
+    const id = this.#nextId;
+    this.#nextId += 1;
+    this.lastRequestId = id;
 
-    const message: Record<string, unknown> = {
-      jsonrpc: JSONRPC_VERSION,
-      id,
-      method,
-    };
+    const { promise, resolve, reject } =
+      Promise.withResolvers<JsonRpcResponseMessage>();
+    const timeout = setTimeout(() => {
+      reject(new Error(`Request ${method} (id=${id}) timed out`));
+    }, REQUEST_TIMEOUT_MS);
 
-    if (params !== undefined) {
-      message.params = params;
+    this.#pending.set(id, { settle: resolve, reject });
+    this.#write(buildMessage(method, params, id));
+
+    try {
+      return unwrapResult(await promise);
+    } finally {
+      clearTimeout(timeout);
+      this.#pending.delete(id);
     }
-
-    return new Promise<unknown>((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        pendingRequests.delete(id);
-        reject(new Error(`Request ${method} (id=${id}) timed out`));
-      }, REQUEST_TIMEOUT_MS);
-
-      pendingRequests.set(id, {
-        resolve: (value: unknown) => {
-          clearTimeout(timeout);
-          resolve(value);
-        },
-        reject: (error: Error) => {
-          clearTimeout(timeout);
-          reject(error);
-        },
-      });
-
-      writeMessage(message);
-    });
   }
 
   /**
    * sends a JSON-RPC notification to the server (no id field, fire-and-forget)
-   *
-   * notifications do not include an `id` field and the server is not expected
-   * to send a response. used for cancellation and other one-way signals.
    * @param method JSON-RPC notification method name
    * @param params optional parameters for the notification
    */
-  function sendNotification(
+  public sendNotification(
     method: string,
     params?: Record<string, unknown>,
   ): void {
-    const message: Record<string, unknown> = {
-      jsonrpc: JSONRPC_VERSION,
-      method,
-    };
-
-    if (params !== undefined) {
-      message.params = params;
-    }
-
-    writeMessage(message);
+    this.#write(buildMessage(method, params));
   }
 
   /**
@@ -351,170 +146,199 @@ export async function createRawStdioSession(): Promise<RawStdioSession> {
    * @param json raw string to write to stdin
    * @returns the raw stdio response with parsed and raw fields
    */
-  async function sendRawMessage(json: string): Promise<RawStdioResponse> {
-    return new Promise<RawStdioResponse>((resolve) => {
-      let resolved = false;
+  public async sendRawMessage(json: string): Promise<RawStdioResponse> {
+    const { stdin, stdout } = this.#process;
+    const { promise, resolve } = Promise.withResolvers<string | null>();
+    const timeout = setTimeout(resolve, REQUEST_TIMEOUT_MS, null);
 
-      const timeout = setTimeout(() => {
-        if (!resolved) {
-          resolved = true;
-          serverProcess?.stdout?.removeListener('data', onData);
-          resolve({ parsed: null, raw: null });
-        }
-      }, REQUEST_TIMEOUT_MS);
+    const onData = (chunk: Buffer): void => {
+      const lines = chunk.toString().split('\n');
+      const line = lines.find((candidate) => candidate.trim());
 
-      const onData = (chunk: Buffer): void => {
-        if (resolved) {
-          return;
-        }
-
-        const lines = chunk.toString().split('\n');
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-
-          if (!trimmed) {
-            continue;
-          }
-
-          resolved = true;
-          clearTimeout(timeout);
-          serverProcess?.stdout?.removeListener('data', onData);
-
-          try {
-            const parsed = JSON.parse(trimmed) as JsonRpcIncomingResponse;
-            resolve({ parsed, raw: trimmed });
-          } catch {
-            resolve({ parsed: null, raw: trimmed });
-          }
-
-          return;
-        }
-      };
-
-      serverProcess?.stdout?.on('data', onData);
-
-      if (serverProcess?.stdin?.writable) {
-        serverProcess.stdin.write(`${json}\n`);
+      if (line) {
+        resolve(line.trim());
       }
-    });
+    };
+
+    stdout.on('data', onData);
+    stdin.write(`${json}\n`);
+
+    const raw = await promise;
+
+    clearTimeout(timeout);
+    stdout.off('data', onData);
+
+    return {
+      parsed:
+        raw === null ? null : (parseLine(raw) as JsonRpcResponseMessage | null),
+      raw,
+    };
   }
 
   /**
    * calls a tool with task metadata for async task lifecycle testing
    * @param name tool name to invoke
    * @param args tool arguments matching the tool's input schema
-   * @param task task metadata containing TTL configuration
-   * @param task.ttl
+   * @param task task metadata
+   * @param task.ttl milliseconds the server should keep the task for
    * @returns the result of the tool call including task information
    */
-  async function callToolWithTask(
+  public async callToolWithTask(
     name: string,
     args: Record<string, unknown>,
     task: { ttl: number },
   ): Promise<unknown> {
-    return send('tools/call', {
-      name,
-      arguments: args,
-      task: { ttl: task.ttl },
-    });
+    return this.send('tools/call', { name, arguments: args, task });
   }
 
   /**
    * registers a handler for server-initiated requests
-   *
-   * when the server sends a request (message with both method and id),
-   * the handler is called and its return value is sent back as the response.
-   * @param handler function that processes server requests and returns results
+   * @param handler function whose return value is sent back as the response
    */
-  function onServerRequest(handler: ServerRequestHandler): void {
-    serverRequestHandler = handler;
+  public onServerRequest(handler: ServerRequestHandler): void {
+    this.#requestHandler = handler;
   }
 
   /**
    * registers a handler for server-initiated notifications
-   *
-   * when the server sends a notification (message with method but no id),
-   * the handler is called. notifications are fire-and-forget, so no response
-   * is sent back to the server.
-   * @param handler function that processes server notifications
+   * @param handler function called for each notification, to which no response is sent
    */
-  function onServerNotification(handler: ServerNotificationHandler): void {
-    serverNotificationHandler = handler;
+  public onServerNotification(handler: ServerNotificationHandler): void {
+    this.#notificationHandler = handler;
   }
 
   /**
    * closes the session by terminating the child process
    *
-   * sends SIGTERM first, then SIGKILL after the grace period if the
-   * process has not exited.
+   * rejects all pending requests first, and stops waiting for the process
+   * after the grace period.
    */
-  async function close(): Promise<void> {
-    if (!serverProcess || serverProcess.killed) {
+  public async close(): Promise<void> {
+    if (this.#process.killed) {
       return;
     }
 
-    // reject all pending requests
-    for (const [id, pending] of pendingRequests) {
-      pending.reject(new Error('Session closed'));
-      pendingRequests.delete(id);
+    for (const { reject } of this.#pending.values()) {
+      reject(new Error('Session closed'));
     }
 
-    serverProcess.kill('SIGTERM');
-
     await new Promise<void>((resolve) => {
-      const onExit = (): void => {
-        resolve();
-      };
-
-      serverProcess?.once('exit', onExit);
-
-      setTimeout(() => {
-        if (serverProcess && !serverProcess.killed) {
-          serverProcess.kill('SIGKILL');
-        }
-
+      const timeout = setTimeout(() => {
+        this.#process.kill('SIGKILL');
         resolve();
       }, KILL_GRACE_PERIOD_MS);
-    });
 
-    serverProcess = null;
+      this.#process.once('exit', () => {
+        clearTimeout(timeout);
+        resolve();
+      });
+      this.#process.kill('SIGTERM');
+    });
   }
 
-  // spawn the test server process
-  serverProcess = spawn(config.command, config.args, {
-    stdio: ['pipe', 'pipe', 'inherit'],
-  });
+  /**
+   * reads messages from a piece of output, one per line
+   * @param text output that may end in the middle of a line
+   */
+  #read(text: string): void {
+    const lines = `${this.#incompleteLine}${text}`.split('\n');
 
-  // set up stdout data handling
-  serverProcess.stdout?.on('data', (chunk: Buffer) => {
-    stdoutBuffer += chunk.toString();
-    processBuffer();
-  });
+    this.#incompleteLine = lines.pop() ?? '';
 
-  // perform initialization handshake
-  await send('initialize', {
-    protocolVersion: LATEST_PROTOCOL_VERSION,
-    capabilities: { roots: { listChanged: true }, sampling: { context: {}, tools: {} } },
+    for (const line of lines) {
+      const message = parseLine(line);
+
+      if (message) {
+        this.#handle(message);
+      }
+    }
+  }
+
+  /**
+   * passes a message on to whoever waits for it
+   * @param message message received from the server
+   */
+  #handle(message: JsonRpcRequestMessage | JsonRpcResponseMessage): void {
+    if (!('method' in message)) {
+      this.#pending.get(message.id)?.settle(message);
+    } else if (message.id === undefined) {
+      this.#notificationHandler?.(message.method, message.params);
+    } else {
+      void this.#answer(message);
+    }
+  }
+
+  /**
+   * answers a server-initiated request with what its handler returns
+   * @param request request received from the server
+   */
+  async #answer(request: JsonRpcRequestMessage): Promise<void> {
+    const { id, method, params } = request;
+
+    if (!this.#requestHandler) {
+      return;
+    }
+
+    try {
+      const result = await this.#requestHandler(method, params);
+
+      this.#write({ jsonrpc: JSONRPC_VERSION, id, result });
+    } catch (error) {
+      this.#write({
+        jsonrpc: JSONRPC_VERSION,
+        id,
+        error: {
+          code: MCP_ERROR_CODES.INTERNAL_ERROR,
+          message: error instanceof Error ? error.message : 'Internal error',
+        },
+      });
+    }
+  }
+
+  /**
+   * writes a message to the server, unless it can no longer read
+   * @param message JSON-RPC message to send
+   */
+  #write(message: object): void {
+    if (this.#process.stdin.writable) {
+      this.#process.stdin.write(`${JSON.stringify(message)}\n`);
+    }
+  }
+}
+
+// FUNCTIONS //
+
+/**
+ * creates a raw stdio MCP session by spawning the test server and initializing
+ * @returns initialized raw stdio session
+ */
+export async function createRawStdioSession(): Promise<RawStdioSession> {
+  const session = new RawStdioSession();
+
+  await session.send('initialize', {
+    protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
+    capabilities: {
+      roots: { listChanged: true },
+      sampling: { context: {}, tools: {} },
+    },
     clientInfo: CLIENT_INFO,
   });
+  session.sendNotification('notifications/initialized');
 
-  // send initialized notification (fire-and-forget)
-  writeMessage({
-    jsonrpc: JSONRPC_VERSION,
-    method: 'notifications/initialized',
-  });
+  return session;
+}
 
-  return {
-    get lastRequestId() {
-      return lastRequestId;
-    },
-    send,
-    sendNotification,
-    sendRawMessage,
-    callToolWithTask,
-    onServerRequest,
-    onServerNotification,
-    close,
-  };
+/**
+ * parses one line of output
+ * @param line line written by the server
+ * @returns message, or null for anything else such as diagnostic output
+ */
+function parseLine(
+  line: string,
+): JsonRpcRequestMessage | JsonRpcResponseMessage | null {
+  try {
+    return JSON.parse(line) as JsonRpcRequestMessage | JsonRpcResponseMessage;
+  } catch {
+    return null;
+  }
 }

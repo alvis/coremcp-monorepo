@@ -4,6 +4,7 @@ import { handleComplete } from '#handlers/complete';
 
 import {
   abort,
+  channelId,
   basicCompletionParams,
   session,
   withoutContextCompletionParams,
@@ -23,6 +24,7 @@ describe('fn:handleComplete', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleComplete(basicCompletionParams, context);
@@ -39,6 +41,7 @@ describe('fn:handleComplete', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleComplete(
@@ -60,7 +63,7 @@ describe('fn:handleComplete', () => {
         {
           type: 'ref/resource',
           uri: 'resource://ref',
-        } as ResourceTemplateReference,
+        },
       ];
 
       for (const ref of refs) {
@@ -72,6 +75,7 @@ describe('fn:handleComplete', () => {
         const context: Context = {
           session,
           abort,
+          channelId,
         };
 
         const result = await handleComplete(params, context);
@@ -96,6 +100,7 @@ describe('fn:handleComplete', () => {
         const context: Context = {
           session,
           abort,
+          channelId,
         };
 
         const result = await handleComplete(params, context);
@@ -115,6 +120,7 @@ describe('fn:handleComplete', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleComplete(params, context);
@@ -136,6 +142,7 @@ describe('fn:handleComplete', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleComplete(params, context);
@@ -150,7 +157,7 @@ describe('fn:handleComplete', () => {
         {
           type: 'ref/resource',
           uri: 'resource://test',
-        } as ResourceTemplateReference,
+        },
       ];
 
       for (const ref of refs) {
@@ -162,6 +169,7 @@ describe('fn:handleComplete', () => {
         const context: Context = {
           session,
           abort,
+          channelId,
         };
 
         const result = await handleComplete(params, context);
@@ -181,6 +189,7 @@ describe('fn:handleComplete', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleComplete(params, context);

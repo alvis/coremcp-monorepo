@@ -19,7 +19,7 @@ import type { ServerStdioClientContext } from '../fixtures/index';
 
 // TYPES //
 
-/** image content item */
+/** item of a tool result that these tests expect to hold a picture */
 interface ImageContentItem {
   type: 'image';
   data: string;
@@ -214,7 +214,7 @@ describe('server-transport-stdio / tools', () => {
       expect.unreachable('should have thrown');
     } catch (error: unknown) {
       expect(error).toBeInstanceOf(JsonRpcError);
-      expect((error as JsonRpcError).code).toBe(-32602);
+      expect((error as JsonRpcError).code).toBe(-32_602);
     }
   });
 

@@ -26,18 +26,13 @@ export interface StdioServerTransportOptions extends ServerTransportOptions {}
 /** maximum characters for message preview */
 const PREVIEW_MAX_LENGTH = 30;
 
-const controller = new AbortController();
-const { signal: shutdownSignal } = controller;
-
-process.once('SIGINT', () => controller.abort('aborted by SIGINT'));
-
-process.once('SIGTERM', () => controller.abort('aborted by SIGTERM'));
-
 /** STDIO transport implementation for MCP communication */
 export class McpStdioServerTransport extends ServerTransport {
   /** readline interface for processing stdin */
   #rl: Interface;
   #session?: Session;
+  /** aborted once the transport has stopped */
+  #controller = new AbortController();
 
   /**
    * creates a new STDIO transport instance
@@ -151,14 +146,14 @@ export class McpStdioServerTransport extends ServerTransport {
   /** starts listening for messages on stdin */
   public async [start](): Promise<void> {
     const { promise: waitUntilClosed, resolve } = Promise.withResolvers<void>();
-    shutdownSignal.addEventListener('abort', () => resolve(), {
-      once: true, // remove the listener when the process is terminated
-    });
+    this.#controller = new AbortController();
+    const { signal } = this.#controller;
+    signal.addEventListener('abort', () => resolve(), { once: true });
 
     const context: ConnectionContext = {
       channelId: generateBase62Uuid(),
       transport: 'stdio',
-      abortSignal: shutdownSignal,
+      abortSignal: signal,
       waitUntilClosed,
       write: this.#send.bind(this),
     };
@@ -168,9 +163,7 @@ export class McpStdioServerTransport extends ServerTransport {
     this.log?.('info', 'STDIO transport listener started successfully');
   }
 
-  /**
-   * stops the transport and closes the readline interface
-   */
+  /** stops the transport and closes the readline interface */
   public async [stop](): Promise<void> {
     this.log?.('info', 'stopping STDIO transport', {
       hasActiveSession: !!this.#session,
@@ -179,6 +172,8 @@ export class McpStdioServerTransport extends ServerTransport {
 
     this.#rl.close();
     this.#session = undefined;
+    // the server has ended its streams by now, anything else is given up
+    this.#controller.abort();
 
     this.log?.('info', 'STDIO transport stopped successfully');
   }
@@ -209,7 +204,7 @@ export class McpStdioServerTransport extends ServerTransport {
     this.log?.('debug', 'Sending message to stdout', {
       messageSize: json.length,
       preview:
-        json.substring(0, PREVIEW_MAX_LENGTH) +
+        json.slice(0, PREVIEW_MAX_LENGTH) +
         (json.length > PREVIEW_MAX_LENGTH ? '...' : ''),
     });
 

@@ -10,7 +10,9 @@ import {
 
 describe('design audit report helpers', () => {
   it('slugifies URLs safely', () => {
-    expect(slugify('https://docs.coremcp.io/guide/intro')).toBe('docs-coremcp-io-guide-intro');
+    expect(slugify('https://docs.coremcp.io/guide/intro')).toBe(
+      'docs-coremcp-io-guide-intro',
+    );
   });
 
   it('caps repeated penalties so a single rule does not dominate the score forever', () => {
@@ -42,8 +44,16 @@ describe('design audit report helpers', () => {
             {
               name: 'desktop',
               issues: [
-                { ruleId: 'heading-order', severity: 'medium', category: 'structure' },
-                { ruleId: 'target-size', severity: 'low', category: 'interaction' },
+                {
+                  ruleId: 'heading-order',
+                  severity: 'medium',
+                  category: 'structure',
+                },
+                {
+                  ruleId: 'target-size',
+                  severity: 'low',
+                  category: 'interaction',
+                },
               ],
             },
           ],

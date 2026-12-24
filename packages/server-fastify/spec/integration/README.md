@@ -82,11 +82,11 @@ connection.close();
 
 ```bash
 # run all integration tests
-pnpm test spec/integration
+pnpm test:int spec/integration
 
 # run specific test file
-pnpm test spec/integration/anonymous-mode.int.spec.ts
+pnpm test:int spec/integration/anonymous-mode.int.spec.ts
 
 # run with coverage
-pnpm coverage spec/integration
+pnpm test:int --coverage spec/integration
 ```

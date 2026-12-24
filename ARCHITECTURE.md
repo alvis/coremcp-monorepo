@@ -195,16 +195,24 @@ The system supports multiple MCP protocol versions with automatic negotiation:
 
 - **2024-11-05**: Initial MCP specification
 - **2025-03-26**: Enhanced features and capabilities
-- **2025-06-18**: Latest specification with improved streaming support
+- **2025-06-18**: Improved streaming support
 - **2025-11-25**: Tasks, richer metadata, and Streamable HTTP refinements
+- **2026-07-28**: Stateless requests without a handshake, discovery, and caching hints
 
 ```typescript
 // From packages/protocol/src/constants.ts
-export const SUPPORTED_PROTOCOL_VERSIONS = [
-  '2024-11-05',
-  '2025-03-26',
-  '2025-06-18',
+export const STATELESS_PROTOCOL_VERSIONS = ['2026-07-28'];
+
+export const SESSION_PROTOCOL_VERSIONS = [
   '2025-11-25',
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+];
+
+export const SUPPORTED_PROTOCOL_VERSIONS = [
+  ...STATELESS_PROTOCOL_VERSIONS,
+  ...SESSION_PROTOCOL_VERSIONS,
 ];
 ```
 
@@ -214,8 +222,8 @@ All protocol messages undergo runtime validation using Zod schemas:
 
 ```typescript
 // Versioned validators ensure compatibility
-const validator = await getVersionedValidators(session.protocolVersion);
-const validatedMessage = validator.validateCallToolRequest(message);
+const { requests } = await getVersionedValidators(session.protocolVersion);
+const validatedMessage = requests['tools/call'](message);
 ```
 
 #### Type Safety Throughout
@@ -243,19 +251,22 @@ packages/protocol/src/schemas/
 ├── 2025-06-18/
 │   ├── schema.json
 │   └── schema.ts
-└── 2025-11-25/
+├── 2025-11-25/
+│   ├── schema.json
+│   └── schema.ts
+└── 2026-07-28/
     ├── schema.json
     └── schema.ts
 ```
 
 #### Protocol Negotiation
 
-The system automatically negotiates the highest mutually supported protocol version:
+Session versions agree on the highest mutually supported protocol version when the session opens:
 
 ```typescript
 const negotiatedVersion = negotiateProtocolVersion(
   params.protocolVersion,
-  SUPPORTED_PROTOCOL_VERSIONS,
+  SESSION_PROTOCOL_VERSIONS,
 );
 ```
 
@@ -273,6 +284,10 @@ const negotiatedVersion = negotiateProtocolVersion(
   - `handleMessage()`: Routes incoming JSON-RPC requests with validation
   - `initializeSession()`: Handles session creation and protocol negotiation
   - Capability-specific handlers for tools, resources, and prompts
+- **Requests without a session** (`packages/server/src/stateless/`):
+  - `StatelessDispatcher` answers requests that carry their own protocol version and capabilities, which 2026-07-28 introduced
+  - Each request gets a `Session` that lasts until its response, so handlers are the same for both kinds of client
+  - `SubscriptionHub` keeps the `subscriptions/listen` streams and publishes changes on them
 
 ### 2. Transport Layer Architecture
 
@@ -306,6 +321,7 @@ The transport layer implements a clean abstraction using symbol-based protected 
   - CORS support for cross-origin requests
   - Health check and metadata endpoints
   - Comprehensive request/response logging
+  - Requests without a session (`packages/server-fastify/src/stateless/`), whose headers are checked against the body
 - **Dependencies**: fastify, @fastify/formbody
 
 ### 3. Session Management Architecture
@@ -405,6 +421,15 @@ export class McpClient {
 - **PromptManager**: Handles prompt discovery, execution, and completion
 - **ResourceManager**: Manages resource access, subscriptions, and templates
 - **ToolManager**: Orchestrates tool calls across multiple servers
+
+#### Connections
+
+- **McpConnector** (`packages/client/src/connector.ts`): One connection to one server, extended by each transport
+- **ServerLink** (`packages/client/src/connector/link.ts`): Conversation over that connection, from agreeing on a protocol version to matching responses with requests
+- **StatelessPeer** (`packages/client/src/stateless/`): Translates requests for servers that need no session, as of 2026-07-28
+  - `negotiation.ts` finds out whether a server needs a session
+  - `input.ts` repeats a request with the input the server asks for
+  - `subscription.ts` keeps one `subscriptions/listen` stream open for everything the client watches
 
 #### Multi-Server Support
 

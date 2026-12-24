@@ -3,12 +3,16 @@ import { codeTheme } from './src/codeTheme';
 import type * as Preset from '@docusaurus/preset-classic';
 import type { Config } from '@docusaurus/types';
 
+// the deployment passes the address github pages serves the site from
+const { SITE_ORIGIN = 'https://coremcp.dev', SITE_BASE_PATH = '' } =
+  process.env;
+
 const config: Config = {
   title: 'Core MCP',
   tagline: 'Fluent in every MCP',
   favicon: 'img/coremcp-logo.svg',
-  url: 'https://coremcp.dev',
-  baseUrl: '/',
+  url: SITE_ORIGIN,
+  baseUrl: `${SITE_BASE_PATH}/`,
   organizationName: 'alvis',
   projectName: 'coremcp-monorepo',
   onBrokenLinks: 'throw',

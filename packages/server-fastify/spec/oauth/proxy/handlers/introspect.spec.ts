@@ -56,7 +56,7 @@ describe('fn:handleIntrospect', () => {
   let config: OAuthProxyConfig;
   let testClientId: string;
   let testClientSecret: string;
-  const originalFetch = globalThis.fetch;
+  const originalFetch = fetch;
 
   beforeEach(async () => {
     storage = new MemoryProxyStorageAdapter();
@@ -90,7 +90,7 @@ describe('fn:handleIntrospect', () => {
       });
       const reply = createReply();
 
-      await handleIntrospect(request, reply, config, storage);
+      await handleIntrospect(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(401);
       expect(reply.send).toHaveBeenCalledWith(
@@ -110,7 +110,7 @@ describe('fn:handleIntrospect', () => {
       );
       const reply = createReply();
 
-      await handleIntrospect(request, reply, config, storage);
+      await handleIntrospect(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(401);
     });
@@ -138,7 +138,7 @@ describe('fn:handleIntrospect', () => {
       );
       const reply = createReply();
 
-      await handleIntrospect(request, reply, config, storage);
+      await handleIntrospect(request, reply, { config, storage });
 
       expect(reply.send).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -171,7 +171,7 @@ describe('fn:handleIntrospect', () => {
       );
       const reply = createReply();
 
-      await handleIntrospect(request, reply, config, storage);
+      await handleIntrospect(request, reply, { config, storage });
 
       expect(reply.send).toHaveBeenCalledWith({ active: false });
     });
@@ -191,7 +191,7 @@ describe('fn:handleIntrospect', () => {
       );
       const reply = createReply();
 
-      await handleIntrospect(request, reply, config, storage);
+      await handleIntrospect(request, reply, { config, storage });
 
       expect(reply.send).toHaveBeenCalledWith({ active: false });
     });
@@ -229,7 +229,7 @@ describe('fn:handleIntrospect', () => {
       );
       const reply = createReply();
 
-      await handleIntrospect(request, reply, config, storage);
+      await handleIntrospect(request, reply, { config, storage });
 
       expect(reply.send).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -264,7 +264,7 @@ describe('fn:handleIntrospect', () => {
       );
       const reply = createReply();
 
-      await handleIntrospect(request, reply, config, storage);
+      await handleIntrospect(request, reply, { config, storage });
 
       expect(reply.send).toHaveBeenCalledWith({ active: false });
     });

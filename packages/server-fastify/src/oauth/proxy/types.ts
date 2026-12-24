@@ -111,9 +111,7 @@ export interface ExternalEndpoints {
   userinfo?: string;
 }
 
-/**
- * configuration for token-to-client mapping storage
- */
+/** configuration for token-to-client mapping storage */
 export interface TokenMappingStorageConfig {
   /** storage type (default: 'memory') */
   type: 'memory' | 'custom';
@@ -128,9 +126,7 @@ export interface TokenMappingStorageConfig {
   adapter?: TokenMappingStorageAdapter;
 }
 
-/**
- * adapter interface for custom token mapping storage
- */
+/** adapter interface for custom token mapping storage */
 export interface TokenMappingStorageAdapter {
   /** stores a token hash to client id mapping */
   set(tokenHash: string, clientId: string, ttlSeconds: number): Promise<void>;
@@ -142,9 +138,7 @@ export interface TokenMappingStorageAdapter {
   delete(tokenHash: string): Promise<void>;
 }
 
-/**
- * configuration for external AS metadata caching
- */
+/** configuration for external AS metadata caching */
 export interface MetadataCacheConfig {
   /** cache ttl in seconds (default: 3600 = 1 hour) */
   ttl?: number;
@@ -154,18 +148,14 @@ export interface MetadataCacheConfig {
 
 /** oauth grant types */
 export type GrantType =
-  | 'authorization_code'
-  | 'refresh_token'
-  | 'client_credentials';
+  'authorization_code' | 'refresh_token' | 'client_credentials';
 
 /** oauth response types */
 export type ResponseType = 'code';
 
 /** token endpoint authentication methods */
 export type TokenEndpointAuthMethod =
-  | 'client_secret_basic'
-  | 'client_secret_post'
-  | 'none';
+  'client_secret_basic' | 'client_secret_post' | 'none';
 
 /** pkce code challenge methods */
 export type CodeChallengeMethod = 'S256' | 'plain';
@@ -186,10 +176,7 @@ export type OAuthErrorCode =
 
 // INTERNAL TYPES (camelCase) //
 
-/**
- * stored local client data
- * internal representation of registered clients
- */
+/** stored local client data internal representation of registered clients */
 export interface StoredProxyClient {
   // identity //
   clientId: string;
@@ -248,10 +235,7 @@ export interface ProxyStatePayload {
   iss: string;
 }
 
-/**
- * token to client mapping record
- * used for enriching introspection responses
- */
+/** token to client mapping record used for enriching introspection responses */
 export interface TokenClientMapping {
   /** sha256 hash of the access token */
   tokenHash: string;
@@ -266,9 +250,7 @@ export interface TokenClientMapping {
   expiresAt: number;
 }
 
-/**
- * result of proxy authorization validation
- */
+/** result of proxy authorization validation */
 export interface ProxyAuthValidationResult {
   /** whether validation passed */
   valid: boolean;
@@ -280,9 +262,7 @@ export interface ProxyAuthValidationResult {
   error?: ProxyOAuthError;
 }
 
-/**
- * result of proxy token exchange
- */
+/** outcome of redeeming a grant at the external AS */
 export interface ProxyTokenExchangeResult {
   /** whether exchange succeeded */
   success: boolean;
@@ -297,11 +277,9 @@ export interface ProxyTokenExchangeResult {
   statusCode: number;
 }
 
-/**
- * internal error representation
- */
+/** internal error representation */
 export interface ProxyOAuthError {
-  /** error code */
+  /** machine-readable reason defined by RFC 6749 */
   code: OAuthErrorCode;
 
   /** human-readable error description */
@@ -311,9 +289,7 @@ export interface ProxyOAuthError {
   uri?: string;
 }
 
-/**
- * proxy-specific error with additional context
- */
+/** proxy-specific error with additional context */
 export interface ProxyError extends ProxyOAuthError {
   /** whether the error originated from external AS */
   upstreamError?: boolean;
@@ -371,6 +347,9 @@ export interface ProxyClientRegistrationRequestWire {
   /** token endpoint authentication method */
   token_endpoint_auth_method?: TokenEndpointAuthMethod;
 
+  /** kind of application, 'native' for apps on the device of the user (default: 'web') */
+  application_type?: string;
+
   // software statement //
 
   /** software statement jwt (RFC 7591 Section 2.3) */
@@ -421,6 +400,9 @@ export interface ProxyClientRegistrationResponseWire {
 
   /** token endpoint authentication method */
   token_endpoint_auth_method: TokenEndpointAuthMethod;
+
+  /** kind of application */
+  application_type: string;
 
   // timestamps //
 
@@ -529,10 +511,7 @@ export interface ProxyCallbackErrorRequestWire {
   state?: string;
 }
 
-/**
- * oauth token request (RFC 6749)
- * wire format with snake_case fields
- */
+/** oauth token request (RFC 6749) wire format with snake_case fields */
 export interface ProxyTokenRequestWire {
   /** grant type being requested */
   grant_type: 'authorization_code' | 'refresh_token' | 'client_credentials';
@@ -563,10 +542,7 @@ export interface ProxyTokenRequestWire {
   scope?: string;
 }
 
-/**
- * token response (RFC 6749)
- * wire format with snake_case fields
- */
+/** token response (RFC 6749) wire format with snake_case fields */
 export interface ProxyTokenResponseWire {
   /** access token issued by external AS */
   access_token: string;
@@ -587,10 +563,7 @@ export interface ProxyTokenResponseWire {
   id_token?: string;
 }
 
-/**
- * token introspection request (RFC 7662)
- * wire format with snake_case fields
- */
+/** token introspection request (RFC 7662) wire format with snake_case fields */
 export interface ProxyIntrospectionRequestWire {
   /** token string to introspect */
   token: string;
@@ -655,10 +628,7 @@ export interface ProxyIntrospectionResponseWire {
   [key: string]: unknown;
 }
 
-/**
- * token revocation request (RFC 7009)
- * wire format with snake_case fields
- */
+/** token revocation request (RFC 7009) wire format with snake_case fields */
 export interface ProxyRevocationRequestWire {
   /** token to revoke */
   token: string;
@@ -673,10 +643,7 @@ export interface ProxyRevocationRequestWire {
   client_secret?: string;
 }
 
-/**
- * oauth error response (RFC 6749 Section 5.2)
- * wire format with snake_case fields
- */
+/** oauth error response (RFC 6749 Section 5.2) wire format with snake_case fields */
 export interface ProxyOAuthErrorResponseWire {
   /** error code */
   error: OAuthErrorCode;
@@ -739,6 +706,9 @@ export interface ProxyAuthServerMetadataWire {
   /** supported code challenge methods */
   'code_challenge_methods_supported': CodeChallengeMethod[];
 
+  /** whether authorization responses name their issuer in `iss` (RFC 9207) */
+  'authorization_response_iss_parameter_supported': boolean;
+
   /** service documentation url */
   'service_documentation'?: string;
 
@@ -753,9 +723,7 @@ export interface ProxyAuthServerMetadataWire {
 
 // ROUTE HANDLER TYPES //
 
-/**
- * proxy route handler options
- */
+/** dependencies injected into every proxy route handler */
 export interface ProxyRouteHandlerOptions {
   /** proxy configuration */
   config: ProxyAuthServerConfig;
@@ -764,9 +732,7 @@ export interface ProxyRouteHandlerOptions {
   baseUrl: string;
 }
 
-/**
- * callback request from external AS after user authorization
- */
+/** callback request from external AS after user authorization */
 export interface ProxyCallbackRequest {
   /** authorization code from external AS */
   code: string;

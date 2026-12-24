@@ -34,23 +34,20 @@ export interface RegisterProxyRoutesOptions {
 /**
  * registers local client management routes
  * @param fastify fastify instance
- * @param config OAuth proxy configuration
- * @param storage storage adapter for clients
- * @param baseUrl server base URL
+ * @param options route registration options
+ * @param options.config OAuth proxy configuration
+ * @param options.storage storage adapter for clients
+ * @param options.baseUrl server base URL
  */
 function registerLocalRoutes(
   fastify: FastifyInstance,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
-  baseUrl: string,
+  { config, storage, baseUrl }: RegisterProxyRoutesOptions,
 ): void {
   fastify.post(PROXY_ROUTES.register, async (req, reply) => {
     await handleProxyClientRegistration(
       req as Parameters<typeof handleProxyClientRegistration>[0],
       reply,
-      config,
-      storage,
-      baseUrl,
+      { config, storage, baseUrl },
     );
   });
 
@@ -66,63 +63,55 @@ function registerLocalRoutes(
 /**
  * registers proxy routes for external AS
  * @param fastify fastify instance
- * @param config OAuth proxy configuration
- * @param storage storage adapter for tokens
- * @param baseUrl server base URL
+ * @param options route registration options
+ * @param options.config OAuth proxy configuration
+ * @param options.storage storage adapter for tokens
+ * @param options.baseUrl server base URL
  */
 function registerProxyRoutes(
   fastify: FastifyInstance,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
-  baseUrl: string,
+  { config, storage, baseUrl }: RegisterProxyRoutesOptions,
 ): void {
   fastify.get(PROXY_ROUTES.authorize, async (req, reply) => {
-    await handleAuthorize(
-      req as Parameters<typeof handleAuthorize>[0],
-      reply,
+    await handleAuthorize(req as Parameters<typeof handleAuthorize>[0], reply, {
       config,
       storage,
-    );
+      baseUrl,
+    });
   });
 
   fastify.get(PROXY_ROUTES.callback, async (req, reply) => {
-    await handleCallback(
-      req as Parameters<typeof handleCallback>[0],
-      reply,
+    await handleCallback(req as Parameters<typeof handleCallback>[0], reply, {
       config,
       storage,
-    );
+      baseUrl,
+    });
   });
 
   fastify.post(PROXY_ROUTES.token, async (req, reply) => {
-    await handleToken(
-      req as Parameters<typeof handleToken>[0],
-      reply,
+    await handleToken(req as Parameters<typeof handleToken>[0], reply, {
       config,
       storage,
-    );
+    });
   });
 
   fastify.post(PROXY_ROUTES.introspect, async (req, reply) => {
     await handleIntrospect(
       req as Parameters<typeof handleIntrospect>[0],
       reply,
-      config,
-      storage,
+      { config, storage },
     );
   });
 
   fastify.post(PROXY_ROUTES.revoke, async (req, reply) => {
-    await handleRevoke(
-      req as Parameters<typeof handleRevoke>[0],
-      reply,
+    await handleRevoke(req as Parameters<typeof handleRevoke>[0], reply, {
       config,
       storage,
-    );
+    });
   });
 
   fastify.get(PROXY_ROUTES.metadata, async (req, reply) => {
-    await handleMetadata(req, reply, config, baseUrl);
+    await handleMetadata(req, reply, { config, baseUrl });
   });
 }
 
@@ -135,7 +124,6 @@ export async function registerProxyOAuthRoutes(
   fastify: FastifyInstance,
   options: RegisterProxyRoutesOptions,
 ): Promise<void> {
-  const { config, storage, baseUrl } = options;
-  registerLocalRoutes(fastify, config, storage, baseUrl);
-  registerProxyRoutes(fastify, config, storage, baseUrl);
+  registerLocalRoutes(fastify, options);
+  registerProxyRoutes(fastify, options);
 }

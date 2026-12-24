@@ -41,7 +41,7 @@ export function createRequestFromEvent(
  * updates an existing request with a response event
  * @param request the request to update (mutated in place)
  * @param event the event containing the response
- * @param message the response message
+ * @param message envelope answering an earlier request
  * @param message.result optional result data from the response
  * @param message.error optional error data from the response
  */
@@ -78,18 +78,12 @@ export function extractMessageFromEvent(
       | SessionAssistantMessageEvent
     )['message']
   | null {
-  if (
-    event.type === 'channel-started' ||
-    event.type === 'channel-ended' ||
-    event.type === 'abort'
-  ) {
-    return null;
+  switch (event.type) {
+    case 'channel-started':
+    case 'channel-ended':
+    case 'abort':
+      return null;
+    default:
+      return event.message;
   }
-
-  return (
-    event as
-      | SessionServerMessageEvent
-      | SessionClientMessageEvent
-      | SessionAssistantMessageEvent
-  ).message;
 }

@@ -87,7 +87,7 @@ const REPLACEABLE_PARTS = ['SessionStore', 'ServerTransport', 'McpConnector'];
 /** lets a visitor read one short sample for each thing they can change */
 export const Customize: FC = () => {
   const [selected, setSelected] = useState(0);
-  const { text, sample } = EXAMPLES[selected];
+  const { text, sample } = EXAMPLES[selected]!;
 
   return (
     <Section className={styles.customize} id="hooks">

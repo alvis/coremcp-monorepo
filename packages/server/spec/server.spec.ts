@@ -28,7 +28,6 @@ import {
   unknownNotificationMessage,
 } from './fixtures';
 
-import type { Session } from '@coremcp/core';
 import type {
   JsonRpcNotificationEnvelope,
   JsonRpcRequestEnvelope,
@@ -64,7 +63,7 @@ const baseServer = new McpServer({
         type: 'object',
         properties: {},
         required: [],
-      } as import('@coremcp/protocol').Tool['inputSchema'],
+      },
     },
     {
       name: 'mixed-tool',
@@ -73,7 +72,7 @@ const baseServer = new McpServer({
         type: 'object',
         properties: {},
         required: [],
-      } as import('@coremcp/protocol').Tool['inputSchema'],
+      },
     },
   ],
   prompts: [
@@ -198,7 +197,7 @@ describe('cl:McpServer', () => {
               type: 'object',
               properties: {},
               required: [],
-            } as import('@coremcp/protocol').Tool['inputSchema'],
+            },
           },
         ],
         handlers: {
@@ -373,8 +372,43 @@ describe('cl:McpServer', () => {
   });
 
   describe('mt:handleRequestMessage', () => {
+    it('should not pass a request for input on to a session', async () => {
+      const write =
+        vi.fn<
+          (msg: import('@coremcp/protocol').JsonRpcMessage) => Promise<void>
+        >();
+      callTool.mockResolvedValueOnce({
+        resultType: 'input_required',
+        requestState: 'step-1',
+      });
+
+      await baseServer.handleRequestMessage({
+        message: {
+          jsonrpc: JSONRPC_VERSION,
+          id: 'needs-input',
+          method: 'tools/call',
+          params: { name: 'test-tool' },
+        },
+        session,
+        write,
+        channelId: 'test-channel',
+      });
+
+      expect(write).toHaveBeenCalledExactlyOnceWith({
+        jsonrpc: JSONRPC_VERSION,
+        id: 'needs-input',
+        error: expect.objectContaining({
+          code: -32_603,
+          message: expect.stringContaining('needs input from the client'),
+        }),
+      });
+    });
+
     it('should route error response for unknown request method', async () => {
-      const writeSpy = vi.fn<(msg: import('@coremcp/protocol').JsonRpcMessage) => Promise<void>>();
+      const writeSpy =
+        vi.fn<
+          (msg: import('@coremcp/protocol').JsonRpcMessage) => Promise<void>
+        >();
 
       await baseServer.handleRequestMessage({
         message: unknownMethodMessage,
@@ -491,10 +525,7 @@ describe('cl:McpServer', () => {
 
       const notifySpy = vi.spyOn(session, 'notify');
 
-      await baseServer.handleNotificationMessage(
-        malformedMessage,
-        session,
-      );
+      await baseServer.handleNotificationMessage(malformedMessage, session);
 
       expect(notifySpy).toHaveBeenCalled();
 
@@ -516,6 +547,22 @@ describe('cl:McpServer', () => {
       );
 
       notifySpy.mockRestore();
+    });
+  });
+
+  describe('mt:notifyListChanged', () => {
+    it('should notify every session of a changed list', async () => {
+      const current = await baseServer.initializeSession(
+        basicInitParams,
+        connectionContext,
+      );
+      const notifySpy = vi.spyOn(current, 'notify');
+
+      await baseServer.notifyListChanged('tools');
+
+      expect(notifySpy).toHaveBeenCalledExactlyOnceWith({
+        method: 'notifications/tools/list_changed',
+      });
     });
   });
 
@@ -613,9 +660,9 @@ describe('cl:McpServer', () => {
     it('should clean up subscriptions when pausing session', async () => {
       await baseServer.pauseSession(sessionWithSubscriptions);
 
-      expect(async () =>
+      await expect(
         baseServer.notifyResourceUpdate('test://resource1'),
-      ).not.toThrow();
+      ).resolves.not.toThrow();
     });
   });
 
@@ -946,7 +993,7 @@ describe('cl:McpServer', () => {
 
       expect(server.status.totalSessions).toBe(1);
 
-      const count = server.cleanupInactiveSessions(60000);
+      const count = server.cleanupInactiveSessions(60_000);
 
       expect(count).toBe(1);
       expect(server.status.totalSessions).toBe(0);
@@ -995,7 +1042,7 @@ describe('cl:McpServer', () => {
 
       expect(server.status.totalSessions).toBe(3);
 
-      const count = server.cleanupInactiveSessions(300000);
+      const count = server.cleanupInactiveSessions(300_000);
 
       expect(count).toBe(2);
       expect(server.status.totalSessions).toBe(1);
@@ -1052,7 +1099,7 @@ describe('cl:McpServer', () => {
 
       const dedicatedServer = new McpServer({
         serverInfo: basicServerInfo,
-        sessionStore: testStore as any,
+        sessionStore: testStore,
       });
 
       getSession.mockResolvedValueOnce(null);
@@ -1143,7 +1190,7 @@ describe('cl:McpServer', () => {
           'error',
           'sessionIdGenerator failed, using default',
           expect.objectContaining({
-            error: expect.any(Error),
+            error: expect.objectContaining({ type: 'Error' }),
           }),
         );
       });
@@ -1275,8 +1322,7 @@ describe('cl:McpServer', () => {
   describe('Session storage subscription', () => {
     it('should trigger storage callback to add events to session', async () => {
       let capturedCallback:
-        | ((event: Record<string, unknown>) => Promise<void>)
-        | undefined;
+        ((event: Record<string, unknown>) => Promise<void>) | undefined;
       const testStore = {
         capabilities: { push: true },
         get: vi.fn().mockResolvedValue(null),
@@ -1293,7 +1339,7 @@ describe('cl:McpServer', () => {
 
       const server = new McpServer({
         serverInfo: basicServerInfo,
-        sessionStore: testStore as any,
+        sessionStore: testStore,
       });
 
       const session = await server.initializeSession(
@@ -1700,7 +1746,7 @@ describe('cl:McpServer', () => {
 
       const events = session.events;
       const serverMessages = events.filter((e) => e.type === 'server-message');
-      const firstServerMessage = serverMessages[0];
+      const firstServerMessage = serverMessages[0]!;
 
       expect(firstServerMessage).toBeDefined();
       expect(
@@ -1780,7 +1826,7 @@ describe('cl:McpServer', () => {
 
       const events = session.events;
       const serverMessages = events.filter((e) => e.type === 'server-message');
-      const firstEvent = serverMessages[0];
+      const firstEvent = serverMessages[0]!;
 
       expect(firstEvent).toBeDefined();
 
@@ -1847,7 +1893,7 @@ describe('cl:McpServer', () => {
 
       const events = session.events;
       const serverMessages = events.filter((e) => e.type === 'server-message');
-      const lastEvent = serverMessages[0];
+      const lastEvent = serverMessages[0]!;
 
       expect(lastEvent).toBeDefined();
 
@@ -1915,7 +1961,7 @@ describe('cl:McpServer', () => {
           type: 'object',
           properties: {},
           required: [],
-        } as import('@coremcp/protocol').Tool['inputSchema'],
+        },
       });
 
       await vi.advanceTimersByTimeAsync(50);
@@ -1932,16 +1978,14 @@ describe('cl:McpServer', () => {
     });
   });
 
-  describe('Line 313 coverage - subscriptions at initialization', () => {
-    it('should handle session with pre-existing subscriptions (defensive code)', async () => {
-      // This test exercises line 313 which is currently defensive code
-      // In the current implementation, subscriptions are always empty at initialization
-      // But this test ensures the code works if that changes in the future
+  describe('subscriptions at initialization', () => {
+    it('should start a new session without subscriptions', async () => {
+      const session = await baseServer.initializeSession(
+        basicInitParams,
+        connectionContext,
+      );
 
-      // To exercise this, we'd need to modify how initializeSession works
-      // Since it always sets subscriptions: [], this is currently unreachable
-      // Mark this as known defensive code
-      expect(true).toBe(true);
+      expect(session.subscriptions).toEqual([]);
     });
   });
 

@@ -39,6 +39,9 @@ export interface AuthorizationServerMetadata {
   /** JSON array of PKCE code challenge methods supported */
   code_challenge_methods_supported?: string[];
 
+  /** whether authorization responses name their issuer in `iss` per RFC 9207 */
+  authorization_response_iss_parameter_supported?: boolean;
+
   /** whether the server supports client ID metadata documents for public clients */
   client_id_metadata_document_supported?: boolean;
 
@@ -110,9 +113,7 @@ export interface OAuthParameters {
 
 /** valid OAuth 2.0 error codes per RFC 6750 */
 export type OAuthErrorCode =
-  | 'invalid_request'
-  | 'invalid_token'
-  | 'insufficient_scope';
+  'invalid_request' | 'invalid_token' | 'insufficient_scope';
 
 /** parsed WWW-Authenticate header information for OAuth challenges */
 export interface WWWAuthenticateInfo {
@@ -143,12 +144,21 @@ export interface OAuthClientConfig {
   /** OAuth 2.0 client identifier registered with authorization server */
   clientId?: string;
 
+  /**
+   * issuer of the authorization server the client ID was registered with
+   *
+   * defaults to the first one the MCP server names, and never changes after that
+   */
+  issuer?: string;
+
   /** redirect URI for OAuth callback matching registered client configuration */
   redirectUri: string;
 
   /** additional scopes to request beyond server-specified requirements */
   additionalScopes?: string[];
 }
+
+/* eslint-disable @typescript-eslint/naming-convention -- RFC 6749 requires snake_case property names for the token response */
 
 /**
  * OAuth 2.0 token response per RFC 6749 Section 5.1
@@ -172,3 +182,5 @@ export interface OAuthTokenResponse {
   /** scope of the access token as space-delimited string */
   scope?: string;
 }
+
+/* eslint-enable @typescript-eslint/naming-convention */

@@ -43,23 +43,20 @@ const mcpHeaders = {
 
 /**
  * extracts the url string from a fetch input parameter
- * @param input - fetch url input (string, URL, or Request)
+ * @param input fetch url input (string, URL, or Request)
  * @returns url as a plain string
  */
 function toUrlString(input: string | URL | Request): string {
   if (typeof input === 'string') {
     return input;
   }
-  if (input instanceof URL) {
-    return input.href;
-  }
 
-  return input.url;
+  return input instanceof URL ? input.href : input.url;
 }
 
 /**
  * builds a fetch implementation that dispatches responses based on URL pattern
- * @param overrides - per-endpoint response overrides
+ * @param overrides per-endpoint response overrides
  * @returns fetch-compatible function
  */
 function buildFetchResponses(
@@ -83,14 +80,10 @@ function buildFetchResponses(
       );
     }
 
-    if (urlString.includes('/oauth/introspect')) {
-      return (
-        overrides.introspection ??
-        Response.json(activeTokenInfo, { status: 200 })
-      );
-    }
-
-    return Response.json({ error: 'not_found' }, { status: 404 });
+    return urlString.includes('/oauth/introspect')
+      ? (overrides.introspection ??
+          Response.json(activeTokenInfo, { status: 200 }))
+      : Response.json({ error: 'not_found' }, { status: 404 });
   };
 }
 

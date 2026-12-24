@@ -14,14 +14,18 @@ function runMobileLayoutAudit(options = {}) {
   const ignoredSelectors = settings.ignoreSelectors.filter(Boolean);
 
   const matchesIgnoredSelector = (element) =>
-    ignoredSelectors.some((selector) => element?.matches?.(selector) || element?.closest?.(selector));
+    ignoredSelectors.some(
+      (selector) =>
+        element?.matches?.(selector) || element?.closest?.(selector),
+    );
 
   const getSelectorHint = (element) => {
     if (!element) return null;
     if (element.id) return `#${element.id}`;
 
     const classNames = Array.from(element.classList || []).slice(0, 3);
-    if (classNames.length > 0) return `${element.tagName.toLowerCase()}.${classNames.join('.')}`;
+    if (classNames.length > 0)
+      return `${element.tagName.toLowerCase()}.${classNames.join('.')}`;
 
     return element.tagName.toLowerCase();
   };
@@ -56,7 +60,9 @@ function runMobileLayoutAudit(options = {}) {
     evidence,
   });
 
-  const viewportMeta = document.querySelector('meta[name="viewport"]')?.getAttribute('content') || '';
+  const viewportMeta =
+    document.querySelector('meta[name="viewport"]')?.getAttribute('content') ||
+    '';
   if (!viewportMeta) {
     pushIssue(
       createIssue({
@@ -64,7 +70,8 @@ function runMobileLayoutAudit(options = {}) {
         severity: 'high',
         title: 'Missing viewport meta tag',
         summary: 'The page is missing a viewport meta tag.',
-        details: 'Without a viewport declaration, mobile layout and text scaling become unreliable.',
+        details:
+          'Without a viewport declaration, mobile layout and text scaling become unreliable.',
         selector: 'meta[name="viewport"]',
         tags: ['mobile', 'viewport'],
         wcagCriteria: ['1.4.4'],
@@ -72,14 +79,18 @@ function runMobileLayoutAudit(options = {}) {
     );
   } else {
     const lowerViewportMeta = viewportMeta.toLowerCase();
-    if (lowerViewportMeta.includes('user-scalable=no') || /maximum-scale\s*=\s*1/.test(lowerViewportMeta)) {
+    if (
+      lowerViewportMeta.includes('user-scalable=no') ||
+      /maximum-scale\s*=\s*1/.test(lowerViewportMeta)
+    ) {
       pushIssue(
         createIssue({
           ruleId: 'viewport-zoom',
           severity: 'high',
           title: 'Viewport restricts zooming',
           summary: 'The viewport meta tag restricts zooming.',
-          details: 'Preventing zoom blocks users who need browser scaling instead of in-page resizing.',
+          details:
+            'Preventing zoom blocks users who need browser scaling instead of in-page resizing.',
           selector: 'meta[name="viewport"]',
           tags: ['mobile', 'wcag'],
           wcagCriteria: ['1.4.4'],
@@ -89,7 +100,10 @@ function runMobileLayoutAudit(options = {}) {
     }
   }
 
-  const horizontalOverflow = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+  const horizontalOverflow = Math.max(
+    0,
+    document.documentElement.scrollWidth - window.innerWidth,
+  );
   if (horizontalOverflow > 2) {
     pushIssue(
       createIssue({
@@ -97,15 +111,21 @@ function runMobileLayoutAudit(options = {}) {
         severity: horizontalOverflow > 24 ? 'high' : 'medium',
         title: 'Horizontal overflow on mobile viewport',
         summary: `The page overflows horizontally by ${Math.round(horizontalOverflow)}px.`,
-        details: 'Horizontal scrolling is a strong sign that some content, code samples, or controls do not fit the viewport.',
+        details:
+          'Horizontal scrolling is a strong sign that some content, code samples, or controls do not fit the viewport.',
         selector: 'html',
         tags: ['mobile', 'layout'],
-        evidence: { overflow: Math.round(horizontalOverflow), viewportWidth: window.innerWidth },
+        evidence: {
+          overflow: Math.round(horizontalOverflow),
+          viewportWidth: window.innerWidth,
+        },
       }),
     );
   }
 
-  const textCandidates = Array.from(document.querySelectorAll('p, li, dd, dt, blockquote')).filter((element) => {
+  const textCandidates = Array.from(
+    document.querySelectorAll('p, li, dd, dt, blockquote'),
+  ).filter((element) => {
     if (matchesIgnoredSelector(element)) return false;
     const style = getComputedStyle(element);
     const rect = element.getBoundingClientRect();
@@ -121,7 +141,9 @@ function runMobileLayoutAudit(options = {}) {
   });
 
   for (const element of textCandidates) {
-    const fontSize = Number.parseFloat(getComputedStyle(element).fontSize || '16');
+    const fontSize = Number.parseFloat(
+      getComputedStyle(element).fontSize || '16',
+    );
     if (fontSize >= settings.minBodyFontSize) continue;
 
     pushIssue(
@@ -139,13 +161,18 @@ function runMobileLayoutAudit(options = {}) {
     );
   }
 
-  const overlayCandidates = Array.from(document.querySelectorAll('body *')).filter((element) => {
+  const overlayCandidates = Array.from(
+    document.querySelectorAll('body *'),
+  ).filter((element) => {
     if (matchesIgnoredSelector(element)) return false;
     const style = getComputedStyle(element);
     if (!['fixed', 'sticky'].includes(style.position)) return false;
 
     const rect = element.getBoundingClientRect();
-    return rect.width >= window.innerWidth * 0.7 && rect.height >= window.innerHeight * settings.maxOverlayViewportHeightRatio;
+    return (
+      rect.width >= window.innerWidth * 0.7 &&
+      rect.height >= window.innerHeight * settings.maxOverlayViewportHeightRatio
+    );
   });
 
   for (const element of overlayCandidates.slice(0, 10)) {
@@ -156,7 +183,8 @@ function runMobileLayoutAudit(options = {}) {
         severity: rect.height >= window.innerHeight * 0.45 ? 'high' : 'medium',
         title: 'Large fixed overlay on mobile viewport',
         summary: `A fixed element occupies ${Math.round((rect.height / window.innerHeight) * 100)}% of the viewport height.`,
-        details: 'Large sticky or fixed layers can crowd content, especially when combined with narrow reading columns and mobile keyboards.',
+        details:
+          'Large sticky or fixed layers can crowd content, especially when combined with narrow reading columns and mobile keyboards.',
         selector: getSelectorHint(element),
         tags: ['mobile', 'overlay'],
         evidence: {
@@ -182,7 +210,9 @@ function runMobileLayoutAudit(options = {}) {
   };
 
   if (!settings.quiet) {
-    console.groupCollapsed(`[Design Audit][Mobile] ${report.issueCount} issue(s)`);
+    console.groupCollapsed(
+      `[Design Audit][Mobile] ${report.issueCount} issue(s)`,
+    );
     if (report.issueCount > 0) console.table(report.issues);
     console.groupEnd();
   }

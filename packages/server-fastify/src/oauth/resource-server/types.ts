@@ -3,9 +3,7 @@ import type { TokenInfo } from '../types';
 /** validates an access token and returns its metadata */
 export type TokenIntrospector = (token: string) => Promise<TokenInfo>;
 
-/**
- * resource server configuration for protecting MCP endpoints
- */
+/** resource server configuration for protecting MCP endpoints */
 export interface ResourceServerConfig {
   // token validation
   /** required OAuth scopes for accessing MCP endpoints */
@@ -43,9 +41,7 @@ export interface ProtectedResourceMetadata {
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
-/**
- * OAuth information attached to authenticated requests
- */
+/** OAuth information attached to authenticated requests */
 export interface OAuthContext {
   /** The raw access token */
   token: string;

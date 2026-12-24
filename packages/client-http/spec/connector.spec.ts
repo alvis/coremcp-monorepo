@@ -108,19 +108,18 @@ const extractUrlPath = (url: string): string => {
  */
 const normalizeHeaders = (
   headers?:
-    | Record<string, string>
-    | { entries(): IterableIterator<[string, string]> },
+    Record<string, string> | { entries(): IterableIterator<[string, string]> },
 ): Headers => {
   if (!headers) {
     return new Headers();
   }
 
   // handle undici Headers or any Headers-like object with entries()
-  if ('entries' in headers && typeof headers.entries === 'function') {
-    return new Headers(Object.fromEntries(headers.entries()));
-  }
-
-  return new Headers(headers as Record<string, string>);
+  return new Headers(
+    'entries' in headers && typeof headers.entries === 'function'
+      ? Object.fromEntries(headers.entries())
+      : (headers as Record<string, string>),
+  );
 };
 
 /**
@@ -153,11 +152,9 @@ const convertBodyToText = (body: unknown): string => {
     }
   }
 
-  if (typeof body === 'number' || typeof body === 'boolean') {
-    return body.toString();
-  }
-
-  return '';
+  return typeof body === 'number' || typeof body === 'boolean'
+    ? body.toString()
+    : '';
 };
 
 /**
@@ -249,32 +246,29 @@ const setupInitializationSuccess = (
 
 /**
  * creates HTTP transport instance with test configuration
- * @param params optional connector parameters to override defaults
  * @returns transport instance with mock dependencies
  */
-const createHttpTransport = (
-  params?: Partial<HttpMcpConnectorParams>,
-): {
+const createHttpTransport = (): {
   transport: HttpMcpConnector;
   mockLog: Mock<Log>;
   url: string;
 } => {
-  const url = params?.url ?? DEFAULT_URL;
-  const mockLog = (params?.log ?? vi.fn<Log>()) as Mock<Log>;
+  const url = DEFAULT_URL;
+  const mockLog = vi.fn<Log>();
 
   const transport = new HttpMcpConnector({
-    name: params?.name ?? 'test-server',
+    name: 'test-server',
     url,
-    oauth: params?.oauth ?? {
+    oauth: {
       onAuth: vi.fn(),
       redirectUri: 'https://myapp.com/callback',
       tokenStore: mockTokenStore,
       clientId: 'test-client-id',
     },
     log: mockLog,
-    clientInfo: params?.clientInfo ?? { name: 'test-client', version: '1.0.0' },
-    capabilities: params?.capabilities ?? {},
-    ...params,
+    clientInfo: { name: 'test-client', version: '1.0.0' },
+    capabilities: {},
+    protocol: 'session',
   });
 
   return {
@@ -286,21 +280,16 @@ const createHttpTransport = (
 
 /**
  * creates and connects HTTP transport instance for testing
- * @param params optional connector parameters to override defaults
- * @param result initialization result to return
  * @returns connected transport instance with mock dependencies
  */
-const createConnectedTransport = async (
-  params?: Partial<HttpMcpConnectorParams>,
-  result = DEFAULT_INIT_RESULT,
-): Promise<{
+const createConnectedTransport = async (): Promise<{
   transport: HttpMcpConnector;
   mockLog: Mock<Log>;
   url: string;
 }> => {
-  const context = createHttpTransport(params);
+  const context = createHttpTransport();
 
-  setupInitializationSuccess(context.url, result);
+  setupInitializationSuccess(context.url, DEFAULT_INIT_RESULT);
 
   await context.transport.connect();
 
@@ -437,7 +426,7 @@ describe('cl:HttpMcpConnector', () => {
         data: {
           jsonrpc: '2.0',
           id: 0,
-          error: { code: -32001, message: 'Authentication required' },
+          error: { code: -32_001, message: 'Authentication required' },
         },
         responseOptions: {
           headers: {
@@ -743,14 +732,14 @@ describe('cl:HttpMcpConnector', () => {
   });
 
   describe('OAuth Flow', () => {
-    describe('fn:submitAuthCode', () => {
-      it('should reject code exchange when metadata not set', async () => {
+    describe('mt:submitAuthResponse', () => {
+      it('should reject an answer nobody asked for', async () => {
         const { transport } = createHttpTransport();
 
         await expect(
-          transport.submitAuthCode('code', 'https://myapp.com/callback'),
+          transport.submitAuthResponse('https://myapp.com/callback?code=code'),
         ).rejects.toThrow(
-          'Cannot exchange code: authorization server metadata not available. Must receive OAuth challenge first.',
+          'Authorization response does not belong to a pending authorization request',
         );
       });
     });

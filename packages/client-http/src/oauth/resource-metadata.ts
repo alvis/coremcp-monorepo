@@ -5,6 +5,11 @@ import type { ProtectedResourceMetadata } from './types';
 const PROTECTED_RESOURCE_METADATA_PATH =
   '/.well-known/oauth-protected-resource';
 
+/**
+ * builds the well-known URLs resource metadata may live at
+ * @param resourceUrl address clients reach the protected resource at
+ * @returns path-level URL, and the origin-level one when the resource has a path
+ */
 function buildProtectedResourceMetadataUrl(resourceUrl: URL): {
   primary: string;
   fallback?: string;
@@ -20,6 +25,11 @@ function buildProtectedResourceMetadataUrl(resourceUrl: URL): {
   };
 }
 
+/**
+ * fetches one protected resource metadata document
+ * @param metadataUrl well-known URL to read
+ * @returns protected resource metadata document
+ */
 async function fetchMetadataUrl(
   metadataUrl: string,
 ): Promise<ProtectedResourceMetadata> {
@@ -31,7 +41,12 @@ async function fetchMetadataUrl(
     );
   }
 
-  return (await response.json()) as ProtectedResourceMetadata;
+  try {
+    return (await response.json()) as ProtectedResourceMetadata;
+  } catch {
+    // some servers answer every unknown path with a web page
+    throw new ExternalError('Failed to fetch resource metadata: not JSON');
+  }
 }
 
 /**
@@ -49,7 +64,7 @@ export async function fetchResourceMetadataFromUrl(
   }
 
   try {
-    return await fetchMetadataUrl(url.toString());
+    return await fetchMetadataUrl(url.href);
   } catch (error) {
     if (error instanceof ExternalError) {
       throw error;
@@ -104,7 +119,9 @@ export async function fetchResourceMetadata(
       if (
         error instanceof ExternalError &&
         metadataUrls.fallback &&
-        /Failed to fetch resource metadata: 4\d\d /.test(error.message)
+        /Failed to fetch resource metadata: (?:4\d\d |not JSON)/.test(
+          error.message,
+        )
       ) {
         return await fetchMetadataUrl(metadataUrls.fallback);
       }

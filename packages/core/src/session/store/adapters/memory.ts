@@ -52,7 +52,7 @@ export class MemorySessionStore extends SessionStore {
 
   /**
    * adds session to end of order tracking array (most recently active)
-   * @param sessionId session id to add to order
+   * @param sessionId identifies the session that was just used
    */
   #addToOrder(sessionId: string): void {
     this.#sessionOrder.push(sessionId);
@@ -67,28 +67,25 @@ export class MemorySessionStore extends SessionStore {
     this.#addToOrder(sessionId);
   }
 
-  /**
-   * removes oldest sessions to keep count at or below maxSessions
-   */
+  /** removes oldest sessions to keep count at or below maxSessions */
   #cleanup(): void {
-    if (this.#maxSessions && this.#sessions.size > this.#maxSessions) {
-      const excessCount = this.#sessions.size - this.#maxSessions;
-
-      // sort sessions by last activity (oldest first) for LRU eviction
-      const sessionsByActivity = Array.from(this.#sessions.entries())
-        .map(([id, data]) => ({
-          id,
-          data,
-          lastActivity: this.#getLastActivity(data),
-        }))
-        .sort((a, b) => a.lastActivity - b.lastActivity);
-
-      // remove the oldest sessions (no let, immutable iteration)
-      sessionsByActivity.slice(0, excessCount).forEach(({ id }) => {
-        this.#sessions.delete(id);
-        this.#removeFromOrder(id);
-      });
+    if (!(this.#maxSessions && this.#sessions.size > this.#maxSessions)) {
+      return;
     }
+
+    const excessCount = this.#sessions.size - this.#maxSessions;
+
+    // sort sessions by last activity (oldest first) for LRU eviction
+    const sessionsByActivity = Array.from(this.#sessions, ([id, data]) => ({
+      id,
+      lastActivity: this.#getLastActivity(data),
+    })).sort((a, b) => a.lastActivity - b.lastActivity);
+
+    // remove the oldest sessions (no let, immutable iteration)
+    sessionsByActivity.slice(0, excessCount).forEach(({ id }) => {
+      this.#sessions.delete(id);
+      this.#removeFromOrder(id);
+    });
   }
 
   /**
@@ -190,11 +187,8 @@ export class MemorySessionStore extends SessionStore {
     const lastEventIndex = events.findIndex(
       (event) => event.id === lastEventId,
     );
-    if (lastEventIndex === -1) {
-      return events;
-    }
 
-    return events.slice(lastEventIndex + 1);
+    return lastEventIndex === -1 ? events : events.slice(lastEventIndex + 1);
   }
 
   /**
@@ -282,10 +276,8 @@ export class MemorySessionStore extends SessionStore {
    * @returns last activity timestamp
    */
   #getLastActivity(sessionData: SessionData): number {
-    if (sessionData.events.length === 0) {
-      return 0;
-    }
-
-    return Math.max(...sessionData.events.map(({ occurredAt }) => occurredAt));
+    return sessionData.events.length === 0
+      ? 0
+      : Math.max(...sessionData.events.map(({ occurredAt }) => occurredAt));
   }
 }

@@ -13,6 +13,18 @@ import type {
   SessionTimestamps,
 } from './types';
 
+/** mutable session state an event is recorded into */
+export interface EventRecordingState {
+  /** event history to append to */
+  events: SessionEvent[];
+  /** tracked requests to update */
+  requests: Map<RequestId, SessionRequest>;
+  /** activity timestamps to update */
+  timestamps: SessionTimestamps;
+  /** optional hook told about the event */
+  onEvent?: EventHook;
+}
+
 /**
  * creates a fully-formed session event from partial data
  * @param partial event data with optional id, channelId and timestamp
@@ -35,24 +47,19 @@ export function createSessionEvent(
     channelId: eventChannelId,
     occurredAt: timestamp,
     ...rest,
-  } as SessionEvent;
+  };
 }
 
 /**
  * records an event into session state and updates activity timestamps and requests
- * @param events mutable events array to push onto
- * @param requests mutable request map to update
  * @param event the session event to record
- * @param timestamps mutable timestamps object to update
- * @param onEvent optional event hook
+ * @param state mutable session state to record it into
  */
 export function recordEvent(
-  events: SessionEvent[],
-  requests: Map<RequestId, SessionRequest>,
   event: SessionEvent,
-  timestamps: SessionTimestamps,
-  onEvent?: EventHook,
+  state: EventRecordingState,
 ): void {
+  const { events, requests, timestamps, onEvent } = state;
   events.push(event);
 
   const updated = updateActivityTimestamps(

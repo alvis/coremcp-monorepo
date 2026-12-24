@@ -41,7 +41,7 @@ export class ForwarderError extends Error {
 
   /**
    * Creates a new ForwarderError.
-   * @param options error options
+   * @param options what went wrong and how to report it
    * @param options.message error message describing the failure
    * @param options.statusCode HTTP status code from the external AS
    * @param options.errorCode OAuth error code
@@ -81,9 +81,7 @@ export class ForwarderError extends Error {
 
 // RESPONSE TYPES //
 
-/**
- * Result of a forwarded request.
- */
+/** Result of a forwarded request. */
 export interface ForwardResult<T> {
   /** Whether the request was successful */
   success: boolean;
@@ -100,7 +98,7 @@ export interface ForwardResult<T> {
 /**
  * creates basic authorization header from client credentials.
  * @param clientId client identifier
- * @param clientSecret client secret
+ * @param clientSecret password half of the credentials
  * @returns basic authorization header value
  */
 export function createBasicAuthHeader(
@@ -127,7 +125,7 @@ export function parseBasicAuthHeader(
 
   try {
     const encoded = authHeader.slice(BASIC_PREFIX_LENGTH);
-    const decoded = Buffer.from(encoded, 'base64').toString('utf-8');
+    const decoded = Buffer.from(encoded, 'base64').toString('utf8');
     const colonIndex = decoded.indexOf(':');
 
     if (colonIndex === -1) {
@@ -137,11 +135,7 @@ export function parseBasicAuthHeader(
     const clientId = decoded.slice(0, colonIndex);
     const clientSecret = decoded.slice(colonIndex + 1);
 
-    if (!clientId || !clientSecret) {
-      return null;
-    }
-
-    return { clientId, clientSecret };
+    return !clientId || !clientSecret ? null : { clientId, clientSecret };
   } catch {
     return null;
   }
@@ -172,7 +166,7 @@ export function buildFormBody(
 
 /**
  * parses an error response from the external AS.
- * @param body response body
+ * @param body parsed JSON sent by the external AS
  * @param statusCode HTTP status code
  * @returns parsed ForwarderError
  */
@@ -219,17 +213,22 @@ function parseErrorResponse(body: unknown, statusCode: number): ForwarderError {
 /**
  * forwards a JSON request to the external AS.
  * @param url target URL
- * @param method HTTP method
- * @param headers request headers
- * @param body request body (will be JSON-encoded)
+ * @param request what to send
+ * @param request.method HTTP method
+ * @param request.headers extra header fields to send
+ * @param request.body payload (will be JSON-encoded)
  * @returns forward result with parsed response
  */
 export async function forwardJsonRequest<T>(
   url: string,
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
-  headers: Record<string, string>,
-  body?: unknown,
+  request: {
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+    headers?: Record<string, string>;
+    body?: unknown;
+  },
 ): Promise<ForwardResult<T>> {
+  const { method, headers, body } = request;
+
   try {
     const requestHeaders: Record<string, string> = {
       ...headers,
@@ -366,8 +365,8 @@ export async function forwardFormRequest<T>(
 /**
  * creates a token request forwarder with pre-configured proxy credentials.
  * @param tokenEndpoint external AS token endpoint URL
- * @param proxyClientId proxy client ID
- * @param proxyClientSecret proxy client secret
+ * @param proxyClientId identifies the proxy to the external AS
+ * @param proxyClientSecret authenticates the proxy to the external AS
  * @returns function to forward token requests
  */
 export function createTokenForwarder(
@@ -393,8 +392,8 @@ export function createTokenForwarder(
 /**
  * creates an introspection request forwarder with pre-configured proxy credentials.
  * @param introspectionEndpoint external AS introspection endpoint URL
- * @param proxyClientId proxy client ID
- * @param proxyClientSecret proxy client secret
+ * @param proxyClientId identifies the proxy to the external AS
+ * @param proxyClientSecret authenticates the proxy to the external AS
  * @returns function to forward introspection requests
  */
 export function createIntrospectionForwarder(
@@ -422,8 +421,8 @@ export function createIntrospectionForwarder(
 /**
  * creates a revocation request forwarder with pre-configured proxy credentials.
  * @param revocationEndpoint external AS revocation endpoint URL
- * @param proxyClientId proxy client ID
- * @param proxyClientSecret proxy client secret
+ * @param proxyClientId identifies the proxy to the external AS
+ * @param proxyClientSecret authenticates the proxy to the external AS
  * @returns function to forward revocation requests
  */
 export function createRevocationForwarder(
@@ -449,10 +448,8 @@ export function createRevocationForwarder(
 
     // RFC 7009: revocation endpoint should return 200 even for invalid tokens
     // we treat any 2xx as success
-    if (result.statusCode >= HTTP_OK && result.statusCode < HTTP_MAX_SUCCESS) {
-      return { success: true, statusCode: result.statusCode };
-    }
-
-    return result as ForwardResult<void>;
+    return result.statusCode >= HTTP_OK && result.statusCode < HTTP_MAX_SUCCESS
+      ? { success: true, statusCode: result.statusCode }
+      : (result as ForwardResult<void>);
   };
 }

@@ -1,9 +1,7 @@
 import type { ProxyAuthServerConfig } from './proxy/types';
 
 export type AuthOptions =
-  | ExternalAuthOptions
-  | ProxyAuthOptions
-  | AnonymousAuthOptions;
+  ExternalAuthOptions | ProxyAuthOptions | AnonymousAuthOptions;
 
 export interface ExternalAuthOptions extends RequireAuthOptionsBase {
   /** use an external OAuth authorization server */

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { MCP_ERROR_CODES } from '@coremcp/protocol';
 import { ServerTransport, start, stop } from '@coremcp/server/transport';
 import formbody from '@fastify/formbody';
-import fastify, { type FastifyError } from 'fastify';
+import fastify from 'fastify';
 
 import {
   DEFAULT_HOST,
@@ -35,7 +35,7 @@ import { registerMcpRoutes } from '#routes/mcp';
 import { registerUtilityRoutes } from '#routes/utility';
 
 import type { McpServer, ServerTransportOptions } from '@coremcp/server';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyError, FastifyInstance } from 'fastify';
 
 import type { AuthOptions, ExternalAuthOptions } from '#oauth/types';
 import type { ResolveUserId } from '#types';
@@ -84,7 +84,12 @@ export interface HTTPTransportOptions extends ServerTransportOptions {
   /** host address for the HTTP server (default: '0.0.0.0') */
   host?: string;
 
-  /** base url of the server (default: dynamically extracted from the incoming request) */
+  /**
+   * address clients reach the server at (default: dynamically extracted from the incoming request)
+   *
+   * set it in proxy mode, where it is the issuer clients sign in with. it
+   * otherwise falls back to the host and port the server listens on.
+   */
   baseUrl?: string;
 
   /**
@@ -194,6 +199,12 @@ export class HTTPTransport extends ServerTransport {
           : undefined,
       },
     });
+
+    if (hasProxyMode && !this.#baseUrl) {
+      this.log?.('warn', 'Set baseUrl so that clients elsewhere can sign in', {
+        issuer: this.#issuer,
+      });
+    }
   }
 
   /**
@@ -216,6 +227,18 @@ export class HTTPTransport extends ServerTransport {
     }
   }
 
+  /** address clients reach the server at, ready to have a path appended */
+  get #baseUrl(): string | undefined {
+    return this.#options.baseUrl?.replace(/\/$/, '');
+  }
+
+  /** address clients know the server by when it acts as authorization server */
+  get #issuer(): string {
+    const { host = DEFAULT_HOST, port = DEFAULT_HTTP_PORT } = this.#options;
+
+    return this.#baseUrl ?? `http://${host}:${port}`;
+  }
+
   /**
    * creates standardized HTTP 401 unauthorized error
    * @returns HTTPError with 401 status and WWW-Authenticate header
@@ -234,7 +257,7 @@ export class HTTPTransport extends ServerTransport {
    */
   #setupExternalAuth(auth: ExternalAuthOptions): ResolveUserId {
     // register well-known routes for resource server discovery
-    this.#fastify.register(registerWellKnownRoutes(auth));
+    this.#fastify.register(registerWellKnownRoutes(auth, this.#baseUrl));
 
     // create caching token introspector for external AS
     const introspect = createCachingTokenIntrospector(auth.config, {
@@ -313,14 +336,16 @@ export class HTTPTransport extends ServerTransport {
     // validate proxy configuration
     validateProxyConfig(proxyConfig);
 
+    const requiredScopes = auth.requiredScopes ?? ['mcp'];
+    const baseUrl = this.#issuer;
+
+    // tell clients which authorization server and scopes to use
+    this.#fastify.register(
+      registerWellKnownRoutes({ ...auth, requiredScopes }, baseUrl),
+    );
+
     // register proxy OAuth routes
     void this.#fastify.register(async (instance) => {
-      const baseUrl =
-        this.#options.baseUrl ??
-        `http://${this.#options.host ?? DEFAULT_HOST}:${
-          this.#options.port ?? DEFAULT_HTTP_PORT
-        }`;
-
       await registerProxyOAuthRoutes(instance, {
         config: proxyConfig,
         storage,
@@ -329,10 +354,9 @@ export class HTTPTransport extends ServerTransport {
     });
 
     // add middleware to validate tokens via proxy introspection for MCP routes
-    const requiredScopes = auth.requiredScopes ?? ['mcp'];
     this.#fastify.addHook(
       'preHandler',
-      createProxyAuthMiddleware(storage, requiredScopes),
+      createProxyAuthMiddleware(storage, requiredScopes, baseUrl),
     );
 
     // create user ID resolver using local token mapping
@@ -403,7 +427,6 @@ export class HTTPTransport extends ServerTransport {
         resolveUserId = this.#setupExternalAuth(this.#options.auth);
         break;
 
-      case 'anonymous':
       default:
         resolveUserId = this.#setupAnonymousAuth();
         break;
@@ -414,20 +437,22 @@ export class HTTPTransport extends ServerTransport {
 
     // setup error handling - intercept Fastify JSON parse errors and return
     // a proper JSON-RPC parse error (-32700) instead of Fastify's default format
-    this.#fastify.setErrorHandler(async (error: FastifyError, _request, reply) => {
-      if (error.code === 'FST_ERR_CTP_INVALID_JSON_BODY') {
-        return reply.code(HTTP_BAD_REQUEST).send({
-          jsonrpc: '2.0',
-          id: null,
-          error: {
-            code: MCP_ERROR_CODES.PARSE_ERROR,
-            message: 'Parse error',
-          },
-        });
-      }
+    this.#fastify.setErrorHandler(
+      async (error: FastifyError, _request, reply) => {
+        if (error.code === 'FST_ERR_CTP_INVALID_JSON_BODY') {
+          return reply.code(HTTP_BAD_REQUEST).send({
+            jsonrpc: '2.0',
+            id: null,
+            error: {
+              code: MCP_ERROR_CODES.PARSE_ERROR,
+              message: 'Parse error',
+            },
+          });
+        }
 
-      throw error;
-    });
+        throw error;
+      },
+    );
 
     setupNotFoundHandler(this.#fastify);
   }

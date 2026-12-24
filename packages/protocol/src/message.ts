@@ -1,6 +1,8 @@
 import type { CompleteRequest, CompleteResult } from '#completions';
 import type { InitializeRequest, InitializeResult, PingRequest } from '#core';
+import type { DiscoverRequest, DiscoverResult } from '#discovery';
 import type { ElicitRequest, ElicitResult } from '#elicitation';
+import type { InputRequiredResult } from '#input-required';
 import type { SetLevelRequest } from '#logging';
 import type {
   CancelledNotification,
@@ -34,6 +36,11 @@ import type {
 } from '#resources';
 import type { ListRootsRequest, ListRootsResult } from '#roots';
 import type { CreateMessageRequest, CreateMessageResult } from '#sampling';
+import type {
+  SubscriptionsAcknowledgedNotification,
+  SubscriptionsListenRequest,
+  SubscriptionsListenResult,
+} from '#subscriptions';
 import type {
   CancelTaskRequest,
   CancelTaskResult,
@@ -73,13 +80,13 @@ export type McpClientRequest =
   | GetTaskRequest
   | GetTaskPayloadRequest
   | ListTasksRequest
-  | CancelTaskRequest;
+  | CancelTaskRequest
+  | DiscoverRequest
+  | SubscriptionsListenRequest;
 
 /** union of all possible server-initiated requests to a client */
 export type McpServerRequest =
-  | CreateMessageRequest
-  | ListRootsRequest
-  | ElicitRequest;
+  CreateMessageRequest | ListRootsRequest | ElicitRequest;
 
 /** union of all possible MCP requests from either party */
 export type McpRequest = McpClientRequest | McpServerRequest;
@@ -100,14 +107,14 @@ export type McpServerReply =
   | GetTaskPayloadResult
   | ListTasksResult
   | CancelTaskResult
+  | DiscoverResult
+  | SubscriptionsListenResult
+  | InputRequiredResult
   | EmptyResult;
 
 /** union of all possible client response types */
 export type McpClientReply =
-  | CreateMessageResult
-  | CreateTaskResult
-  | ListRootsResult
-  | ElicitResult;
+  CreateMessageResult | CreateTaskResult | ListRootsResult | ElicitResult;
 
 /** union of all possible MCP reply types from either party */
 export type McpReply = McpServerReply | McpClientReply;
@@ -121,6 +128,7 @@ export type McpServerNotification =
   | LoggingMessageNotification
   | ElicitationCompleteNotification
   | TaskStatusNotification
+  | SubscriptionsAcknowledgedNotification
   | McpBidirectionalNotification;
 
 /** union of all possible client-to-server notifications */
@@ -131,14 +139,11 @@ export type McpClientNotification =
 
 /** union of notifications that can be sent by either party */
 export type McpBidirectionalNotification =
-  | CancelledNotification
-  | ProgressNotification;
+  CancelledNotification | ProgressNotification;
 
 /** union of all possible MCP notifications from either party */
 export type McpNotification =
-  | McpServerNotification
-  | McpClientNotification
-  | McpBidirectionalNotification;
+  McpServerNotification | McpClientNotification | McpBidirectionalNotification;
 
 /** base interface for all MCP messages with common fields */
 export interface MessageBase {
@@ -336,12 +341,8 @@ export type ClientToServerMessage =
 
 /** union of all possible server-to-client message types */
 export type ServerToClientMessage =
-  | CreateMessageMessage
-  | ListRootsMessage
-  | ElicitMessage;
+  CreateMessageMessage | ListRootsMessage | ElicitMessage;
 
 /** union of all possible MCP message types */
 export type McpMessage =
-  | ClientToServerMessage
-  | ServerToClientMessage
-  | NotificationMessage;
+  ClientToServerMessage | ServerToClientMessage | NotificationMessage;

@@ -17,14 +17,18 @@ function runSemanticStructureAudit(options = {}) {
   const ignoredSelectors = settings.ignoreSelectors.filter(Boolean);
 
   const matchesIgnoredSelector = (element) =>
-    ignoredSelectors.some((selector) => element?.matches?.(selector) || element?.closest?.(selector));
+    ignoredSelectors.some(
+      (selector) =>
+        element?.matches?.(selector) || element?.closest?.(selector),
+    );
 
   const getSelectorHint = (element) => {
     if (!element) return null;
     if (element.id) return `#${element.id}`;
 
     const classNames = Array.from(element.classList || []).slice(0, 3);
-    if (classNames.length > 0) return `${element.tagName.toLowerCase()}.${classNames.join('.')}`;
+    if (classNames.length > 0)
+      return `${element.tagName.toLowerCase()}.${classNames.join('.')}`;
 
     return element.tagName.toLowerCase();
   };
@@ -56,7 +60,9 @@ function runSemanticStructureAudit(options = {}) {
     if (title) return title;
 
     if (element.id) {
-      const label = document.querySelector(`label[for="${CSS.escape(element.id)}"]`);
+      const label = document.querySelector(
+        `label[for="${CSS.escape(element.id)}"]`,
+      );
       const labelText = (label?.innerText || label?.textContent || '').trim();
       if (labelText) return labelText;
     }
@@ -111,7 +117,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'high',
         title: 'Missing document title',
         summary: 'The page has no document title.',
-        details: 'A missing title weakens orientation, browser history labels, and search previews.',
+        details:
+          'A missing title weakens orientation, browser history labels, and search previews.',
         selector: 'head > title',
         tags: ['wcag', 'seo', 'orientation'],
         wcagCriteria: ['2.4.2'],
@@ -124,7 +131,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'low',
         title: 'Document title is underspecified',
         summary: `The title is only ${pageTitle.length} characters long.`,
-        details: 'Short titles often miss page-specific context, especially on documentation pages.',
+        details:
+          'Short titles often miss page-specific context, especially on documentation pages.',
         selector: 'head > title',
         tags: ['seo', 'orientation'],
         evidence: { title: pageTitle },
@@ -132,7 +140,11 @@ function runSemanticStructureAudit(options = {}) {
     );
   }
 
-  const metaDescription = document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() || '';
+  const metaDescription =
+    document
+      .querySelector('meta[name="description"]')
+      ?.getAttribute('content')
+      ?.trim() || '';
   if (!metaDescription) {
     pushIssue(
       createIssue({
@@ -140,7 +152,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'low',
         title: 'Missing meta description',
         summary: 'The page is missing a meta description.',
-        details: 'This weakens search result previews and makes content intent harder to scan outside the page.',
+        details:
+          'This weakens search result previews and makes content intent harder to scan outside the page.',
         selector: 'meta[name="description"]',
         tags: ['seo', 'content'],
       }),
@@ -155,7 +168,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'low',
         title: 'Meta description length is off target',
         summary: `The meta description is ${metaDescription.length} characters long.`,
-        details: 'The current description is likely too short or too long to communicate value cleanly in search results.',
+        details:
+          'The current description is likely too short or too long to communicate value cleanly in search results.',
         selector: 'meta[name="description"]',
         tags: ['seo', 'content'],
         evidence: { length: metaDescription.length },
@@ -163,9 +177,9 @@ function runSemanticStructureAudit(options = {}) {
     );
   }
 
-  const mains = Array.from(document.querySelectorAll('main, [role="main"]')).filter(
-    (element) => !matchesIgnoredSelector(element),
-  );
+  const mains = Array.from(
+    document.querySelectorAll('main, [role="main"]'),
+  ).filter((element) => !matchesIgnoredSelector(element));
   if (mains.length === 0) {
     pushIssue(
       createIssue({
@@ -173,7 +187,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'high',
         title: 'Missing main landmark',
         summary: 'No main landmark was found on the page.',
-        details: 'Screen-reader users and keyboard users rely on a single main region to jump into the primary content.',
+        details:
+          'Screen-reader users and keyboard users rely on a single main region to jump into the primary content.',
         selector: 'main',
         tags: ['wcag', 'structure'],
         wcagCriteria: ['1.3.1', '2.4.1'],
@@ -186,7 +201,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'medium',
         title: 'Multiple main landmarks',
         summary: `Found ${mains.length} main landmarks.`,
-        details: 'Pages should expose one clear main content region to avoid orientation ambiguity.',
+        details:
+          'Pages should expose one clear main content region to avoid orientation ambiguity.',
         selector: mains.map(getSelectorHint).join(', '),
         tags: ['wcag', 'structure'],
         wcagCriteria: ['1.3.1'],
@@ -194,10 +210,14 @@ function runSemanticStructureAudit(options = {}) {
     );
   }
 
-  const skipLink = Array.from(document.querySelectorAll('a[href^="#"]')).find((anchor) => {
-    const text = (anchor.innerText || anchor.textContent || '').trim().toLowerCase();
-    return text.includes('skip') && !matchesIgnoredSelector(anchor);
-  });
+  const skipLink = Array.from(document.querySelectorAll('a[href^="#"]')).find(
+    (anchor) => {
+      const text = (anchor.innerText || anchor.textContent || '')
+        .trim()
+        .toLowerCase();
+      return text.includes('skip') && !matchesIgnoredSelector(anchor);
+    },
+  );
   if (!skipLink) {
     pushIssue(
       createIssue({
@@ -205,7 +225,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'medium',
         title: 'Missing skip link',
         summary: 'No visible skip link was detected.',
-        details: 'A skip link is important on documentation pages with persistent navigation and search chrome.',
+        details:
+          'A skip link is important on documentation pages with persistent navigation and search chrome.',
         selector: 'a[href^="#"]',
         tags: ['wcag', 'navigation'],
         wcagCriteria: ['2.4.1'],
@@ -213,9 +234,9 @@ function runSemanticStructureAudit(options = {}) {
     );
   }
 
-  const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6')).filter(
-    (element) => !matchesIgnoredSelector(element),
-  );
+  const headings = Array.from(
+    document.querySelectorAll('h1, h2, h3, h4, h5, h6'),
+  ).filter((element) => !matchesIgnoredSelector(element));
   const h1s = headings.filter((element) => element.tagName === 'H1');
 
   if (h1s.length === 0) {
@@ -225,7 +246,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'high',
         title: 'Missing H1 heading',
         summary: 'The page has no H1 heading.',
-        details: 'Primary pages should have one clear page-level heading that matches the user’s mental model of where they are.',
+        details:
+          'Primary pages should have one clear page-level heading that matches the user’s mental model of where they are.',
         selector: 'h1',
         tags: ['wcag', 'hierarchy'],
         wcagCriteria: ['1.3.1', '2.4.6'],
@@ -238,7 +260,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'medium',
         title: 'Multiple H1 headings',
         summary: `Found ${h1s.length} H1 headings.`,
-        details: 'Multiple H1s often flatten the page hierarchy and reduce scannability.',
+        details:
+          'Multiple H1s often flatten the page hierarchy and reduce scannability.',
         selector: h1s.map(getSelectorHint).join(', '),
         tags: ['wcag', 'hierarchy'],
         wcagCriteria: ['1.3.1', '2.4.6'],
@@ -256,7 +279,8 @@ function runSemanticStructureAudit(options = {}) {
           severity: 'medium',
           title: 'Heading level jump',
           summary: `Heading order jumps from H${previousHeadingLevel} to H${level}.`,
-          details: 'Skipped heading levels make the structure harder to scan visually and with assistive technology.',
+          details:
+            'Skipped heading levels make the structure harder to scan visually and with assistive technology.',
           selector: getSelectorHint(heading),
           tags: ['wcag', 'hierarchy'],
           wcagCriteria: ['1.3.1', '2.4.6'],
@@ -282,7 +306,8 @@ function runSemanticStructureAudit(options = {}) {
         severity: 'medium',
         title: 'Duplicate id attribute',
         summary: `The id "${id}" appears ${count} times.`,
-        details: 'Duplicate IDs break label relationships, fragment navigation, and scripted focus management.',
+        details:
+          'Duplicate IDs break label relationships, fragment navigation, and scripted focus management.',
         selector: `#${id}`,
         tags: ['wcag', 'dom-integrity'],
         wcagCriteria: ['4.1.1', '4.1.2'],
@@ -290,7 +315,9 @@ function runSemanticStructureAudit(options = {}) {
     );
   }
 
-  const images = Array.from(document.querySelectorAll('img')).filter((element) => !matchesIgnoredSelector(element));
+  const images = Array.from(document.querySelectorAll('img')).filter(
+    (element) => !matchesIgnoredSelector(element),
+  );
   for (const image of images) {
     const role = image.getAttribute('role');
     const hidden = image.getAttribute('aria-hidden') === 'true';
@@ -304,7 +331,8 @@ function runSemanticStructureAudit(options = {}) {
           severity: 'high',
           title: 'Image without useful alt text',
           summary: 'An image is missing alt text.',
-          details: 'Content and UI images need text alternatives unless they are explicitly decorative.',
+          details:
+            'Content and UI images need text alternatives unless they are explicitly decorative.',
           selector: getSelectorHint(image),
           tags: ['wcag', 'media'],
           wcagCriteria: ['1.1.1'],
@@ -324,7 +352,9 @@ function runSemanticStructureAudit(options = {}) {
     '[role="link"]',
   ].join(', ');
 
-  for (const element of Array.from(document.querySelectorAll(interactiveSelector))) {
+  for (const element of Array.from(
+    document.querySelectorAll(interactiveSelector),
+  )) {
     if (matchesIgnoredSelector(element)) continue;
     if (element.closest('[aria-hidden="true"]')) continue;
 
@@ -336,7 +366,8 @@ function runSemanticStructureAudit(options = {}) {
           severity: 'high',
           title: 'Interactive control without accessible name',
           summary: 'An interactive element has no accessible name.',
-          details: 'Buttons, links, form fields, and disclosure controls need a programmatic label that matches what users see.',
+          details:
+            'Buttons, links, form fields, and disclosure controls need a programmatic label that matches what users see.',
           selector: getSelectorHint(element),
           tags: ['wcag', 'forms', 'controls'],
           wcagCriteria: ['4.1.2', '2.5.3'],
@@ -346,7 +377,9 @@ function runSemanticStructureAudit(options = {}) {
   }
 
   const formControls = Array.from(
-    document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select, textarea'),
+    document.querySelectorAll(
+      'input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select, textarea',
+    ),
   ).filter((element) => !matchesIgnoredSelector(element));
 
   for (const element of formControls) {
@@ -358,7 +391,8 @@ function runSemanticStructureAudit(options = {}) {
           severity: 'high',
           title: 'Form control without label',
           summary: 'A form control is missing a visible or programmatic label.',
-          details: 'Placeholder-only labeling breaks accessibility and generally performs poorly for comprehension.',
+          details:
+            'Placeholder-only labeling breaks accessibility and generally performs poorly for comprehension.',
           selector: getSelectorHint(element),
           tags: ['wcag', 'forms'],
           wcagCriteria: ['3.3.2', '4.1.2'],
@@ -384,7 +418,9 @@ function runSemanticStructureAudit(options = {}) {
   };
 
   if (!settings.quiet) {
-    console.groupCollapsed(`[Design Audit][Structure] ${report.issueCount} issue(s)`);
+    console.groupCollapsed(
+      `[Design Audit][Structure] ${report.issueCount} issue(s)`,
+    );
     if (report.issueCount > 0) console.table(report.issues);
     console.groupEnd();
   }

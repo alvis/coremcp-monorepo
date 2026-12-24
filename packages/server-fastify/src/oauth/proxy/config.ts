@@ -74,9 +74,21 @@ export interface OAuthProxyConfig {
   stateExpirySeconds?: number;
 }
 
-/**
- * Default configuration values for the OAuth proxy.
- */
+/** proxy settings and storage shared by the OAuth proxy request handlers */
+export interface ProxyHandlerContext {
+  /** OAuth proxy configuration */
+  config: OAuthProxyConfig;
+  /** storage adapter for local client registry and token mappings */
+  storage: ProxyStorageAdapter;
+}
+
+/** what the handlers of authorization responses need beyond storage and settings */
+export interface ProxyResponseContext extends ProxyHandlerContext {
+  /** issuer the proxy presents itself as, which its responses have to name (RFC 9207) */
+  baseUrl: string;
+}
+
+/** Default configuration values for the OAuth proxy. */
 export const DEFAULT_STATE_EXPIRY_SECONDS = 600;
 export const MINIMUM_STATE_SECRET_LENGTH = 32;
 

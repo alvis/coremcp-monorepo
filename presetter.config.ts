@@ -1,12 +1,10 @@
-
+import esm from '@presetter/preset-esm';
+import monorepo from '@presetter/preset-monorepo';
+import node from '@presetter/preset-node';
 import { preset } from 'presetter';
-import monorepo from 'presetter-preset-monorepo';
 
-import { name } from './package.json';
+import { name } from './package.json' with { type: 'json' };
 
 export default preset(name, {
-  extends: [monorepo],
-  variables: {
-    target: 'ES2024'
-  }
+  extends: [monorepo, node, esm],
 });

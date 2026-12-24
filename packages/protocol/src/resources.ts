@@ -3,6 +3,8 @@
  * @see https://modelcontextprotocol.io/specification/2025-11-25/server/resources
  */
 
+import type { CacheHint } from '#caching';
+import type { InputResponseParams } from '#input-required';
 import type { JsonifibleObject } from '#json';
 import type { JsonRpcRequestData, JsonRpcResultData } from '#jsonrpc';
 import type { Annotations, Cursor, Icon } from '#primitives';
@@ -95,7 +97,8 @@ export interface ListResourcesRequest extends JsonRpcRequestData {
  * server response containing available resources and optional pagination continuation _(since 2024-11-05)_
  * @see https://modelcontextprotocol.io/specification/2024-11-05/server/resources
  */
-export interface ListResourcesResult extends JsonRpcResultData {
+export interface ListResourcesResult
+  extends JsonRpcResultData, Partial<CacheHint> {
   /** cursor for fetching additional results if more are available */
   nextCursor?: Cursor;
   /** array of resources available from this server */
@@ -120,7 +123,8 @@ export interface ListResourceTemplatesRequest extends JsonRpcRequestData {
  * server response containing available resource templates and optional pagination continuation _(since 2024-11-05)_
  * @see https://modelcontextprotocol.io/specification/2024-11-05/server/resources
  */
-export interface ListResourceTemplatesResult extends JsonRpcResultData {
+export interface ListResourceTemplatesResult
+  extends JsonRpcResultData, Partial<CacheHint> {
   /** cursor for fetching additional results if more are available */
   nextCursor?: Cursor;
   /** array of resource templates available from this server */
@@ -135,7 +139,7 @@ export interface ReadResourceRequest extends JsonRpcRequestData {
   /** JSON-RPC method name for reading resources */
   method: 'resources/read';
   /** parameters specifying which resource to read */
-  params: {
+  params: InputResponseParams & {
     /** URI of the resource to read (server interprets the scheme) */
     uri: string;
   };
@@ -145,7 +149,8 @@ export interface ReadResourceRequest extends JsonRpcRequestData {
  * server response containing the actual content of a requested resource _(since 2024-11-05)_
  * @see https://modelcontextprotocol.io/specification/2024-11-05/server/resources
  */
-export interface ReadResourceResult extends JsonRpcResultData {
+export interface ReadResourceResult
+  extends JsonRpcResultData, Partial<CacheHint> {
   /** array of content blocks (text or binary) from the resource */
   contents: Array<TextResourceContents | BlobResourceContents>;
 }

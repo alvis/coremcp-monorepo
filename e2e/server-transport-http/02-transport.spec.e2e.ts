@@ -7,7 +7,10 @@
  * @see /e2e/interactions/02-transport.md for interaction specifications
  */
 
-import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 import { describe, it, expect } from 'vitest';
 
 import { serverHttpTest } from '../fixtures/http-test-fixtures';
@@ -124,7 +127,7 @@ describe('session management', () => {
       const result1 = await connector.readResource('test://info');
 
       expect(result1.contents[0]).toBeDefined();
-      expect('text' in result1.contents[0]).toBe(true);
+      expect('text' in result1.contents[0]!).toBe(true);
       const info1 = JSON.parse(
         (result1.contents[0] as TextResourceContents).text,
       ) as InfoResource;
@@ -136,7 +139,7 @@ describe('session management', () => {
       const result2 = await connector.readResource('test://info');
 
       expect(result2.contents[0]).toBeDefined();
-      expect('text' in result2.contents[0]).toBe(true);
+      expect('text' in result2.contents[0]!).toBe(true);
       const info2 = JSON.parse(
         (result2.contents[0] as TextResourceContents).text,
       ) as InfoResource;
@@ -162,7 +165,7 @@ describe('session management', () => {
       const result1 = await connector.readResource('test://info');
 
       expect(result1.contents[0]).toBeDefined();
-      expect('text' in result1.contents[0]).toBe(true);
+      expect('text' in result1.contents[0]!).toBe(true);
       const info1 = JSON.parse(
         (result1.contents[0] as TextResourceContents).text,
       ) as InfoResource;
@@ -174,7 +177,7 @@ describe('session management', () => {
       const result2 = await connector.readResource('test://info');
 
       expect(result2.contents[0]).toBeDefined();
-      expect('text' in result2.contents[0]).toBe(true);
+      expect('text' in result2.contents[0]!).toBe(true);
       const info2 = JSON.parse(
         (result2.contents[0] as TextResourceContents).text,
       ) as InfoResource;
@@ -215,16 +218,16 @@ describe('concurrent operations', () => {
       const echo2 = results[1] as { content?: Array<{ text: string }> };
 
       expect(echo1.content).toBeDefined();
-      expect(echo1.content![0].text).toBe('concurrent-1');
+      expect(echo1.content![0]!.text).toBe('concurrent-1');
 
       expect(echo2.content).toBeDefined();
-      expect(echo2.content![0].text).toBe('concurrent-2');
+      expect(echo2.content![0]!.text).toBe('concurrent-2');
 
       // verify add result
       const addResult = results[2] as { content?: Array<{ text: string }> };
 
       expect(addResult.content).toBeDefined();
-      expect(addResult.content![0].text).toBe('30');
+      expect(addResult.content![0]!.text).toBe('30');
 
       // verify list results are arrays
       expect(Array.isArray(results[3])).toBe(true);
@@ -255,7 +258,7 @@ describe('SSE via POST', () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
@@ -290,7 +293,6 @@ describe('GET SSE stream', () => {
       const rawSession = await createRawHttpSession(mcpEndpoint);
 
       const response = await fetch(mcpEndpoint, {
-        method: 'GET',
         headers: {
           'Accept': 'text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
@@ -358,7 +360,7 @@ describe('DELETE session', () => {
         headers: {
           'Content-Type': 'application/json',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
@@ -394,7 +396,7 @@ describe('MCP-Protocol-Version header', () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
@@ -468,7 +470,7 @@ describe('Origin validation', () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
           'Origin': 'http://evil.com',
         },
         body: JSON.stringify({
@@ -509,7 +511,7 @@ describe('notification POST response', () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
@@ -579,7 +581,7 @@ describe('health endpoint', () => {
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/streamableHttp.ts#L346-L361 (handleRequest routes by method)
        */
       // verify the MCP endpoint is reachable (400 is expected without session)
-      const response = await fetch(mcpEndpoint, { method: 'GET' });
+      const response = await fetch(mcpEndpoint);
 
       expect(
         response.ok || response.status === 400 || response.status === 405,

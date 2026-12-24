@@ -127,7 +127,7 @@ export class PromptManager {
    * @param serverName name of the server to query
    * @param promptName name of the prompt for completion
    * @param argument argument information with name and partial value
-   * @param argument.name name of the argument
+   * @param argument.name which prompt argument is being typed
    * @param argument.value partial value to complete
    * @returns promise resolving to completion suggestions
    * @throws {Error} if server not found or not connected

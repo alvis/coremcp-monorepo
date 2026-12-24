@@ -1,13 +1,17 @@
 /**
- * @file tests for McpConnector abstract class
  * @module spec/connector
+ * @file tests for McpConnector abstract class
  * @description
  * tests public and protected methods via TestConnector subclass.
  * covers connection lifecycle, request/notification handling,
  * and MCP protocol methods.
  */
 
-import { JSONRPC_VERSION, JsonRpcError } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  JsonRpcError,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 import { describe, it, expect, vi } from 'vitest';
 
 import {
@@ -21,8 +25,6 @@ import {
   testClientInfo,
   testInitializeResult,
 } from './fixtures/test-data';
-
-import type { JsonRpcMessage } from '@coremcp/protocol';
 
 // TEST SUITES //
 
@@ -39,21 +41,6 @@ describe('cl:McpConnector', () => {
         protocolVersion: null,
         isConnected: false,
         log,
-      });
-    });
-
-    it('should set client info and capabilities in initialize request', () => {
-      const connector = createConnector();
-
-      expect(connector.getInitializeRequest()).toEqual({
-        jsonrpc: JSONRPC_VERSION,
-        id: 0,
-        method: 'initialize',
-        params: {
-          protocolVersion: expect.any(String),
-          clientInfo: testClientInfo,
-          capabilities: testClientCapabilities,
-        },
       });
     });
   });
@@ -109,14 +96,16 @@ describe('cl:McpConnector', () => {
       });
 
       expect(connector.sentMessages).toEqual([
-        expect.objectContaining({
+        {
           jsonrpc: JSONRPC_VERSION,
+          id: 0,
           method: 'initialize',
-          params: expect.objectContaining({
+          params: {
+            protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
             clientInfo: testClientInfo,
             capabilities: testClientCapabilities,
-          }),
-        }),
+          },
+        },
         expect.objectContaining({
           jsonrpc: JSONRPC_VERSION,
           method: 'notifications/initialized',
@@ -174,6 +163,23 @@ describe('cl:McpConnector', () => {
       );
     });
 
+    it('should close the transport when the server refuses the connection', async () => {
+      const onTransportDisconnect = vi
+        .fn<() => Promise<void>>()
+        .mockRejectedValue(new Error('already gone'));
+      const connector = createConnector({
+        onTransportDisconnect,
+        onTransportSend: async () => {
+          throw new Error('refused');
+        },
+      });
+
+      await expect(connector.connect()).rejects.toThrow('refused');
+
+      expect(onTransportDisconnect).toHaveBeenCalledOnce();
+      expect(connector.info.isConnected).toBe(false);
+    });
+
     it('should convert non-Error connection failure to Error for logging', async () => {
       const log = vi.fn();
       const connector = createConnector({
@@ -215,6 +221,18 @@ describe('cl:McpConnector', () => {
         }),
       );
       expect(connector.status.status).toBe('disconnected');
+    });
+
+    it('should reject requests still waiting for an answer', async () => {
+      const connector = createAutoConnector();
+      await connector.connect();
+      const request = expect(connector.listTools()).rejects.toThrow(
+        'Disconnected from test-connector',
+      );
+
+      await connector.disconnect();
+
+      await request;
     });
 
     it('should be no-op when already disconnected', async () => {
@@ -260,7 +278,7 @@ describe('cl:McpConnector', () => {
         jsonrpc: JSONRPC_VERSION,
         id: 1,
         result: { data: 'response' },
-      } as JsonRpcMessage);
+      });
 
       const result = await requestPromise;
 
@@ -295,8 +313,8 @@ describe('cl:McpConnector', () => {
       await connector.receiveMessage({
         jsonrpc: JSONRPC_VERSION,
         id: 1,
-        error: { code: -32600, message: 'Invalid Request' },
-      } as JsonRpcMessage);
+        error: { code: -32_600, message: 'Invalid Request' },
+      });
 
       await expect(requestPromise).rejects.toThrow(JsonRpcError);
     });
@@ -309,7 +327,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result: testInitializeResult,
-            } as JsonRpcMessage);
+            });
           } else if (
             'method' in message &&
             message.method === 'notifications/initialized'
@@ -335,7 +353,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result: testInitializeResult,
-            } as JsonRpcMessage);
+            });
           } else if (
             'method' in message &&
             message.method === 'notifications/initialized'
@@ -405,7 +423,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result: testInitializeResult,
-            } as JsonRpcMessage);
+            });
           } else if ('method' in message && message.method === 'prompts/list') {
             callCount++;
             const result =
@@ -416,7 +434,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result,
-            } as JsonRpcMessage);
+            });
           }
         },
       });
@@ -613,7 +631,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result: testInitializeResult,
-            } as JsonRpcMessage);
+            });
           } else if ('method' in message && message.method === 'tools/list') {
             callCount++;
             const result =
@@ -624,7 +642,7 @@ describe('cl:McpConnector', () => {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               result,
-            } as JsonRpcMessage);
+            });
           }
         },
       });
@@ -850,7 +868,7 @@ describe('cl:McpConnector', () => {
         jsonrpc: JSONRPC_VERSION,
         id: 1,
         result: { data: 'success' },
-      } as JsonRpcMessage);
+      });
 
       await expect(requestPromise).resolves.toEqual({ data: 'success' });
     });
@@ -868,8 +886,8 @@ describe('cl:McpConnector', () => {
       await connector.receiveMessage({
         jsonrpc: JSONRPC_VERSION,
         id: 1,
-        error: { code: -32600, message: 'Test error' },
-      } as JsonRpcMessage);
+        error: { code: -32_600, message: 'Test error' },
+      });
 
       await expect(requestPromise).rejects.toThrow(JsonRpcError);
       expect(log).toHaveBeenCalledWith(
@@ -890,7 +908,7 @@ describe('cl:McpConnector', () => {
         id: 'server-req-1',
         method: 'sampling/createMessage',
         params: { prompt: 'test' },
-      } as JsonRpcMessage);
+      });
 
       expect(onRequest).toHaveBeenCalledWith({
         method: 'sampling/createMessage',
@@ -921,7 +939,7 @@ describe('cl:McpConnector', () => {
         id: 'server-req-1',
         method: 'sampling/createMessage',
         params: {},
-      } as JsonRpcMessage);
+      });
 
       await vi.waitFor(() => {
         expect(connector.sentMessages).toContainEqual(
@@ -944,7 +962,7 @@ describe('cl:McpConnector', () => {
         id: 'server-req-1',
         method: 'sampling/createMessage',
         params: {},
-      } as JsonRpcMessage);
+      });
 
       await vi.waitFor(() => {
         expect(connector.sentMessages).toContainEqual(
@@ -967,7 +985,7 @@ describe('cl:McpConnector', () => {
         jsonrpc: JSONRPC_VERSION,
         method: 'notifications/resources/updated',
         params: { uri: 'file://test.txt' },
-      } as JsonRpcMessage);
+      });
 
       expect(onNotification).toHaveBeenCalledWith({
         method: 'notifications/resources/updated',
@@ -985,7 +1003,7 @@ describe('cl:McpConnector', () => {
           jsonrpc: JSONRPC_VERSION,
           method: 'notifications/resources/updated',
           params: {},
-        } as JsonRpcMessage),
+        }),
       ).resolves.toBeUndefined();
 
       expect(log).toHaveBeenCalledWith(
@@ -993,6 +1011,32 @@ describe('cl:McpConnector', () => {
         expect.stringContaining('notification'),
         expect.any(Object),
       );
+    });
+  });
+
+  describe('mt:[onClose] (via closeTransport)', () => {
+    it('should reject pending requests when the transport closes by itself', async () => {
+      const connector = createAutoConnector();
+      await connectConnector(connector);
+      const pending = connector.sendRequest({
+        method: 'test/method',
+        params: {},
+      });
+
+      connector.closeTransport(new Error('Process exited'));
+
+      await expect(pending).rejects.toThrow('Process exited');
+      expect(connector.status.status).toBe('disconnected');
+    });
+
+    it('should connect again after the transport closed by itself', async () => {
+      const connector = createAutoConnector();
+      await connectConnector(connector);
+      connector.closeTransport(new Error('Process exited'));
+
+      const result = await connectConnector(connector);
+
+      expect(result).toEqual(testInitializeResult);
     });
   });
 

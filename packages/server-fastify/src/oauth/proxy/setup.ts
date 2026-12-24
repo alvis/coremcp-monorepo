@@ -33,9 +33,7 @@ const BEARER_PREFIX_LENGTH = 7;
 
 // TYPES //
 
-/**
- * options for setting up proxy auth
- */
+/** options for setting up proxy auth */
 export interface ProxyAuthSetupOptions {
   /** fastify instance to register routes on */
   fastify: FastifyInstance;
@@ -73,11 +71,9 @@ function hashToken(token: string): string {
  * @returns token string or null if not valid bearer token
  */
 function extractTokenFromHeader(authHeader: string | undefined): string | null {
-  if (!authHeader?.toLowerCase().startsWith('bearer ')) {
-    return null;
-  }
-
-  return authHeader.slice(BEARER_PREFIX_LENGTH);
+  return !authHeader?.toLowerCase().startsWith('bearer ')
+    ? null
+    : authHeader.slice(BEARER_PREFIX_LENGTH);
 }
 
 /**
@@ -177,9 +173,7 @@ function shouldSkipAuth(url: string): boolean {
   );
 }
 
-/**
- * token validation result
- */
+/** outcome of looking a bearer token up, ready to be reported */
 interface TokenValidationResult {
   valid: boolean;
   statusCode: number;
@@ -259,9 +253,9 @@ function validateScopes(
     return false;
   }
 
-  const clientScopes = clientScope.split(' ');
+  const clientScopes = new Set(clientScope.split(' '));
 
-  return requiredScopes.every((scope) => clientScopes.includes(scope));
+  return requiredScopes.every((scope) => clientScopes.has(scope));
 }
 
 // USER ID RESOLVER //
@@ -269,20 +263,21 @@ function validateScopes(
 /**
  * creates user ID resolver function for proxy mode
  * @param storage storage adapter
- * @param extractBearerToken function to extract bearer token
- * @param lastHeader function to get last header value
- * @param createUnauthorizedError function to create unauthorized error
+ * @param options request helpers supplied by the transport
+ * @param options.extractBearerToken reads the bearer token from an authorization header
+ * @param options.lastHeader picks the last value of a repeated header
+ * @param options.createUnauthorizedError builds the error thrown for unknown callers
  * @returns resolveUserId function
  */
 function createProxyUserIdResolver(
   storage: MemoryProxyStorageAdapter,
-  extractBearerToken: (header: string | undefined) => string | undefined,
-  lastHeader: (
-    headers: IncomingHttpHeaders,
-    header: string,
-  ) => string | undefined,
-  createUnauthorizedError: () => Error,
+  options: Pick<
+    ProxyAuthSetupOptions,
+    'extractBearerToken' | 'lastHeader' | 'createUnauthorizedError'
+  >,
 ): ResolveUserId {
+  const { extractBearerToken, lastHeader, createUnauthorizedError } = options;
+
   return async (request) => {
     const token = extractBearerToken(
       lastHeader(request.headers, 'authorization'),
@@ -310,18 +305,18 @@ function createProxyUserIdResolver(
 /**
  * registers proxy OAuth routes on fastify instance
  * @param fastify fastify instance
- * @param proxyConfig proxy configuration
- * @param storage storage adapter
+ * @param proxyConfig proxy configuration, including the storage adapter
  * @param getBaseUrl function to get base URL from request
  */
 function registerRoutes(
   fastify: FastifyInstance,
   proxyConfig: OAuthProxyConfig,
-  storage: MemoryProxyStorageAdapter,
   getBaseUrl: (request: FastifyRequest) => string,
 ): void {
+  const { storage } = proxyConfig;
+
   // get bound handlers for authorization flow
-  const handlers = createProxyHandlers(proxyConfig, storage);
+  const handlers = createProxyHandlers(proxyConfig, storage, getBaseUrl);
 
   void fastify.register(async (instance) => {
     // local client management //
@@ -331,9 +326,7 @@ function registerRoutes(
       await handleProxyClientRegistration(
         request as Parameters<typeof handleProxyClientRegistration>[0],
         reply,
-        proxyConfig,
-        storage,
-        baseUrl,
+        { config: proxyConfig, storage, baseUrl },
       );
     });
 
@@ -357,7 +350,7 @@ function registerRoutes(
 
     instance.get(PROXY_ROUTES.metadata, async (request, reply) => {
       const baseUrl = getBaseUrl(request);
-      await handleMetadata(request, reply, proxyConfig, baseUrl);
+      await handleMetadata(request, reply, { config: proxyConfig, baseUrl });
     });
   });
 }
@@ -367,19 +360,11 @@ function registerRoutes(
 /**
  * sets up OAuth proxy mode for external AS without dynamic client registration
  * handles client registration locally while proxying OAuth flows to external AS
- * @param options setup options
+ * @param options server to guard and the auth settings to apply
  * @returns resolveUserId function for extracting user ID from requests
  */
 export function setupProxyAuth(options: ProxyAuthSetupOptions): ResolveUserId {
-  const {
-    fastify,
-    auth,
-    baseUrl,
-    inferBaseUrl,
-    createUnauthorizedError,
-    extractBearerToken,
-    lastHeader,
-  } = options;
+  const { fastify, auth, baseUrl, inferBaseUrl } = options;
 
   const { config } = auth;
 
@@ -395,7 +380,7 @@ export function setupProxyAuth(options: ProxyAuthSetupOptions): ResolveUserId {
     baseUrl ?? inferBaseUrl(request);
 
   // register routes
-  registerRoutes(fastify, proxyConfig, storage, getBaseUrl);
+  registerRoutes(fastify, proxyConfig, getBaseUrl);
 
   // add token validation middleware
   const requiredScopes = auth.requiredScopes ?? ['mcp'];
@@ -403,10 +388,5 @@ export function setupProxyAuth(options: ProxyAuthSetupOptions): ResolveUserId {
   fastify.addHook('preHandler', middleware);
 
   // return user ID resolver
-  return createProxyUserIdResolver(
-    storage,
-    extractBearerToken,
-    lastHeader,
-    createUnauthorizedError,
-  );
+  return createProxyUserIdResolver(storage, options);
 }

@@ -18,10 +18,11 @@ import {
   waitForHttpTestServer,
   waitForServer,
 } from './index';
+import { EVERYTHING_SERVER_PATH } from './server-spawner';
 
 import type { ChildProcess } from 'node:child_process';
 
-import type { OnNotification, OnRequest } from '@coremcp/client';
+import type { OnNotification, OnRequest, ProtocolMode } from '@coremcp/client';
 import type { ClientCapabilities } from '@coremcp/protocol';
 
 // TYPES //
@@ -82,6 +83,8 @@ export interface ServerHttpClientContextOptions {
   fetch?: typeof globalThis.fetch;
   /** port of an existing server to connect to instead of spawning a new one */
   port?: number;
+  /** generation of the protocol to speak, with a session unless stated otherwise */
+  protocol?: ProtocolMode;
 }
 
 /** options for creating a server stdio client context */
@@ -92,6 +95,8 @@ export interface ServerStdioClientContextOptions {
   onRequest?: OnRequest;
   /** handler for server notifications */
   onNotification?: OnNotification;
+  /** generation of the protocol to speak, with a session unless stated otherwise */
+  protocol?: ProtocolMode;
 }
 
 /** options for creating client HTTP or stdio test contexts */
@@ -125,9 +130,9 @@ function createNoOpTokenStore(): NoOpTokenStore {
   return {
     getAccessToken: async () => null,
     getRefreshToken: async () => null,
-    setTokens: async () => {},
+    setTokens: async () => undefined,
     getTokenExpiration: async () => null,
-    clearTokens: async () => {},
+    clearTokens: async () => undefined,
   };
 }
 
@@ -200,7 +205,7 @@ export async function createClientHttpContext(
  * creates a client stdio context for testing StdioConnector against server-everything
  *
  * provides a configured StdioConnector that spawns the external server-everything
- * via npx in stdio mode. this ensures client-connector-stdio tests exercise the
+ * in stdio mode. this ensures client-connector-stdio tests exercise the
  * same reference server as client-connector-http tests.
  * the caller must call connector.connect() and is responsible for calling teardown.
  * @param options configuration for the client context
@@ -217,8 +222,8 @@ export function createClientStdioContext(
 
   const connector = new StdioConnector({
     name: name ?? 'everything-server',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-everything', 'stdio'],
+    command: process.execPath,
+    args: [EVERYTHING_SERVER_PATH, 'stdio'],
     clientInfo: CLIENT_INFO,
     capabilities,
     onRequest,
@@ -251,6 +256,7 @@ export async function createServerHttpClientContext(
     onNotification,
     fetch: customFetch,
     port: providedPort,
+    protocol = 'session',
   } = options;
 
   // when a custom fetch is provided (e.g. undici MockAgent interceptors),
@@ -265,7 +271,7 @@ export async function createServerHttpClientContext(
 
   const serverProcess = serverInfo.process;
   const baseUrl = customFetch
-    ? 'http://mock-server:0'
+    ? 'http://localhost:0'
     : `http://localhost:${serverInfo.port}`;
   const mcpEndpoint = `${baseUrl}/mcp`;
   const healthEndpoint = `${baseUrl}/health`;
@@ -281,6 +287,7 @@ export async function createServerHttpClientContext(
     capabilities,
     onRequest,
     onNotification,
+    protocol,
     fetch: customFetch,
     oauth: {
       onAuth: async () => {
@@ -324,6 +331,7 @@ export function createServerStdioClientContext(
     capabilities = { roots: { listChanged: true } },
     onRequest,
     onNotification,
+    protocol = 'session',
   } = options;
 
   const config = getStdioServerConfig();
@@ -336,6 +344,7 @@ export function createServerStdioClientContext(
     capabilities,
     onRequest,
     onNotification,
+    protocol,
   });
 
   const teardown = async (): Promise<void> => {

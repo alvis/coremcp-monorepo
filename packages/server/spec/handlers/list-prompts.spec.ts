@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { handleListPrompts } from '#handlers/list-prompts';
 
-import { abort, session, sessionWithPrompts } from '../fixtures';
+import { abort, channelId, session, sessionWithPrompts } from '../fixtures';
 
 type Params = Parameters<typeof handleListPrompts>[0];
 type Context = Parameters<typeof handleListPrompts>[1];
@@ -17,6 +17,7 @@ describe('fn:handleListPrompts', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListPrompts(params, context);
@@ -32,6 +33,7 @@ describe('fn:handleListPrompts', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleListPrompts(params, context);
@@ -52,6 +54,7 @@ describe('fn:handleListPrompts', () => {
         const context: Context = {
           session,
           abort,
+          channelId,
         };
 
         const result = await handleListPrompts(params, context);
@@ -69,6 +72,7 @@ describe('fn:handleListPrompts', () => {
       const context: Context = {
         session: sessionWithPrompts,
         abort,
+        channelId,
       };
 
       const result = await handleListPrompts(params, context);
@@ -90,6 +94,7 @@ describe('fn:handleListPrompts', () => {
       const context: Context = {
         session: sessionWithPrompts,
         abort,
+        channelId,
       };
 
       const result = await handleListPrompts(params, context);

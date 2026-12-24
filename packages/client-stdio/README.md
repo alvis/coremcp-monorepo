@@ -329,7 +329,7 @@ All communication uses newline-delimited JSON-RPC 2.0:
 The transport handles various error scenarios:
 
 - **Process spawn errors** → `error` event
-- **Process crashes** → `close` event with exit code
+- **Process crashes** → Pending requests reject with the exit code
 - **Malformed JSON** → Silently ignored (logged in debug mode)
 - **Stdin write errors** → Promise rejection
 

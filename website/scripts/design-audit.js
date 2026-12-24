@@ -21,7 +21,7 @@ function runDesignAudit(options = {}) {
   };
 
   const textIssueMeta = {
-    contrast: {
+    'contrast': {
       ruleId: 'text-contrast',
       title: 'Insufficient text contrast',
       category: 'text',
@@ -94,7 +94,7 @@ function runDesignAudit(options = {}) {
     }, {});
 
   const severityRank = (severity) =>
-    ({ critical: 0, high: 1, medium: 2, low: 3, info: 4 }[severity] ?? 2);
+    ({ critical: 0, high: 1, medium: 2, low: 3, info: 4 })[severity] ?? 2;
 
   const computeScore = (issues) => {
     const issuesByCategory = new Map();
@@ -108,39 +108,57 @@ function runDesignAudit(options = {}) {
 
     if (issuesByCategory.size === 0) return 100;
 
-    const categoryScores = Array.from(issuesByCategory.values()).map((categoryIssues) => {
-      const uniqueRules = new Map();
+    const categoryScores = Array.from(issuesByCategory.values()).map(
+      (categoryIssues) => {
+        const uniqueRules = new Map();
 
-      for (const issue of categoryIssues) {
-        const key = issue.ruleId || issue.title || 'unknown-rule';
-        const current = uniqueRules.get(key);
-        const currentRank = severityRank(issue.severity);
+        for (const issue of categoryIssues) {
+          const key = issue.ruleId || issue.title || 'unknown-rule';
+          const current = uniqueRules.get(key);
+          const currentRank = severityRank(issue.severity);
 
-        if (!current || currentRank < severityRank(current.severity)) {
-          uniqueRules.set(key, {
-            severity: issue.severity,
-            count: (current?.count || 0) + 1,
-          });
-        } else {
-          current.count += 1;
+          if (!current || currentRank < severityRank(current.severity)) {
+            uniqueRules.set(key, {
+              severity: issue.severity,
+              count: (current?.count || 0) + 1,
+            });
+          } else {
+            current.count += 1;
+          }
         }
-      }
 
-      const penalty = Array.from(uniqueRules.values()).reduce((sum, entry) => {
-        const weight = { critical: 22, high: 14, medium: 8, low: 4, info: 0 }[entry.severity] || 8;
-        return sum + Math.min(weight * 1.6, weight + (entry.count - 1) * (weight * 0.35));
-      }, 0);
+        const penalty = Array.from(uniqueRules.values()).reduce(
+          (sum, entry) => {
+            const weight =
+              { critical: 22, high: 14, medium: 8, low: 4, info: 0 }[
+                entry.severity
+              ] || 8;
+            return (
+              sum +
+              Math.min(
+                weight * 1.6,
+                weight + (entry.count - 1) * (weight * 0.35),
+              )
+            );
+          },
+          0,
+        );
 
-      return Math.max(0, Math.round(100 - Math.min(45, penalty)));
-    });
+        return Math.max(0, Math.round(100 - Math.min(45, penalty)));
+      },
+    );
 
-    return Math.round(categoryScores.reduce((sum, score) => sum + score, 0) / categoryScores.length);
+    return Math.round(
+      categoryScores.reduce((sum, score) => sum + score, 0) /
+        categoryScores.length,
+    );
   };
 
   const computeRiskLevel = (issues) => {
     const counts = countBy(issues, (issue) => issue.severity || 'medium');
 
-    if ((counts.critical || 0) >= 1 || (counts.high || 0) >= 4) return 'critical';
+    if ((counts.critical || 0) >= 1 || (counts.high || 0) >= 4)
+      return 'critical';
     if ((counts.high || 0) >= 1 || (counts.medium || 0) >= 6) return 'high';
     if ((counts.medium || 0) >= 1 || (counts.low || 0) >= 4) return 'medium';
     return 'low';
@@ -212,7 +230,10 @@ function runDesignAudit(options = {}) {
   const categories = {};
   const issues = [];
 
-  if (settings.categories.includes('text') && typeof window.runWcagTextAudit === 'function') {
+  if (
+    settings.categories.includes('text') &&
+    typeof window.runWcagTextAudit === 'function'
+  ) {
     const report = normalizeTextIssues(
       window.runWcagTextAudit({
         quiet: true,
@@ -223,7 +244,10 @@ function runDesignAudit(options = {}) {
     issues.push(...report.issues);
   }
 
-  if (settings.categories.includes('structure') && typeof window.runSemanticStructureAudit === 'function') {
+  if (
+    settings.categories.includes('structure') &&
+    typeof window.runSemanticStructureAudit === 'function'
+  ) {
     const report = window.runSemanticStructureAudit({
       quiet: true,
       ...settings.structure,
@@ -232,7 +256,10 @@ function runDesignAudit(options = {}) {
     issues.push(...report.issues);
   }
 
-  if (settings.categories.includes('interaction') && typeof window.runInteractionAudit === 'function') {
+  if (
+    settings.categories.includes('interaction') &&
+    typeof window.runInteractionAudit === 'function'
+  ) {
     const report = window.runInteractionAudit({
       quiet: true,
       ...settings.interaction,
@@ -241,7 +268,10 @@ function runDesignAudit(options = {}) {
     issues.push(...report.issues);
   }
 
-  if (settings.categories.includes('mobile') && typeof window.runMobileLayoutAudit === 'function') {
+  if (
+    settings.categories.includes('mobile') &&
+    typeof window.runMobileLayoutAudit === 'function'
+  ) {
     const report = window.runMobileLayoutAudit({
       quiet: true,
       ...settings.mobile,
@@ -250,7 +280,10 @@ function runDesignAudit(options = {}) {
     issues.push(...report.issues);
   }
 
-  if (settings.categories.includes('visual') && typeof window.runVisualLayoutAudit === 'function') {
+  if (
+    settings.categories.includes('visual') &&
+    typeof window.runVisualLayoutAudit === 'function'
+  ) {
     const report = window.runVisualLayoutAudit({
       quiet: true,
       ...settings.visual,
@@ -260,7 +293,8 @@ function runDesignAudit(options = {}) {
   }
 
   const sortedIssues = [...issues].sort((left, right) => {
-    const severityDiff = severityRank(left.severity) - severityRank(right.severity);
+    const severityDiff =
+      severityRank(left.severity) - severityRank(right.severity);
     if (severityDiff !== 0) return severityDiff;
     return (left.ruleId || '').localeCompare(right.ruleId || '');
   });
@@ -281,9 +315,18 @@ function runDesignAudit(options = {}) {
       score: computeScore(sortedIssues),
       riskLevel: computeRiskLevel(sortedIssues),
       issueCount: sortedIssues.length,
-      countsBySeverity: countBy(sortedIssues, (issue) => issue.severity || 'medium'),
-      countsByCategory: countBy(sortedIssues, (issue) => issue.category || 'uncategorized'),
-      countsByRuleId: countBy(sortedIssues, (issue) => issue.ruleId || 'unknown-rule'),
+      countsBySeverity: countBy(
+        sortedIssues,
+        (issue) => issue.severity || 'medium',
+      ),
+      countsByCategory: countBy(
+        sortedIssues,
+        (issue) => issue.category || 'uncategorized',
+      ),
+      countsByRuleId: countBy(
+        sortedIssues,
+        (issue) => issue.ruleId || 'unknown-rule',
+      ),
       topIssues: sortedIssues.slice(0, 12),
     },
   };

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ExternalError } from '#errors';
 import { fetchResourceMetadata } from '#oauth/resource-metadata';
@@ -86,6 +86,22 @@ describe('fn:fetchResourceMetadata', () => {
     );
 
     const result = await fetchResourceMetadata(resourceUrl);
+
+    expect(result).toEqual(metadata);
+  });
+
+  it('should fall back when the scoped endpoint answers with a web page', async () => {
+    const metadata = { resource: 'https://mcp.example.com/mcp' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/mcp')
+          ? new Response('<html></html>')
+          : Response.json(metadata),
+      ),
+    );
+
+    const result = await fetchResourceMetadata('https://mcp.example.com/mcp');
 
     expect(result).toEqual(metadata);
   });

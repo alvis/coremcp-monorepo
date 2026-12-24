@@ -35,7 +35,7 @@ const createSSEEvent = (overrides?: {
     const dataLines = Array.isArray(overrides.data)
       ? overrides.data
       : [overrides.data];
-    dataLines.forEach((line) => lines.push(`data: ${line}`));
+    lines.push(...dataLines.map((line) => `data: ${line}`));
   }
 
   if (overrides?.id !== undefined) {
@@ -142,7 +142,7 @@ describe('fn:parseSSE', () => {
   it('should validate retry values', () => {
     // valid retry values
     expect(parseSSE('retry: 0\ndata: test')?.retry).toBe(0);
-    expect(parseSSE('retry: 123.456\ndata: test')?.retry).toBe(123.456);
+    expect(parseSSE('retry: 123.456\ndata: test')?.retry).toBeCloseTo(123.456);
 
     // invalid retry values are ignored
     expect(parseSSE('retry: -100\ndata: test')?.retry).toBeUndefined();
@@ -379,6 +379,22 @@ describe('fn:processSSEStream', () => {
     });
   });
 
+  it('should separate events with CRLF line endings, even when split', async () => {
+    const onMessage = vi.fn();
+    const stream = createMockStream([
+      'event: message\r\ndata: {"id": 1}\r',
+      '\n\r\ndata: {"id": 2}\r\n\r\n',
+    ]);
+
+    await processSSEStream({
+      stream,
+      metadata: { eventCount: 0 },
+      onMessage,
+    });
+
+    expect(onMessage.mock.calls).toEqual([[{ id: 1 }], [{ id: 2 }]]);
+  });
+
   it('should handle chunked events across boundaries', async () => {
     const onMessage = vi.fn();
     const eventData = createSSEEvent({
@@ -509,7 +525,8 @@ describe('fn:handleStream', () => {
             controller.error(new Error('Connection failed'));
           },
         });
-      } else if (attempt === 1) {
+      }
+      if (attempt === 1) {
         // second attempt succeeds
         return createMockStream([eventData + '\n\n']);
       }

@@ -1,6 +1,6 @@
 /**
- * @file test connector fixture for McpConnector testing
  * @module spec/fixtures/connector
+ * @file test connector fixture for McpConnector testing
  * @description
  * provides a concrete TestConnector implementation for testing the abstract
  * McpConnector class. exposes protected methods and captures sent messages.
@@ -12,7 +12,7 @@ import { McpConnector } from '#connector';
 import {
   connect,
   disconnect,
-  initializeRequest,
+  onClose,
   onMessage,
   send,
   status,
@@ -24,11 +24,7 @@ import {
   testInitializeResult,
 } from './test-data';
 
-import type {
-  InitializeResult,
-  JsonRpcMessage,
-  JsonRpcRequestEnvelope,
-} from '@coremcp/protocol';
+import type { InitializeResult, JsonRpcMessage } from '@coremcp/protocol';
 
 import type { McpConnectorParams, Status } from '#types';
 
@@ -90,15 +86,14 @@ export class TestConnector extends McpConnector {
   }
 
   /**
-   * get the current initialize request envelope for verification.
+   * simulate the transport closing by itself.
+   * @param reason why the transport closed
    */
-  public getInitializeRequest(): JsonRpcRequestEnvelope {
-    return this[initializeRequest];
+  public closeTransport(reason: Error): void {
+    this[onClose](reason);
   }
 
-  /**
-   * get the internal status symbol value for testing status transitions.
-   */
+  /** get the internal status symbol value for testing status transitions. */
   public getInternalStatus(): Status {
     return this[status];
   }
@@ -111,18 +106,14 @@ export class TestConnector extends McpConnector {
     this[status] = newStatus;
   }
 
-  /**
-   * clear captured messages for test isolation.
-   */
+  /** clear captured messages for test isolation. */
   public clearSentMessages(): void {
     this.sentMessages.length = 0;
   }
 
-  /** implement abstract connect - calls optional hook and sends initialize request */
+  /** implement abstract connect - calls optional hook */
   protected async [connect](): Promise<void> {
     await this.#onTransportConnect?.();
-    // subclasses must send the initialize request after connecting transport
-    await this[send](this[initializeRequest]);
   }
 
   /** implement abstract disconnect - calls optional hook */
@@ -154,6 +145,7 @@ export const createConnector = (
     name: TEST_SERVER_NAME,
     clientInfo: testClientInfo,
     capabilities: testClientCapabilities,
+    protocol: 'session',
     ...overrides,
   });
 };
@@ -170,13 +162,14 @@ export const createAutoConnector = (
     name: TEST_SERVER_NAME,
     clientInfo: testClientInfo,
     capabilities: testClientCapabilities,
+    protocol: 'session',
     onTransportSend: async (message: JsonRpcMessage) => {
       if ('method' in message && message.method === 'initialize') {
         await connector.receiveMessage({
           jsonrpc: JSONRPC_VERSION,
           id: message.id,
           result: testInitializeResult,
-        } as JsonRpcMessage);
+        });
       }
     },
     ...overrides,
@@ -199,13 +192,14 @@ export const createMethodResponder = (
     name: TEST_SERVER_NAME,
     clientInfo: testClientInfo,
     capabilities: testClientCapabilities,
+    protocol: 'session',
     onTransportSend: async (message: JsonRpcMessage) => {
       if ('method' in message && message.method === 'initialize') {
         await connector.receiveMessage({
           jsonrpc: JSONRPC_VERSION,
           id: message.id,
           result: testInitializeResult,
-        } as JsonRpcMessage);
+        });
       } else if ('method' in message && message.method === method) {
         await connector.receiveMessage({
           jsonrpc: JSONRPC_VERSION,

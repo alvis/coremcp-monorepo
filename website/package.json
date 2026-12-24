@@ -5,15 +5,22 @@
   "description": "Documentation website for CoreMCP",
   "license": "MIT",
   "scripts": {
-    "start": "docusaurus start",
-    "dev": "docusaurus start",
-    "build": "docusaurus build",
-    "serve": "docusaurus serve",
-    "clear": "docusaurus clear",
-    "typecheck": "tsc --noEmit",
     "audit:design": "node ./scripts/design-audit-cli.mjs",
-    "test": "vitest run --configLoader runner"
+    "build": "docusaurus build",
+    "clear": "docusaurus clear",
+    "dev": "docusaurus start",
+    "lint": "run lint --",
+    "prepare": "run prepare",
+    "serve": "docusaurus serve",
+    "start": "docusaurus start",
+    "test": "run test --",
+    "typecheck": "run typecheck --"
   },
+  "browserslist": [
+    "> 0.5% and supports css-cascade-layers",
+    "not dead",
+    "not and_uc > 0"
+  ],
   "dependencies": {
     "@docusaurus/core": "^3.10.2",
     "@docusaurus/faster": "^3.10.2",
@@ -29,19 +36,13 @@
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "^3.10.2",
-    "@docusaurus/tsconfig": "^3.10.2",
     "@docusaurus/types": "^3.10.2",
+    "@presetter/preset-react": "catalog:project",
     "@types/react": "^19.0.0",
     "playwright-core": "^1.59.1",
-    "presetter-preset-react": "catalog:project",
-    "typescript": "^5.9.0"
+    "typescript": "catalog:project"
   },
   "engines": {
-    "node": ">=20"
-  },
-  "browserslist": [
-    "> 0.5% and supports css-cascade-layers",
-    "not dead",
-    "not and_uc > 0"
-  ]
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
+  }
 }

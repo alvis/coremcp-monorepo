@@ -88,7 +88,7 @@ describe('prompts/get', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const firstMessage = result.messages[0];
+      const firstMessage = result.messages[0]!;
       expect(firstMessage.role).toBe('user');
       expect(firstMessage.content).toBeDefined();
 
@@ -117,7 +117,7 @@ describe('prompts/get', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const content = result.messages[0].content as TextContent;
+      const content = result.messages[0]!.content as TextContent;
       expect(content.type).toBe('text');
       expect(content.text).toContain('Alice');
     },
@@ -143,7 +143,7 @@ describe('prompts/get', () => {
       expect(result.messages).toBeDefined();
       expect(result.messages.length).toBeGreaterThanOrEqual(1);
 
-      const content = result.messages[0].content as TextContent;
+      const content = result.messages[0]!.content as TextContent;
       expect(content.type).toBe('text');
       // formal long message should be more verbose
       expect(content.text.length).toBeGreaterThan(20);

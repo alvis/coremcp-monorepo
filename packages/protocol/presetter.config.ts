@@ -3,7 +3,7 @@ import { asset, preset } from 'presetter';
 
 import monorepo from '../../presetter.config';
 
-import { name } from './package.json';
+import { name } from './package.json' with { type: 'json' };
 
 import type { Linter } from 'eslint';
 

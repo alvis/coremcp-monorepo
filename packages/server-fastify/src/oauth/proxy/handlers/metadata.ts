@@ -17,14 +17,14 @@ import type { ProxyAuthServerMetadataWire } from '../types';
  * Combines proxy endpoints with external AS metadata to present a unified view.
  * @param _request fastify request object (unused)
  * @param reply fastify reply object
- * @param config OAuth proxy configuration
- * @param baseUrl server base URL for endpoint construction
+ * @param context proxy settings the metadata is built from
+ * @param context.config OAuth proxy configuration
+ * @param context.baseUrl server base URL for endpoint construction
  */
 export async function handleMetadata(
   _request: FastifyRequest,
   reply: FastifyReply,
-  config: OAuthProxyConfig,
-  baseUrl: string,
+  { config, baseUrl }: { config: OAuthProxyConfig; baseUrl: string },
 ): Promise<void> {
   // build merged metadata response
   // the proxy presents itself as the authorization server to clients
@@ -49,6 +49,9 @@ export async function handleMetadata(
       'client_secret_post',
     ],
     'code_challenge_methods_supported': ['S256', 'plain'],
+
+    // responses name the proxy as their issuer (RFC 9207)
+    'authorization_response_iss_parameter_supported': true,
 
     // scopes from config if available
     'scopes_supported': config.allowedScopes,

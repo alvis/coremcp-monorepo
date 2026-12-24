@@ -10,7 +10,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import { createServerStdioClientContext } from '../fixtures/index';
 
-import type { LoggingMessageNotification, McpLogLevel, McpServerNotification } from '@coremcp/protocol';
+import type { McpLogLevel, McpServerNotification } from '@coremcp/protocol';
 
 import type { ServerStdioClientContext } from '../fixtures/index';
 
@@ -60,9 +60,7 @@ describe('server-transport-stdio / logging', () => {
      * @see https://modelcontextprotocol.io/specification/2025-11-25/server/utilities/logging#setting-log-level
      * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/server.ts#L122-L132 (_registerLoggingHandler)
      */
-    await expect(
-      ctx.connector.setLogLevel('warning'),
-    ).resolves.toBeUndefined();
+    await expect(ctx.connector.setLogLevel('warning')).resolves.toBeUndefined();
   });
 
   it('should set log level to error [LOGGING-001]', async () => {
@@ -176,16 +174,13 @@ describe('server-transport-stdio / logging', () => {
 
         // verify the error-level notification is present
         const errorNotifications = logNotifications.filter(
-          (n) =>
-            n.method === 'notifications/message' &&
-            (n as LoggingMessageNotification).params.level === 'error',
+          (n) => n.params.level === 'error',
         );
         expect(errorNotifications.length).toBeGreaterThanOrEqual(1);
 
         // verify lower-priority levels (below warning) are filtered out
         const infoNotifications = logNotifications.filter(
-          (n) =>
-            (n as LoggingMessageNotification).params.level === 'info',
+          (n) => n.params.level === 'info',
         );
         expect(infoNotifications).toHaveLength(0);
       } finally {
@@ -231,8 +226,7 @@ describe('server-transport-stdio / logging', () => {
         expect(logNotifications.length).toBeGreaterThanOrEqual(1);
 
         // verify the notification payload structure
-        const logNotification =
-          logNotifications[0] as LoggingMessageNotification;
+        const logNotification = logNotifications[0]!;
         expect(logNotification.params).toBeDefined();
         expect(logNotification.params.level).toBe('info');
         expect(logNotification.params.data).toBe('payload test message');
@@ -289,7 +283,7 @@ describe('server-transport-stdio / logging', () => {
 
         const logNotifications = notifications.filter(
           (n) => n.method === 'notifications/message',
-        ) as LoggingMessageNotification[];
+        );
 
         const receivedLevels = logNotifications.map((n) => n.params.level);
 

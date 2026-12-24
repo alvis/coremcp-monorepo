@@ -50,9 +50,7 @@ describe('progress with known total', () => {
         port: inject('coreMcpPort'),
         onNotification: async (notification: McpServerNotification) => {
           if (notification.method === 'notifications/progress') {
-            progressNotifications.push(
-              notification.params as ProgressNotificationParams,
-            );
+            progressNotifications.push(notification.params);
           }
         },
       });
@@ -73,7 +71,7 @@ describe('progress with known total', () => {
           content: Array<{ type: string; text: string }>;
         };
 
-        expect(callResult.content[0].text).toContain('Operation completed');
+        expect(callResult.content[0]!.text).toContain('Operation completed');
 
         // verify progress notifications were received
         expect(progressNotifications.length).toBeGreaterThan(0);
@@ -85,21 +83,20 @@ describe('progress with known total', () => {
         }
 
         // verify all notifications carry the same token (they belong to one request)
-        const firstToken = progressNotifications[0].progressToken;
+        const firstToken = progressNotifications[0]!.progressToken;
         for (const notification of progressNotifications) {
           expect(notification.progressToken).toBe(firstToken);
         }
 
         // verify progress strictly monotonically increases (spec: "MUST increase")
         for (let i = 1; i < progressNotifications.length; i++) {
-          expect(progressNotifications[i].progress).toBeGreaterThan(
-            progressNotifications[i - 1].progress,
+          expect(progressNotifications[i]!.progress).toBeGreaterThan(
+            progressNotifications[i - 1]!.progress,
           );
         }
 
         // verify total is present (server sends total = 5)
-        const lastNotification =
-          progressNotifications[progressNotifications.length - 1];
+        const lastNotification = progressNotifications.at(-1)!;
         expect(lastNotification.total).toBeDefined();
         expect(lastNotification.total).toBe(5);
       } finally {
@@ -129,9 +126,7 @@ describe('progress with unknown total', () => {
         port: inject('coreMcpPort'),
         onNotification: async (notification: McpServerNotification) => {
           if (notification.method === 'notifications/progress') {
-            progressNotifications.push(
-              notification.params as ProgressNotificationParams,
-            );
+            progressNotifications.push(notification.params);
           }
         },
       });
@@ -150,7 +145,7 @@ describe('progress with unknown total', () => {
           content: Array<{ type: string; text: string }>;
         };
 
-        expect(callResult.content[0].text).toContain('Operation completed');
+        expect(callResult.content[0]!.text).toContain('Operation completed');
 
         // verify progress notifications were received
         expect(progressNotifications.length).toBeGreaterThan(0);
@@ -166,8 +161,8 @@ describe('progress with unknown total', () => {
           expect(typeof notification.progress).toBe('number');
         }
         for (let i = 1; i < progressNotifications.length; i++) {
-          expect(progressNotifications[i].progress).toBeGreaterThan(
-            progressNotifications[i - 1].progress,
+          expect(progressNotifications[i]!.progress).toBeGreaterThan(
+            progressNotifications[i - 1]!.progress,
           );
         }
       } finally {
@@ -184,7 +179,7 @@ describe('progress resets timeout', () => {
       ' -- requires per-request timeout configuration in HttpMcpConnector' +
       ' (e.g., 3s timeout with a 6s operation; progress keeps it alive)',
     async () => {
-      // SPEC ALIGNMENT: TODO
+      // SPEC ALIGNMENT: PENDING
       /**
        * The spec states senders and receivers SHOULD track active progress tokens and
        * recommends implementation of timeout management. This is a client-side behavior
@@ -195,7 +190,6 @@ describe('progress resets timeout', () => {
        * 2. Call slow-operation tool that takes 6s but sends progress notifications every 1s
        * 3. Verify the request completes successfully (timeout was reset by each progress notification)
        * 4. Verify that without progress notifications, the same timeout causes the request to fail
-       *
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/progress
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts#L859-L893
        */

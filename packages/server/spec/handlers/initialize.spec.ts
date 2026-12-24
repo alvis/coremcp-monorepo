@@ -5,6 +5,7 @@ import { handleInitialize } from '#handlers/initialize';
 
 import {
   abort,
+  channelId,
   legacyInitializeParams,
   legacySession,
   minimalSession,
@@ -28,6 +29,7 @@ describe('fn:handleInitialize', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleInitialize(standardInitializeParams, context);
@@ -46,6 +48,7 @@ describe('fn:handleInitialize', () => {
       const context: Context = {
         session: sessionWithDifferentVersion,
         abort,
+        channelId,
       };
 
       const result = await handleInitialize(legacyInitializeParams, context);
@@ -63,6 +66,7 @@ describe('fn:handleInitialize', () => {
       const context: Context = {
         session: sessionWithEmptyCapabilities,
         abort,
+        channelId,
       };
 
       const result = await handleInitialize(params, context);
@@ -80,6 +84,7 @@ describe('fn:handleInitialize', () => {
       const context: Context = {
         session: sessionWithCustomServerInfo,
         abort,
+        channelId,
       };
 
       const result = await handleInitialize(params, context);
@@ -107,6 +112,7 @@ describe('fn:handleInitialize', () => {
         const requestContext: Context = {
           session: testSession,
           abort,
+          channelId,
         };
 
         const result = await handleInitialize(params, requestContext);
@@ -124,6 +130,7 @@ describe('fn:handleInitialize', () => {
       const context: Context = {
         session: sessionWithComplexCapabilities,
         abort,
+        channelId,
       };
 
       const result = await handleInitialize(params, context);
@@ -147,6 +154,7 @@ describe('fn:handleInitialize', () => {
       const context: Context = {
         session: minimalSession,
         abort,
+        channelId,
       };
 
       const result = await handleInitialize(params, context);
@@ -169,11 +177,13 @@ describe('fn:handleInitialize', () => {
       const context1: Context = {
         session,
         abort,
+        channelId,
       };
 
       const context2: Context = {
         session: sessionWithUser,
         abort,
+        channelId,
       };
 
       const result1 = await handleInitialize(params1, context1);
@@ -208,6 +218,7 @@ describe('fn:handleInitialize', () => {
         const requestContext: Context = {
           session: sessionWithClientInfo,
           abort,
+          channelId,
         };
 
         const result = await handleInitialize(params, requestContext);
@@ -229,6 +240,7 @@ describe('fn:handleInitialize', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleInitialize(params, context);
@@ -251,6 +263,7 @@ describe('fn:handleInitialize', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       const result = await handleInitialize(params, context);
@@ -274,6 +287,7 @@ describe('fn:handleInitialize', () => {
           const context: Context = {
             session: s,
             abort,
+            channelId,
           };
 
           return handleInitialize(params, context);
@@ -302,6 +316,7 @@ describe('fn:handleInitialize', () => {
       const context: Context = {
         session: sessionWithInstructions,
         abort,
+        channelId,
       };
 
       const result = await handleInitialize(standardInitializeParams, context);

@@ -18,7 +18,7 @@ describe('Forwarder', () => {
 
       // decode and verify
       const encoded = header.slice(6);
-      const decoded = Buffer.from(encoded, 'base64').toString('utf-8');
+      const decoded = Buffer.from(encoded, 'base64').toString('utf8');
 
       expect(decoded).toBe('client-id:client-secret');
     });
@@ -27,7 +27,7 @@ describe('Forwarder', () => {
       const header = createBasicAuthHeader('client:id', 'secret=value');
 
       const encoded = header.slice(6);
-      const decoded = Buffer.from(encoded, 'base64').toString('utf-8');
+      const decoded = Buffer.from(encoded, 'base64').toString('utf8');
 
       expect(decoded).toBe('client:id:secret=value');
     });
@@ -170,7 +170,7 @@ describe('Forwarder', () => {
   });
 
   describe('fn:forwardJsonRequest', () => {
-    const originalFetch = globalThis.fetch;
+    const originalFetch = fetch;
 
     beforeEach(() => {
       vi.resetAllMocks();
@@ -190,9 +190,11 @@ describe('Forwarder', () => {
 
       const result = await forwardJsonRequest<{ data: string }>(
         'https://example.com/api',
-        'POST',
-        { 'X-Custom': 'header' },
-        { key: 'value' },
+        {
+          method: 'POST',
+          headers: { 'X-Custom': 'header' },
+          body: { key: 'value' },
+        },
       );
 
       expect(result.success).toBe(true);
@@ -220,11 +222,9 @@ describe('Forwarder', () => {
           }),
       });
 
-      const result = await forwardJsonRequest(
-        'https://example.com/api',
-        'POST',
-        {},
-      );
+      const result = await forwardJsonRequest('https://example.com/api', {
+        method: 'POST',
+      });
 
       expect(result.success).toBe(false);
       expect(result.statusCode).toBe(400);
@@ -238,11 +238,9 @@ describe('Forwarder', () => {
         .fn()
         .mockRejectedValue(new Error('Connection refused'));
 
-      const result = await forwardJsonRequest(
-        'https://example.com/api',
-        'GET',
-        {},
-      );
+      const result = await forwardJsonRequest('https://example.com/api', {
+        method: 'GET',
+      });
 
       expect(result.success).toBe(false);
       expect(result.statusCode).toBe(500);
@@ -252,7 +250,7 @@ describe('Forwarder', () => {
   });
 
   describe('fn:forwardFormRequest', () => {
-    const originalFetch = globalThis.fetch;
+    const originalFetch = fetch;
 
     beforeEach(() => {
       vi.resetAllMocks();

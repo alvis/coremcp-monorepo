@@ -106,7 +106,7 @@ const FACTS: Fact[] = [
 /** lets a visitor follow an old or a new client through a deploy */
 export const Stateless: FC = () => {
   const [selected, setSelected] = useState(0);
-  const { label, hops } = JOURNEYS[selected];
+  const { label, hops } = JOURNEYS[selected]!;
 
   return (
     <Section className={styles.stateless} id="stateless">

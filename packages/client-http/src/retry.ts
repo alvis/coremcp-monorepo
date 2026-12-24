@@ -30,9 +30,7 @@ export type RetryMeta = RetryConfig & {
   error: unknown;
 };
 
-/**
- * options for configuring retry behavior
- */
+/** options for configuring retry behavior */
 export interface RetryOptions extends Partial<Omit<RetryConfig, 'attempt'>> {
   /** optional logging function */
   log?: Log;
@@ -194,7 +192,7 @@ export async function retry<R>(
  * @param params execution parameters
  * @param params.fn function to execute
  * @param params.meta metadata for logging
- * @param params.abortSignal abort signal
+ * @param params.abortSignal stops waiting and retrying once aborted
  * @param params.log logger function
  * @returns promise resolving to function result
  */

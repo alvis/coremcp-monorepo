@@ -53,11 +53,11 @@ describe('OAuth Errors', () => {
     });
 
     it('should build header with error', () => {
-      const result = buildWWWAuthenticateHeader(
-        'MCP Server',
-        'invalid_token',
-        'Token expired',
-      );
+      const result = buildWWWAuthenticateHeader({
+        realm: 'MCP Server',
+        error: 'invalid_token',
+        errorDescription: 'Token expired',
+      });
 
       expect(result).toContain('Bearer realm="MCP Server"');
       expect(result).toContain('error="invalid_token"');
@@ -65,13 +65,12 @@ describe('OAuth Errors', () => {
     });
 
     it('should build header with scope parameter', () => {
-      const result = buildWWWAuthenticateHeader(
-        'MCP Server',
-        'insufficient_scope',
-        'Requires mcp:admin scope',
-        undefined,
-        'mcp:admin',
-      );
+      const result = buildWWWAuthenticateHeader({
+        realm: 'MCP Server',
+        error: 'insufficient_scope',
+        errorDescription: 'Requires mcp:admin scope',
+        scope: 'mcp:admin',
+      });
 
       expect(result).toContain('Bearer realm="MCP Server"');
       expect(result).toContain('error="insufficient_scope"');
@@ -80,12 +79,12 @@ describe('OAuth Errors', () => {
     });
 
     it('should build header with authz_server parameter', () => {
-      const result = buildWWWAuthenticateHeader(
-        'MCP Server',
-        'invalid_token',
-        'Token validation failed',
-        'https://auth.example.com',
-      );
+      const result = buildWWWAuthenticateHeader({
+        realm: 'MCP Server',
+        error: 'invalid_token',
+        errorDescription: 'Token validation failed',
+        authzServer: 'https://auth.example.com',
+      });
 
       expect(result).toContain('Bearer realm="MCP Server"');
       expect(result).toContain('error="invalid_token"');
@@ -94,13 +93,13 @@ describe('OAuth Errors', () => {
     });
 
     it('should build header with all parameters', () => {
-      const result = buildWWWAuthenticateHeader(
-        'MCP Server',
-        'insufficient_scope',
-        'Access denied',
-        'https://auth.example.com',
-        'mcp:admin',
-      );
+      const result = buildWWWAuthenticateHeader({
+        realm: 'MCP Server',
+        error: 'insufficient_scope',
+        errorDescription: 'Access denied',
+        authzServer: 'https://auth.example.com',
+        scope: 'mcp:admin',
+      });
 
       expect(result).toContain('Bearer realm="MCP Server"');
       expect(result).toContain('error="insufficient_scope"');

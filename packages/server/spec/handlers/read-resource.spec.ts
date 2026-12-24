@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { handleReadResource } from '#handlers/read-resource';
 
-import { abort, session } from '../fixtures';
+import { abort, channelId, session } from '../fixtures';
 
 type Params = Parameters<typeof handleReadResource>[0];
 type Context = Parameters<typeof handleReadResource>[1];
@@ -17,6 +17,7 @@ describe('fn:handleReadResource', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleReadResource(params, context)).rejects.toThrow(
@@ -32,6 +33,7 @@ describe('fn:handleReadResource', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleReadResource(params, context)).rejects.toThrow(
@@ -47,6 +49,7 @@ describe('fn:handleReadResource', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleReadResource(params, context)).rejects.toThrow(
@@ -65,6 +68,7 @@ describe('fn:handleReadResource', () => {
         const context: Context = {
           session,
           abort,
+          channelId,
         };
 
         await expect(handleReadResource(params, context)).rejects.toThrow(

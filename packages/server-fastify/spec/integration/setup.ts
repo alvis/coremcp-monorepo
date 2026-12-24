@@ -2,9 +2,7 @@ import type { McpServer } from '@coremcp/server';
 
 import type { HTTPTransport, HTTPTransportOptions } from '#http';
 
-/**
- * configuration options for test server instances
- */
+/** configuration options for test server instances */
 export interface TestServerOptions {
   /** port number for the test server */
   port?: number;
@@ -16,15 +14,13 @@ export interface TestServerOptions {
   transportOptions?: Partial<HTTPTransportOptions>;
 }
 
-/**
- * test server instance with cleanup function
- */
+/** test server instance with cleanup function */
 export interface TestServerInstance {
   /** http transport instance */
   transport: HTTPTransport;
-  /** mcp server instance */
+  /** running server the tests talk to */
   mcpServer: McpServer;
-  /** server base url */
+  /** origin the server listens on */
   baseUrl: string;
   /** cleanup function to stop server and release resources */
   cleanup: () => Promise<void>;
@@ -32,7 +28,7 @@ export interface TestServerInstance {
 
 /**
  * starts a test server with http transport for integration testing
- * @param options - configuration options for the test server
+ * @param options configuration options for the test server
  * @returns test server instance with cleanup function
  */
 export async function startTestServer(
@@ -49,7 +45,7 @@ export async function startTestServer(
   });
 
   const authMode = options.authMode ?? 'anonymous';
-  const port = options.port ?? Math.floor(Math.random() * 50000) + 10000;
+  const port = options.port ?? Math.floor(Math.random() * 50_000) + 10_000;
   const host = options.host ?? 'localhost';
 
   const transportOptions: Partial<HTTPTransportOptions> = {

@@ -63,6 +63,5 @@ export async function listPrompts(sendRequest: SendRequest): Promise<Prompt[]> {
     sendRequest,
     'prompts/list',
     (result) => result.prompts,
-    (result) => result.nextCursor,
   );
 }

@@ -9,9 +9,11 @@
 
 import { spawn } from 'node:child_process';
 
-import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-
 
 import {
   createServerStdioClientContext,
@@ -128,7 +130,7 @@ describe('server-transport-stdio / 02-transport', () => {
 
       expect(result.contents).toHaveLength(1);
 
-      const content = result.contents[0];
+      const content = result.contents[0]!;
       expect(content.uri).toBe('test://text/1');
       expect(content.mimeType).toBe('text/plain');
       expect('text' in content && content.text).toContain(
@@ -150,7 +152,7 @@ describe('server-transport-stdio / 02-transport', () => {
 
       expect(result.contents).toHaveLength(1);
 
-      const content = result.contents[0];
+      const content = result.contents[0]!;
       expect(content.uri).toBe('test://binary/1');
       expect(content.mimeType).toBe('image/png');
       expect('blob' in content && content.blob).toBeDefined();
@@ -311,7 +313,7 @@ describe('server-transport-stdio / 02-transport', () => {
           id: 1,
           method: 'initialize',
           params: {
-            protocolVersion: LATEST_PROTOCOL_VERSION,
+            protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
             capabilities: {},
             clientInfo: CLIENT_INFO,
           },
@@ -373,7 +375,7 @@ describe('server-transport-stdio / 02-transport', () => {
       const errorResponse = await parseErrorPromise;
 
       expect(errorResponse.error).toBeDefined();
-      expect(errorResponse.error!.code).toBe(-32700);
+      expect(errorResponse.error!.code).toBe(-32_700);
 
       serverProcess.kill('SIGTERM');
     }, 30_000);

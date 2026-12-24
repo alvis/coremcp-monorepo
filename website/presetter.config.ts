@@ -1,29 +1,27 @@
+import react from '@presetter/preset-react';
 import { preset } from 'presetter';
-import react from 'presetter-preset-react';
 
-import packageJson from './package.json';
 import monorepo from '../presetter.config';
 
-export default preset(packageJson.name, {
+import { name } from './package.json' with { type: 'json' };
+
+export default preset(name, {
   extends: [monorepo, react],
-  assets: {
-    '.gitignore': ['/.docusaurus', '/build'],
-    'tsconfig.build.json': null,
-    'tsconfig.json': () => ({
-      extends: '@docusaurus/tsconfig',
-      compilerOptions: {
-        baseUrl: '.',
-        strict: true,
+  override: {
+    assets: {
+      '.gitignore': ['/.docusaurus', '/build'],
+      // the audit scripts are plain javascript, which the typed rules can't check
+      'eslint.config.ts': { default: [{ ignores: ['scripts/**'] }] },
+      // docusaurus bundles the site, so nothing is emitted by typescript
+      'tsconfig.build.json': null,
+      'tsconfig.json': {
+        compilerOptions: {
+          strict: true,
+          lib: ['DOM', 'DOM.Iterable'],
+          paths: { '@site/*': ['./*'] },
+        },
+        exclude: ['.docusaurus', 'build'],
       },
-      include: [
-        'src/**/*.ts',
-        'src/**/*.tsx',
-        'spec/**/*.ts',
-        'docs/**/*.md',
-        'docs/**/*.mdx',
-        'docusaurus.config.ts',
-        'sidebars.ts',
-      ],
-    }),
+    },
   },
 });

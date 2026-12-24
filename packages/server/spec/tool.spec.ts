@@ -1,4 +1,4 @@
-import { Ajv } from 'ajv';
+import { Ajv2020 } from 'ajv/dist/2020.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ServerTool } from '#tool';
@@ -9,12 +9,12 @@ import type { SupportedVersion } from '#tool';
 
 const compileFn = vi.fn();
 
-vi.mock('ajv', () => {
+vi.mock('ajv/dist/2020.js', () => {
   const AjvImpl = vi.fn(function (this: { compile: typeof compileFn }) {
     this.compile = compileFn;
   });
 
-  return { Ajv: AjvImpl };
+  return { Ajv2020: AjvImpl };
 });
 
 interface TestInput {
@@ -113,7 +113,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: executeFn,
       });
       const input = { input: 'test-value' };
@@ -140,7 +140,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: executeFn,
       });
       const input = { input: 'invalid-input' };
@@ -164,7 +164,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: executeFn2,
       });
       const input = { input: 'test-value' };
@@ -245,6 +245,18 @@ describe('cl:ServerTool', () => {
       });
     });
 
+    it('should leave out task support for version 2026-07-28', () => {
+      const spec = new ServerTool({
+        name: 'slow-tool',
+        inputSchema: { type: 'object', properties: {}, required: [] },
+        execution: { taskSupport: 'optional' },
+        execute: async () => ({}),
+      });
+
+      expect(spec.toSpec('2025-11-25')).toHaveProperty('execution');
+      expect(spec.toSpec('2026-07-28')).not.toHaveProperty('execution');
+    });
+
     it('should return spec for version 2025-06-18', () => {
       const spec = tool.toSpec('2025-06-18');
 
@@ -313,7 +325,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: vi.fn(),
       });
 
@@ -431,7 +443,7 @@ describe('cl:ServerTool', () => {
       const serverTool = new ServerTool(params);
       expect(serverTool).toBeDefined();
 
-      expect(Ajv).toHaveBeenCalled();
+      expect(Ajv2020).toHaveBeenCalled();
       expect(compile).toHaveBeenCalledWith(inputSchema);
     });
 
@@ -446,7 +458,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: vi.fn().mockResolvedValue({}),
       });
 
@@ -483,7 +495,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: vi.fn().mockResolvedValue({ result: 'test' }),
       });
 
@@ -513,7 +525,7 @@ describe('cl:ServerTool', () => {
             input: { type: 'string' as const },
           },
           required: [] as string[],
-        } as Tool['inputSchema'],
+        },
         execute: vi.fn().mockResolvedValue({ result: 'test' }),
       });
 

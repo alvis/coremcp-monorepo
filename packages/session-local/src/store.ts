@@ -136,11 +136,8 @@ export class LocalSessionStore extends SessionStore {
 
     // if lastEventId not found, return all events (client may be out of sync)
     const lastIndex = events.findIndex((e) => e.id === lastEventId);
-    if (lastIndex === -1) {
-      return events;
-    }
 
-    return events.slice(lastIndex + 1);
+    return lastIndex === -1 ? events : events.slice(lastIndex + 1);
   }
 
   /**
@@ -245,8 +242,8 @@ export class LocalSessionStore extends SessionStore {
   /**
    * gets the file path for a timestamp index entry
    * @param timestamp the last activity timestamp
-   * @param sessionId the session ID
-   * @returns the timestamp index file path
+   * @param sessionId identifies the session the entry points to
+   * @returns location of the empty file marking the activity
    */
   #getTimestampIndexFilePath(timestamp: number, sessionId: string): string {
     return join(this.#timestampIndexDir, `${timestamp}-${sessionId}`);
@@ -254,7 +251,7 @@ export class LocalSessionStore extends SessionStore {
 
   /**
    * updates the timestamp index for a session
-   * @param sessionId the session ID
+   * @param sessionId identifies the session that was active
    * @param newTimestamp the new last activity timestamp
    * @param oldTimestamp the previous timestamp to remove
    */
@@ -266,12 +263,12 @@ export class LocalSessionStore extends SessionStore {
     await mkdir(this.#timestampIndexDir, { recursive: true });
     await this.#removeTimestampIndex(sessionId, oldTimestamp);
     const indexFile = this.#getTimestampIndexFilePath(newTimestamp, sessionId);
-    await writeFile(indexFile, '', 'utf-8');
+    await writeFile(indexFile, '', 'utf8');
   }
 
   /**
    * lists all timestamp files for a given session
-   * @param sessionId the session ID
+   * @param sessionId identifies the session to look up
    * @returns array of timestamps from the index directory
    */
   async #listTimestampFiles(sessionId: string): Promise<number[]> {
@@ -280,13 +277,13 @@ export class LocalSessionStore extends SessionStore {
     return files
       .map((file) => SESSION_TIMESTAMP_REGEX.exec(file))
       .filter((match): match is RegExpExecArray => match?.[2] === sessionId)
-      .map((match) => parseInt(match[1], 10))
-      .filter((timestamp) => !isNaN(timestamp));
+      .map((match) => Number(match[1]))
+      .filter((timestamp) => !Number.isNaN(timestamp));
   }
 
   /**
    * removes timestamp index entries for a session
-   * @param sessionId the session ID
+   * @param sessionId identifies the session to clean up
    * @param timestamp optional specific timestamp to remove; if not provided, removes all timestamps for the session
    */
   async #removeTimestampIndex(
@@ -306,9 +303,7 @@ export class LocalSessionStore extends SessionStore {
 
   // directory Management //
 
-  /**
-   * ensures the store directory and timestamp index directory exist
-   */
+  /** ensures the store directory and timestamp index directory exist */
   async #ensureDirectory(): Promise<void> {
     try {
       await access(this.#storeDirectory);
@@ -322,9 +317,7 @@ export class LocalSessionStore extends SessionStore {
     }
   }
 
-  /**
-   * ensures the timestamp index is initialized by rebuilding it if necessary
-   */
+  /** ensures the timestamp index is initialized by rebuilding it if necessary */
   async #ensureTimestampIndex(): Promise<void> {
     try {
       await stat(this.#timestampIndexDir);
@@ -347,7 +340,7 @@ export class LocalSessionStore extends SessionStore {
         await writeFile(
           this.#getTimestampIndexFilePath(lastActivity, sessionId),
           '',
-          'utf-8',
+          'utf8',
         );
       }
     }
@@ -355,9 +348,7 @@ export class LocalSessionStore extends SessionStore {
 
   // cleanup Operations //
 
-  /**
-   * cleans up expired sessions based on the configured timeout
-   */
+  /** cleans up expired sessions based on the configured timeout */
   async #cleanupSessions(): Promise<void> {
     if (!this.#sessionTimeout) {
       return;
@@ -365,13 +356,12 @@ export class LocalSessionStore extends SessionStore {
     const now = Date.now();
     await this.#ensureTimestampIndex();
     for (const file of await readdir(this.#timestampIndexDir)) {
-      const match = SESSION_TIMESTAMP_REGEX.exec(file);
-      if (!match) {
+      const [, timestamp, sessionId] = SESSION_TIMESTAMP_REGEX.exec(file) ?? [];
+      if (!timestamp || !sessionId) {
         continue;
       }
-      const lastActivity = parseInt(match[1], 10);
-      const sessionId = match[2];
-      if (isNaN(lastActivity)) {
+      const lastActivity = Number(timestamp);
+      if (Number.isNaN(lastActivity)) {
         continue;
       }
       if (now - lastActivity > this.#sessionTimeout) {
@@ -385,9 +375,7 @@ export class LocalSessionStore extends SessionStore {
 
   // fs watch //
 
-  /**
-   * ensures a file system watcher is active for monitoring session directory
-   */
+  /** ensures a file system watcher is active for monitoring session directory */
   #ensureWatcher(): void {
     if (this.#watchController) {
       return;

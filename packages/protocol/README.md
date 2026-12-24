@@ -21,9 +21,9 @@ import {
 } from '@coremcp/protocol';
 
 // Type-safe MCP message handling
-// Also supports older versions: 2024-11-05, 2025-03-26, 2025-06-18
-const validator = await getVersionedValidators('2025-11-25');
-const validatedMessage = validator.validateCallToolRequest(request);
+// Also supports older versions: 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25
+const { requests } = await getVersionedValidators('2026-07-28');
+const validatedMessage = requests['tools/call'](message);
 ```
 
 ---
@@ -85,26 +85,36 @@ import {
 // Validate incoming JSON-RPC messages
 const message = validateJsonRpcMessage(rawJsonData);
 
-// Get protocol-specific validators (also supports 2024-11-05, 2025-03-26, 2025-06-18)
-const validators = await getVersionedValidators('2025-11-25');
-const toolRequest = validators.validateCallToolRequest(message);
+// Get protocol-specific validators
+const { requests, results } = await getVersionedValidators('2026-07-28');
+const toolRequest = requests['tools/call'](message);
 ```
 
-### Protocol Version Negotiation
+### Protocol Versions
+
+MCP 2026-07-28 removed the `initialize` handshake: every request names its own protocol version and client capabilities in `_meta`. Earlier versions agree on both once, when a session opens. The versions are exported in two groups, because a server answers them differently.
+
+| Export                        | Versions                                       | How the version is agreed on               |
+| ----------------------------- | ---------------------------------------------- | ------------------------------------------ |
+| `STATELESS_PROTOCOL_VERSIONS` | 2026-07-28                                     | Carried by each request, under `META_KEYS` |
+| `SESSION_PROTOCOL_VERSIONS`   | 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 | Negotiated by `initialize`                 |
+| `SUPPORTED_PROTOCOL_VERSIONS` | All of the above                               |                                            |
 
 ```typescript
 import {
+  META_KEYS,
   negotiateProtocolVersion,
-  SUPPORTED_PROTOCOL_VERSIONS,
+  SESSION_PROTOCOL_VERSIONS,
 } from '@coremcp/protocol';
 
-// Supported versions: 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25
-const clientVersion = '2025-11-25';
+// 2026-07-28: the request says which version it is written for
+const version = request.params._meta[META_KEYS.PROTOCOL_VERSION];
+
+// earlier versions: the server answers with the newest version both sides know
 const negotiated = negotiateProtocolVersion(
-  clientVersion,
-  SUPPORTED_PROTOCOL_VERSIONS,
+  '2025-11-25',
+  SESSION_PROTOCOL_VERSIONS,
 );
-// Returns highest mutually supported version
 ```
 
 ### Error Handling
@@ -161,10 +171,11 @@ try {
 | ---------- | ------ | ---------------------------------------- |
 | 2024-11-05 | ✅     | Initial MCP specification                |
 | 2025-03-26 | ✅     | Enhanced capabilities and error handling |
-| 2025-06-18 | ✅     | Latest with improved streaming support   |
+| 2025-06-18 | ✅     | Improved streaming support               |
 | 2025-11-25 | ✅     | Tasks, richer metadata, Streamable HTTP  |
+| 2026-07-28 | ✅     | Stateless requests, discovery, caching   |
 
-The package automatically selects the appropriate schema and validators based on the negotiated protocol version.
+`getVersionedValidators` selects the schema for a version and compiles it once. A method the version does not define is rejected with an error naming both.
 
 ---
 

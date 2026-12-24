@@ -10,16 +10,14 @@ import {
 import type { TokenInfo } from '#oauth/types';
 /**
  * creates a mock introspection response for testing
- * @param active - whether the token is active
- * @param overrides - partial token info properties to override defaults
+ * @param overrides partial token info properties to override defaults
  * @returns token info object
  */
 function createIntrospectionResponse(
-  active: boolean,
   overrides?: Partial<TokenInfo>,
 ): TokenInfo {
   return {
-    active,
+    active: true,
     scope: 'mcp read',
     client_id: 'test-client',
     exp: Math.floor(Date.now() / 1000) + 3600,
@@ -64,7 +62,7 @@ describe('automatic endpoint discovery', () => {
       .reply(HTTP_OK, () => wellKnownMetadata);
 
     // mock introspection request
-    const activeToken = createIntrospectionResponse(true, {
+    const activeToken = createIntrospectionResponse({
       scope: 'mcp read',
       client_id: 'test-client',
     });
@@ -118,7 +116,7 @@ describe('automatic endpoint discovery', () => {
       .reply(HTTP_OK, () => oidcMetadata);
 
     // mock introspection request
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
 
     mockAgent
       .get('https://auth.example.com')
@@ -158,7 +156,7 @@ describe('automatic endpoint discovery', () => {
       })
       .reply(HTTP_OK, () => metadata);
 
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
 
     // multiple introspection calls should use cached endpoint
     mockAgent
@@ -192,7 +190,7 @@ describe('automatic endpoint discovery', () => {
       },
     };
 
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
 
     // no discovery calls should be made
     mockAgent
@@ -297,7 +295,7 @@ describe('automatic endpoint discovery', () => {
       })
       .reply(HTTP_OK, () => metadata);
 
-    const activeToken = createIntrospectionResponse(true, {
+    const activeToken = createIntrospectionResponse({
       scope: 'mcp read',
     });
 

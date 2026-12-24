@@ -32,29 +32,26 @@ const sessionContext: SessionContext = {};
 const notificationMessage: JsonRpcMessage = {
   jsonrpc: JSONRPC_VERSION,
   method: 'notifications/tools/list_changed',
-} as JsonRpcMessage;
+};
 
 const responseMessage: JsonRpcMessage = {
   jsonrpc: JSONRPC_VERSION,
   id: 'req-1',
   result: { tools: [] },
-} as JsonRpcMessage;
+};
 
 // HELPERS //
 
 const createTestSession = (): Session =>
   new Session(sessionData, sessionContext);
 
-const createTestContext = (
-  overrides: Partial<ConnectionContext> = {},
-): ConnectionContext => ({
+const createTestContext = (): ConnectionContext => ({
   channelId: 'test-channel',
   sessionId: 'test-session',
   transport: 'sse',
   abortSignal: new AbortController().signal,
   waitUntilClosed: new Promise(() => {}),
   write: vi.fn(async () => {}),
-  ...overrides,
 });
 
 // MOCKS //

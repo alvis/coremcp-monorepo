@@ -270,9 +270,7 @@ export function registerProxyRoutes(
   };
 }
 
-/**
- * collection of all proxy route handlers
- */
+/** collection of all proxy route handlers */
 export interface ProxyRouteHandlers {
   /** handles client registration */
   handleClientRegistration: HandleClientRegistration;

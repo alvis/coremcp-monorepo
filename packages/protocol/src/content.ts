@@ -3,9 +3,9 @@
  * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/content
  */
 
+import type { JsonifibleObject, JsonifibleValue } from '#json';
 import type { Annotations, Role } from '#primitives';
 import type { BlobResourceContents, TextResourceContents } from '#resources';
-import type { JsonifibleObject } from '#json';
 
 /** textual content that can be processed directly by LLMs and displayed to users _(since 2024-11-05)_ */
 export type TextContent = {
@@ -104,7 +104,7 @@ export type ToolResultContent = {
   /** unstructured result content */
   content: ContentBlock[];
   /** structured tool output */
-  structuredContent?: JsonifibleObject;
+  structuredContent?: JsonifibleValue;
   /** whether the tool use resulted in an error */
   isError?: boolean;
   /** protocol metadata for preserving provider details */
@@ -121,7 +121,7 @@ export type ContentBlock =
 
 /** message structure used for LLM sampling requests containing role and content _(since 2024-11-05)_ */
 export type SamplingMessage = {
-  /** the message content */
+  /** one or more blocks making up what was said */
   content:
     | TextContent
     | ImageContent

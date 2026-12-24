@@ -52,7 +52,7 @@ export class ConnectionManager {
 
   /**
    * creates a new connection manager instance
-   * @param params - configuration parameters for the connection manager
+   * @param params configuration parameters for the connection manager
    */
   constructor(params: ConnectionManagerParams) {
     this.#info = params.info;
@@ -114,7 +114,7 @@ export class ConnectionManager {
 
   /** disconnects from all connected servers and cleans up resources */
   public async disconnectAll(): Promise<void> {
-    const promises = Array.from(this.#connectors.values()).map(async (server) =>
+    const promises = Array.from(this.#connectors.values(), async (server) =>
       server.disconnect(),
     );
     await Promise.all(promises);
@@ -135,7 +135,7 @@ export class ConnectionManager {
    * @returns a record of server names to connector instances
    */
   public listServers(): Record<string, McpConnector> {
-    return Object.fromEntries(this.#connectors.entries());
+    return Object.fromEntries(this.#connectors);
   }
 
   /**
@@ -143,7 +143,7 @@ export class ConnectionManager {
    * @param level the log level to set
    */
   public async setLogLevel(level: McpLogLevel): Promise<void> {
-    const promises = Array.from(this.#connectors.values()).map(async (server) =>
+    const promises = Array.from(this.#connectors.values(), async (server) =>
       server.setLogLevel(level),
     );
     await Promise.all(promises);

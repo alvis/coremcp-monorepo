@@ -25,22 +25,16 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "build": "run build",
-    "coverage": "run coverage --",
     "lint": "run lint --",
     "prepare": "run prepare",
-    "test": "vitest run --config vitest.config.e2e.ts",
-    "test:watch": "vitest --config vitest.config.e2e.ts",
-    "watch": "run watch"
-  },
-  "lint-staged": {
-    "*": "true"
+    "test": "run test --",
+    "test:e2e": "run test:e2e --",
+    "typecheck": "run typecheck --"
   },
   "browserslist": [
     "node > 22"
   ],
   "devDependencies": {
-    "@modelcontextprotocol/server-everything": "*",
     "@coremcp/client": "workspace:*",
     "@coremcp/client-http": "workspace:*",
     "@coremcp/client-stdio": "workspace:*",
@@ -49,9 +43,12 @@
     "@coremcp/server": "workspace:*",
     "@coremcp/server-fastify": "workspace:*",
     "@coremcp/server-stdio": "workspace:*",
+    "@modelcontextprotocol/server-everything": "2026.1.26",
+    "@modelcontextprotocol/server-everything-stateless": "npm:@modelcontextprotocol/server-everything@2.5.0",
+    "tsx": "catalog:test",
     "undici": "catalog:test"
   },
   "engines": {
-    "node": ">20"
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   }
 }

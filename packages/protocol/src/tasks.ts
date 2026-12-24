@@ -9,11 +9,7 @@ import type { Cursor } from '#primitives';
 
 /** lifecycle states for a task */
 export type TaskStatus =
-  | 'working'
-  | 'input_required'
-  | 'completed'
-  | 'failed'
-  | 'cancelled';
+  'working' | 'input_required' | 'completed' | 'failed' | 'cancelled';
 
 /** metadata used to request task-augmented execution */
 export type TaskMetadata = {
@@ -66,9 +62,8 @@ export interface GetTaskPayloadRequest extends JsonRpcRequestData {
 }
 
 /** payload associated with a completed task */
-export interface GetTaskPayloadResult extends JsonRpcResultData {
-  [key: string]: JsonifibleValue;
-}
+export type GetTaskPayloadResult = JsonRpcResultData &
+  Record<string, JsonifibleValue>;
 
 /** request to cancel a task */
 export interface CancelTaskRequest extends JsonRpcRequestData {

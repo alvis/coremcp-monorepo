@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { SUPPORTED_PROTOCOL_VERSIONS } from '#constants';
+import {
+  SESSION_PROTOCOL_VERSIONS,
+  SUPPORTED_PROTOCOL_VERSIONS,
+} from '#constants';
 
 import { getVersionedValidators, validateJsonRpcMessage } from '#validations';
 
@@ -340,15 +343,17 @@ describe('fn:getVersionedValidators', () => {
             ).not.toThrow();
 
             // test with optional params if provided
-            if (optionalParams) {
-              const messageWithOptional = {
-                ...validMessage,
-                params: { ...validMessage.params, ...optionalParams },
-              };
-              expect(() =>
-                validateFn(messageWithOptional as JsonRpcMessage),
-              ).not.toThrow();
+            if (!optionalParams) {
+              return;
             }
+
+            const messageWithOptional = {
+              ...validMessage,
+              params: { ...validMessage.params, ...optionalParams },
+            };
+            expect(() =>
+              validateFn(messageWithOptional as JsonRpcMessage),
+            ).not.toThrow();
           });
 
           if (invalidMessages) {
@@ -360,7 +365,7 @@ describe('fn:getVersionedValidators', () => {
                 ) => void;
 
                 expect(() => validateFn(message as JsonRpcMessage)).toThrow(
-                  new RegExp(`Validation error for \\w+`),
+                  new RegExp(String.raw`Validation error for \w+`),
                 );
               });
             });
@@ -392,7 +397,7 @@ describe('fn:getVersionedValidators', () => {
                 ) => void;
 
                 expect(() => validateFn(message as JsonRpcMessage)).toThrow(
-                  new RegExp(`Validation error for \\w+`),
+                  new RegExp(String.raw`Validation error for \w+`),
                 );
               });
             });
@@ -424,7 +429,7 @@ describe('fn:getVersionedValidators', () => {
                 ) => void;
 
                 expect(() => validateFn(message as JsonRpcMessage)).toThrow(
-                  new RegExp(`Validation error for \\w+`),
+                  new RegExp(String.raw`Validation error for \w+`),
                 );
               });
             });
@@ -554,7 +559,7 @@ describe('fn:getVersionedValidators', () => {
         params: {
           name: 'data-processor',
           arguments: {
-            data: 'x'.repeat(10000),
+            data: 'x'.repeat(10_000),
           },
         },
       };
@@ -564,7 +569,7 @@ describe('fn:getVersionedValidators', () => {
       ).not.toThrow();
     });
 
-    it('should validate across all supported protocol versions', async () => {
+    it('should validate a ping across all session protocol versions', async () => {
       const message: JsonRpcMessage = {
         jsonrpc: '2.0',
         id: 1,
@@ -572,7 +577,7 @@ describe('fn:getVersionedValidators', () => {
         params: {},
       };
 
-      for (const version of SUPPORTED_PROTOCOL_VERSIONS) {
+      for (const version of SESSION_PROTOCOL_VERSIONS) {
         const validators = await getVersionedValidators(version);
         expect(() => validators.requests.ping(message)).not.toThrow();
       }
@@ -788,11 +793,9 @@ describe('fn:validateJsonRpcMessage', () => {
 
     it('should handle deeply nested params', () => {
       const createDeepObject = (depth: number): any => {
-        if (depth === 0) {
-          return { value: 'deep' };
-        }
-
-        return { nested: createDeepObject(depth - 1) };
+        return depth === 0
+          ? { value: 'deep' }
+          : { nested: createDeepObject(depth - 1) };
       };
 
       const validMessage = {

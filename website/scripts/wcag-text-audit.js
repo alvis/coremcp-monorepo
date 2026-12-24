@@ -52,7 +52,9 @@ function runWcagTextAudit(options = {}) {
     const match = value.match(/rgba?\(([^)]+)\)/);
     if (!match) return null;
 
-    const parts = match[1].split(',').map((part) => Number.parseFloat(part.trim()));
+    const parts = match[1]
+      .split(',')
+      .map((part) => Number.parseFloat(part.trim()));
     const [r, g, b, a = 1] = parts;
 
     return {
@@ -67,9 +69,18 @@ function runWcagTextAudit(options = {}) {
     const alpha = foreground.a + background.a * (1 - foreground.a);
 
     return {
-      r: ((foreground.r * foreground.a) + (background.r * background.a * (1 - foreground.a))) / alpha,
-      g: ((foreground.g * foreground.a) + (background.g * background.a * (1 - foreground.a))) / alpha,
-      b: ((foreground.b * foreground.a) + (background.b * background.a * (1 - foreground.a))) / alpha,
+      r:
+        (foreground.r * foreground.a +
+          background.r * background.a * (1 - foreground.a)) /
+        alpha,
+      g:
+        (foreground.g * foreground.a +
+          background.g * background.a * (1 - foreground.a)) /
+        alpha,
+      b:
+        (foreground.b * foreground.a +
+          background.b * background.a * (1 - foreground.a)) /
+        alpha,
       a: alpha,
     };
   };
@@ -102,14 +113,18 @@ function runWcagTextAudit(options = {}) {
   };
 
   const getBodyBackground = () => {
-    const bodyColor = parseColor(getComputedStyle(document.body).backgroundColor);
+    const bodyColor = parseColor(
+      getComputedStyle(document.body).backgroundColor,
+    );
 
-    return bodyColor ?? {
-      r: 255,
-      g: 255,
-      b: 255,
-      a: 1,
-    };
+    return (
+      bodyColor ?? {
+        r: 255,
+        g: 255,
+        b: 255,
+        a: 1,
+      }
+    );
   };
 
   const normalizeOverride = (override) => {
@@ -130,7 +145,8 @@ function runWcagTextAudit(options = {}) {
     };
   };
 
-  const selectorBackgrounds = settings.selectorBackgrounds.map(normalizeOverride);
+  const selectorBackgrounds =
+    settings.selectorBackgrounds.map(normalizeOverride);
 
   const ignoredSelectors = settings.ignoreSelectors.filter(Boolean);
 
@@ -138,7 +154,9 @@ function runWcagTextAudit(options = {}) {
     ignoredSelectors.some((selector) => element.closest(selector));
 
   const isVisibleLeafTextElement = (element) => {
-    const text = (element.innerText || element.textContent || '').trim().replace(/\s+/g, ' ');
+    const text = (element.innerText || element.textContent || '')
+      .trim()
+      .replace(/\s+/g, ' ');
     if (text.length < settings.minTextLength) return false;
 
     const style = getComputedStyle(element);
@@ -161,14 +179,22 @@ function runWcagTextAudit(options = {}) {
       1,
       Math.min(
         window.innerWidth - 1,
-        rect.left + Math.min(Math.max(rect.width * settings.sampleXRatio, 4), rect.width - 1),
+        rect.left +
+          Math.min(
+            Math.max(rect.width * settings.sampleXRatio, 4),
+            rect.width - 1,
+          ),
       ),
     );
     const y = Math.max(
       1,
       Math.min(
         window.innerHeight - 1,
-        rect.top + Math.min(Math.max(rect.height * settings.sampleYRatio, 4), rect.height - 1),
+        rect.top +
+          Math.min(
+            Math.max(rect.height * settings.sampleYRatio, 4),
+            rect.height - 1,
+          ),
       ),
     );
 
@@ -206,7 +232,11 @@ function runWcagTextAudit(options = {}) {
         (style.filter && style.filter !== 'none') ||
         (style.mixBlendMode && style.mixBlendMode !== 'normal');
 
-      if (color && color.a >= settings.minReliableSurfaceAlpha && !hasStrongEffects) {
+      if (
+        color &&
+        color.a >= settings.minReliableSurfaceAlpha &&
+        !hasStrongEffects
+      ) {
         return {
           color: composite(color, background),
           source: 'solid-surface-fallback',
@@ -235,7 +265,8 @@ function runWcagTextAudit(options = {}) {
       const backgroundColor = parseColor(style.backgroundColor);
       const beforeStyle = getComputedStyle(current, '::before');
       const afterStyle = getComputedStyle(current, '::after');
-      const isRootSurface = current === document.body || current === document.documentElement;
+      const isRootSurface =
+        current === document.body || current === document.documentElement;
       const hasOpaqueSolidSurface =
         backgroundColor &&
         backgroundColor.a >= 0.98 &&
@@ -243,11 +274,19 @@ function runWcagTextAudit(options = {}) {
         (!style.backdropFilter || style.backdropFilter === 'none') &&
         (!style.filter || style.filter === 'none');
 
-      if (!isRootSurface && style.backgroundImage && style.backgroundImage !== 'none') {
+      if (
+        !isRootSurface &&
+        style.backgroundImage &&
+        style.backgroundImage !== 'none'
+      ) {
         flags.push(`background-image on ${current.tagName.toLowerCase()}`);
       }
 
-      if (!isRootSurface && style.backdropFilter && style.backdropFilter !== 'none') {
+      if (
+        !isRootSurface &&
+        style.backdropFilter &&
+        style.backdropFilter !== 'none'
+      ) {
         flags.push(`backdrop-filter on ${current.tagName.toLowerCase()}`);
       }
 
@@ -255,12 +294,23 @@ function runWcagTextAudit(options = {}) {
         flags.push(`filter on ${current.tagName.toLowerCase()}`);
       }
 
-      if (!isRootSurface && style.mixBlendMode && style.mixBlendMode !== 'normal') {
+      if (
+        !isRootSurface &&
+        style.mixBlendMode &&
+        style.mixBlendMode !== 'normal'
+      ) {
         flags.push(`mix-blend-mode on ${current.tagName.toLowerCase()}`);
       }
 
-      if (!isRootSurface && backgroundColor && backgroundColor.a > 0 && backgroundColor.a < 1) {
-        flags.push(`transparent background on ${current.tagName.toLowerCase()}`);
+      if (
+        !isRootSurface &&
+        backgroundColor &&
+        backgroundColor.a > 0 &&
+        backgroundColor.a < 1
+      ) {
+        flags.push(
+          `transparent background on ${current.tagName.toLowerCase()}`,
+        );
       }
 
       for (const [pseudoName, pseudoStyle] of [
@@ -269,16 +319,30 @@ function runWcagTextAudit(options = {}) {
       ]) {
         const pseudoBackground = parseColor(pseudoStyle.backgroundColor);
 
-        if (!isRootSurface && pseudoStyle.backgroundImage && pseudoStyle.backgroundImage !== 'none') {
-          flags.push(`${pseudoName} background-image on ${current.tagName.toLowerCase()}`);
+        if (
+          !isRootSurface &&
+          pseudoStyle.backgroundImage &&
+          pseudoStyle.backgroundImage !== 'none'
+        ) {
+          flags.push(
+            `${pseudoName} background-image on ${current.tagName.toLowerCase()}`,
+          );
         }
 
         if (!isRootSurface && pseudoBackground && pseudoBackground.a > 0) {
-          flags.push(`${pseudoName} background on ${current.tagName.toLowerCase()}`);
+          flags.push(
+            `${pseudoName} background on ${current.tagName.toLowerCase()}`,
+          );
         }
 
-        if (!isRootSurface && pseudoStyle.filter && pseudoStyle.filter !== 'none') {
-          flags.push(`${pseudoName} filter on ${current.tagName.toLowerCase()}`);
+        if (
+          !isRootSurface &&
+          pseudoStyle.filter &&
+          pseudoStyle.filter !== 'none'
+        ) {
+          flags.push(
+            `${pseudoName} filter on ${current.tagName.toLowerCase()}`,
+          );
         }
       }
 
@@ -294,7 +358,10 @@ function runWcagTextAudit(options = {}) {
   };
 
   const getOverrideBackground = (element) => {
-    const override = selectorBackgrounds.find((entry) => element.matches(entry.selector) || element.closest(entry.selector));
+    const override = selectorBackgrounds.find(
+      (entry) =>
+        element.matches(entry.selector) || element.closest(entry.selector),
+    );
     if (!override) return null;
 
     if (override.backgroundColor) {
@@ -349,12 +416,18 @@ function runWcagTextAudit(options = {}) {
   const getPseudoText = (style) => {
     const raw = style.content;
     if (!raw || raw === 'none' || raw === 'normal') return null;
-    const text = raw.replace(/^['"]|['"]$/g, '').replace(/\\"/g, '"').replace(/\\A/g, ' ').trim();
+    const text = raw
+      .replace(/^['"]|['"]$/g, '')
+      .replace(/\\"/g, '"')
+      .replace(/\\A/g, ' ')
+      .trim();
     return text || null;
   };
 
   const measureTextWidth = (text, style) => {
-    const canvas = measureTextWidth.canvas || (measureTextWidth.canvas = document.createElement('canvas'));
+    const canvas =
+      measureTextWidth.canvas ||
+      (measureTextWidth.canvas = document.createElement('canvas'));
     const context = canvas.getContext('2d');
     const fontStyle = style.fontStyle || 'normal';
     const fontVariant = style.fontVariant || 'normal';
@@ -368,15 +441,22 @@ function runWcagTextAudit(options = {}) {
   const getPseudoRect = (element, pseudoName, pseudoStyle) => {
     const contentRect = getContentBoxRect(element);
     const width = contentRect.width;
-    const lineHeight = Number.parseFloat(pseudoStyle.lineHeight || pseudoStyle.fontSize || '16') || 16;
+    const lineHeight =
+      Number.parseFloat(
+        pseudoStyle.lineHeight || pseudoStyle.fontSize || '16',
+      ) || 16;
     const fontSize = Number.parseFloat(pseudoStyle.fontSize || '16') || 16;
     const text = getPseudoText(pseudoStyle);
     const measuredWidth = measureTextWidth(text, pseudoStyle);
-    const lineCount = Math.max(1, width > 0 ? Math.ceil(measuredWidth / Math.max(width, 1)) : 1);
+    const lineCount = Math.max(
+      1,
+      width > 0 ? Math.ceil(measuredWidth / Math.max(width, 1)) : 1,
+    );
     const usedWidth = Math.min(width || measuredWidth, measuredWidth || width);
     const usedHeight = Math.max(lineHeight * lineCount, fontSize);
     const marginTop = Number.parseFloat(pseudoStyle.marginTop || '0') || 0;
-    const marginBottom = Number.parseFloat(pseudoStyle.marginBottom || '0') || 0;
+    const marginBottom =
+      Number.parseFloat(pseudoStyle.marginBottom || '0') || 0;
 
     const isAfter = pseudoName === '::after';
     const top = isAfter
@@ -445,11 +525,18 @@ function runWcagTextAudit(options = {}) {
     const words = getWords(text);
     const characters = text.replace(/\s+/g, '').length;
     const lineCount = lineRects.length || 1;
-    const maxLineWidth = lineRects.length > 0 ? Math.max(...lineRects.map((item) => item.width)) : rect.width;
-    const minLineWidth = lineRects.length > 0 ? Math.min(...lineRects.map((item) => item.width)) : rect.width;
+    const maxLineWidth =
+      lineRects.length > 0
+        ? Math.max(...lineRects.map((item) => item.width))
+        : rect.width;
+    const minLineWidth =
+      lineRects.length > 0
+        ? Math.min(...lineRects.map((item) => item.width))
+        : rect.width;
     const averageLineWidth =
       lineRects.length > 0
-        ? lineRects.reduce((sum, item) => sum + item.width, 0) / lineRects.length
+        ? lineRects.reduce((sum, item) => sum + item.width, 0) /
+          lineRects.length
         : rect.width;
     const fontSize = Number.parseFloat(style.fontSize || '16');
 
@@ -465,9 +552,12 @@ function runWcagTextAudit(options = {}) {
       maxLineWidth,
       minLineWidth,
       averageLineWidth,
-      widthPerCharacter: characters > 0 ? bounds.width / characters : bounds.width,
+      widthPerCharacter:
+        characters > 0 ? bounds.width / characters : bounds.width,
       maxEstimatedCharactersPerLine:
-        fontSize > 0 ? bounds.width / Math.max(fontSize * 0.58, 1) : bounds.width / 9,
+        fontSize > 0
+          ? bounds.width / Math.max(fontSize * 0.58, 1)
+          : bounds.width / 9,
     };
   };
 
@@ -488,22 +578,32 @@ function runWcagTextAudit(options = {}) {
       right: rect.right - borderRight - paddingRight,
       top: rect.top + borderTop + paddingTop,
       bottom: rect.bottom - borderBottom - paddingBottom,
-      width: Math.max(0, rect.width - borderLeft - borderRight - paddingLeft - paddingRight),
-      height: Math.max(0, rect.height - borderTop - borderBottom - paddingTop - paddingBottom),
+      width: Math.max(
+        0,
+        rect.width - borderLeft - borderRight - paddingLeft - paddingRight,
+      ),
+      height: Math.max(
+        0,
+        rect.height - borderTop - borderBottom - paddingTop - paddingBottom,
+      ),
     };
   };
 
   const hasFramingSurface = (style) => {
     const background = parseColor(style.backgroundColor);
     const visibleBorders = ['Top', 'Right', 'Bottom', 'Left'].filter((edge) => {
-        const borderWidth = Number.parseFloat(style[`border${edge}Width`] || '0');
-        return borderWidth > 0 && style[`border${edge}Style`] !== 'none';
-      });
+      const borderWidth = Number.parseFloat(style[`border${edge}Width`] || '0');
+      return borderWidth > 0 && style[`border${edge}Style`] !== 'none';
+    });
     const hasVisibleBorder = visibleBorders.length >= 2;
     const hasBackground = background && background.a > 0.08;
     const hasRadius = Number.parseFloat(style.borderRadius || '0') > 0;
 
-    return hasBackground || hasVisibleBorder || (hasRadius && visibleBorders.length >= 1);
+    return (
+      hasBackground ||
+      hasVisibleBorder ||
+      (hasRadius && visibleBorders.length >= 1)
+    );
   };
 
   const getExpandableContainer = (element) => {
@@ -511,7 +611,11 @@ function runWcagTextAudit(options = {}) {
     let current = element.parentElement;
     let depth = 0;
 
-    while (current && current !== document.body && depth < settings.maxContainerDepth) {
+    while (
+      current &&
+      current !== document.body &&
+      depth < settings.maxContainerDepth
+    ) {
       const style = getComputedStyle(current);
       const contentRect = getContentBoxRect(current);
       const widthGain = contentRect.width - elementRect.width;
@@ -556,7 +660,11 @@ function runWcagTextAudit(options = {}) {
     let current = element.parentElement;
     let depth = 0;
 
-    while (current && current !== document.body && depth < settings.maxContainerDepth) {
+    while (
+      current &&
+      current !== document.body &&
+      depth < settings.maxContainerDepth
+    ) {
       const style = getComputedStyle(current);
       const rect = current.getBoundingClientRect();
       const containsText =
@@ -584,10 +692,13 @@ function runWcagTextAudit(options = {}) {
 
     const frameRect = frame.getBoundingClientRect();
     const frameStyle = getComputedStyle(frame);
-    const borderLeft = Number.parseFloat(frameStyle.borderLeftWidth || '0') || 0;
-    const borderRight = Number.parseFloat(frameStyle.borderRightWidth || '0') || 0;
+    const borderLeft =
+      Number.parseFloat(frameStyle.borderLeftWidth || '0') || 0;
+    const borderRight =
+      Number.parseFloat(frameStyle.borderRightWidth || '0') || 0;
     const borderTop = Number.parseFloat(frameStyle.borderTopWidth || '0') || 0;
-    const borderBottom = Number.parseFloat(frameStyle.borderBottomWidth || '0') || 0;
+    const borderBottom =
+      Number.parseFloat(frameStyle.borderBottomWidth || '0') || 0;
 
     const innerRect = {
       left: frameRect.left + borderLeft,
@@ -614,7 +725,8 @@ function runWcagTextAudit(options = {}) {
     const averageWordsPerLine = lineMetrics.averageWordsPerLine;
     const availableCharsPerLine = Math.min(
       settings.maxComfortableLineLength,
-      lineMetrics.maxEstimatedCharactersPerLine * expandableContainer.widthRatio,
+      lineMetrics.maxEstimatedCharactersPerLine *
+        expandableContainer.widthRatio,
     );
 
     const looksCollapsed =
@@ -644,7 +756,12 @@ function runWcagTextAudit(options = {}) {
     };
   };
 
-  const getNarrowHeadingIssue = (element, style, lineMetrics, expandableContainer) => {
+  const getNarrowHeadingIssue = (
+    element,
+    style,
+    lineMetrics,
+    expandableContainer,
+  ) => {
     if (!expandableContainer) return null;
 
     const tag = element.tagName.toUpperCase();
@@ -653,15 +770,19 @@ function runWcagTextAudit(options = {}) {
 
     if (!isHeading) return null;
     if (lineMetrics.lineCount < settings.minNarrowHeadingLineCount) return null;
-    if (lineMetrics.averageCharsPerLine > settings.maxNarrowHeadingCharsPerLine) return null;
-    if (expandableContainer.widthGain < settings.minNarrowHeadingWidthGain) return null;
-    if (expandableContainer.widthRatio < settings.minNarrowHeadingWidthRatio) return null;
+    if (lineMetrics.averageCharsPerLine > settings.maxNarrowHeadingCharsPerLine)
+      return null;
+    if (expandableContainer.widthGain < settings.minNarrowHeadingWidthGain)
+      return null;
+    if (expandableContainer.widthRatio < settings.minNarrowHeadingWidthRatio)
+      return null;
 
     return {
       issueType: 'narrow-heading-width',
       severity:
         lineMetrics.lineCount >= settings.minNarrowHeadingLineCount + 2 ||
-        lineMetrics.averageCharsPerLine <= settings.maxNarrowHeadingCharsPerLine * 0.7
+        lineMetrics.averageCharsPerLine <=
+          settings.maxNarrowHeadingCharsPerLine * 0.7
           ? 'high'
           : 'medium',
       details: `Heading wraps into ${lineMetrics.lineCount} lines at only ${toFixedNumber(lineMetrics.averageCharsPerLine, 1)} chars/line while ${Math.round(expandableContainer.widthGain)}px of extra width is available in ${expandableContainer.selector}.`,
@@ -678,7 +799,12 @@ function runWcagTextAudit(options = {}) {
     if (!clearance) return null;
     if (!lineMetrics || lineMetrics.lineCount < 2) return null;
 
-    const minimum = Math.min(clearance.left, clearance.right, clearance.top, clearance.bottom);
+    const minimum = Math.min(
+      clearance.left,
+      clearance.right,
+      clearance.top,
+      clearance.bottom,
+    );
     if (minimum >= settings.minFrameClearance) return null;
 
     const failingSides = ['left', 'right', 'top', 'bottom'].filter(
@@ -710,7 +836,12 @@ function runWcagTextAudit(options = {}) {
 
     if (!isLabelLike) return null;
 
-    const minimum = Math.min(clearance.left, clearance.right, clearance.top, clearance.bottom);
+    const minimum = Math.min(
+      clearance.left,
+      clearance.right,
+      clearance.top,
+      clearance.bottom,
+    );
     if (minimum >= settings.minSingleLineLabelClearance) return null;
 
     const failingSides = ['left', 'right', 'top', 'bottom'].filter(
@@ -719,7 +850,10 @@ function runWcagTextAudit(options = {}) {
 
     return {
       issueType: 'tight-label-spacing',
-      severity: minimum < settings.minSingleLineLabelClearance * 0.5 ? 'high' : 'medium',
+      severity:
+        minimum < settings.minSingleLineLabelClearance * 0.5
+          ? 'high'
+          : 'medium',
       details: `Label sits only ${Math.round(minimum)}px from the ${failingSides.join('/')} edge(s) of ${clearance.selector}.`,
       containerSelector: clearance.selector,
       clearanceLeft: Math.round(clearance.left),
@@ -733,9 +867,14 @@ function runWcagTextAudit(options = {}) {
 
   const createElementCandidates = () =>
     Array.from(
-      document.querySelectorAll('a, p, h1, h2, h3, h4, h5, h6, li, span, strong, em, code, button, label, summary'),
+      document.querySelectorAll(
+        'a, p, h1, h2, h3, h4, h5, h6, li, span, strong, em, code, button, label, summary',
+      ),
     )
-      .filter((element) => isVisibleLeafTextElement(element) && !matchesIgnoredSelector(element))
+      .filter(
+        (element) =>
+          isVisibleLeafTextElement(element) && !matchesIgnoredSelector(element),
+      )
       .map((element) => {
         const style = getComputedStyle(element);
         const rect = element.getBoundingClientRect();
@@ -765,7 +904,8 @@ function runWcagTextAudit(options = {}) {
             const style = getComputedStyle(element, pseudoName);
             const text = getPseudoText(style);
             if (!text || text.length < settings.minTextLength) return null;
-            if (style.display === 'none' || style.visibility === 'hidden') return null;
+            if (style.display === 'none' || style.visibility === 'hidden')
+              return null;
             if (Number.parseFloat(style.opacity || '1') === 0) return null;
 
             const rect = getPseudoRect(element, pseudoName, style);
@@ -791,7 +931,8 @@ function runWcagTextAudit(options = {}) {
       const words = getWords(candidate.text);
       const characters = candidate.text.replace(/\s+/g, '').length;
       const lineCount = candidate.rect.lineCount || 1;
-      const fontSize = Number.parseFloat(candidate.style.fontSize || '16') || 16;
+      const fontSize =
+        Number.parseFloat(candidate.style.fontSize || '16') || 16;
 
       return {
         lineRects: [],
@@ -805,13 +946,23 @@ function runWcagTextAudit(options = {}) {
         maxLineWidth: candidate.rect.width,
         minLineWidth: candidate.rect.width,
         averageLineWidth: candidate.rect.width,
-        widthPerCharacter: characters > 0 ? candidate.rect.width / characters : candidate.rect.width,
+        widthPerCharacter:
+          characters > 0
+            ? candidate.rect.width / characters
+            : candidate.rect.width,
         maxEstimatedCharactersPerLine:
-          fontSize > 0 ? candidate.rect.width / Math.max(fontSize * 0.58, 1) : candidate.rect.width / 9,
+          fontSize > 0
+            ? candidate.rect.width / Math.max(fontSize * 0.58, 1)
+            : candidate.rect.width / 9,
       };
     }
 
-    return getLineMetrics(candidate.element, candidate.rect, candidate.text, candidate.style);
+    return getLineMetrics(
+      candidate.element,
+      candidate.rect,
+      candidate.text,
+      candidate.style,
+    );
   };
 
   const buildRow = (
@@ -849,7 +1000,14 @@ function runWcagTextAudit(options = {}) {
     maxLineWidth: Math.round(lineMetrics.maxLineWidth),
     minLineWidth: Math.round(lineMetrics.minLineWidth),
     minFrameClearance: clearance
-      ? Math.round(Math.min(clearance.left, clearance.right, clearance.top, clearance.bottom))
+      ? Math.round(
+          Math.min(
+            clearance.left,
+            clearance.right,
+            clearance.top,
+            clearance.bottom,
+          ),
+        )
       : null,
     collapsedWidthRisk: false,
     tightFrameSpacingRisk: false,
@@ -867,13 +1025,21 @@ function runWcagTextAudit(options = {}) {
     ).filter((element) => {
       if (!element || matchesIgnoredSelector(element)) return false;
       const style = getComputedStyle(element);
-      if (style.display === 'none' || style.visibility === 'hidden') return false;
+      if (style.display === 'none' || style.visibility === 'hidden')
+        return false;
       const rect = element.getBoundingClientRect();
       return rect.width >= 16 && rect.height >= 16;
     });
 
   const createControlIssue = (element, issueType, details, extra = {}) => ({
-    text: (element?.innerText || element?.value || element?.getAttribute?.('aria-label') || '').trim().slice(0, 180),
+    text: (
+      element?.innerText ||
+      element?.value ||
+      element?.getAttribute?.('aria-label') ||
+      ''
+    )
+      .trim()
+      .slice(0, 180),
     tag: element?.tagName || 'CONTROL',
     selector: element ? getSelectorHint(element) : 'navbar',
     className: String(element?.className || '').slice(0, 180),
@@ -914,7 +1080,12 @@ function runWcagTextAudit(options = {}) {
     for (const control of controls) {
       const rect = control.getBoundingClientRect();
       const style = getComputedStyle(control);
-      const text = (control.innerText || control.value || control.getAttribute('aria-label') || '').trim();
+      const text = (
+        control.innerText ||
+        control.value ||
+        control.getAttribute('aria-label') ||
+        ''
+      ).trim();
       const borderRadius = Number.parseFloat(style.borderRadius || '0') || 0;
       const isPillLike = borderRadius >= 20;
       const aspectRatio = rect.height > 0 ? rect.width / rect.height : Infinity;
@@ -943,12 +1114,20 @@ function runWcagTextAudit(options = {}) {
             control,
             'cramped-pill-aspect',
             `Pill control is too close to circular at ${toFixedNumber(aspectRatio)}:1 for label "${text}".`,
-            { width: Math.round(rect.width), height: Math.round(rect.height), aspectRatio: toFixedNumber(aspectRatio) },
+            {
+              width: Math.round(rect.width),
+              height: Math.round(rect.height),
+              aspectRatio: toFixedNumber(aspectRatio),
+            },
           ),
         );
       }
 
-      if (isSearch && window.innerWidth >= 1000 && rect.width < settings.minDesktopSearchWidth) {
+      if (
+        isSearch &&
+        window.innerWidth >= 1000 &&
+        rect.width < settings.minDesktopSearchWidth
+      ) {
         issues.push(
           createControlIssue(
             control,
@@ -962,7 +1141,12 @@ function runWcagTextAudit(options = {}) {
 
     const heights = controls.map((control) => ({
       element: control,
-      text: (control.innerText || control.value || control.getAttribute('aria-label') || control.tagName).trim(),
+      text: (
+        control.innerText ||
+        control.value ||
+        control.getAttribute('aria-label') ||
+        control.tagName
+      ).trim(),
       height: Math.round(control.getBoundingClientRect().height),
     }));
 
@@ -976,7 +1160,9 @@ function runWcagTextAudit(options = {}) {
             'inconsistent-control-heights',
             `Navbar controls vary from ${minHeight}px to ${maxHeight}px tall, exceeding the ${settings.maxNavbarControlHeightDelta}px tolerance.`,
             {
-              controls: heights.map((item) => `${item.text}:${item.height}`).join(', '),
+              controls: heights
+                .map((item) => `${item.text}:${item.height}`)
+                .join(', '),
             },
           ),
         );
@@ -990,7 +1176,10 @@ function runWcagTextAudit(options = {}) {
   const failures = [];
   const manualReview = [];
   const issues = [];
-  const allCandidates = [...createElementCandidates(), ...createPseudoCandidates()];
+  const allCandidates = [
+    ...createElementCandidates(),
+    ...createPseudoCandidates(),
+  ];
 
   const analyzeCandidate = (candidate) => {
     const foreground = parseColor(candidate.style.color);
@@ -998,27 +1187,55 @@ function runWcagTextAudit(options = {}) {
 
     const samplePoint = getSamplePoint(candidate.rect);
     const backgroundOverride = getOverrideBackground(candidate.element);
-    const sampledBackground = getEffectiveBackground(candidate.element, samplePoint);
-    const complexSurfaceFlags = backgroundOverride ? [] : getComplexSurfaceFlags(candidate.element);
-    const fallbackSurface = backgroundOverride ? null : getReliableSurfaceBackground(candidate.element);
+    const sampledBackground = getEffectiveBackground(
+      candidate.element,
+      samplePoint,
+    );
+    const complexSurfaceFlags = backgroundOverride
+      ? []
+      : getComplexSurfaceFlags(candidate.element);
+    const fallbackSurface = backgroundOverride
+      ? null
+      : getReliableSurfaceBackground(candidate.element);
     const threshold = getThreshold(candidate.style);
     const lineMetrics = getCandidateLineMetrics(candidate);
     const expandableContainer = getExpandableContainer(candidate.element);
     const clearance = getFrameClearance(candidate.element, lineMetrics.bounds);
     const isCodeText = candidate.element.tagName === 'CODE';
     const sampledRatio = getContrastRatio(foreground, sampledBackground);
-    const fallbackRatio = fallbackSurface ? getContrastRatio(foreground, fallbackSurface.color) : null;
+    const fallbackRatio = fallbackSurface
+      ? getContrastRatio(foreground, fallbackSurface.color)
+      : null;
     const useFallbackSurface =
       Boolean(fallbackSurface) &&
       complexSurfaceFlags.length > 0 &&
       fallbackRatio !== null &&
       fallbackRatio >= threshold.minimum + settings.manualReviewContrastBuffer;
-    const background = backgroundOverride?.color ?? (useFallbackSurface ? fallbackSurface.color : sampledBackground);
+    const background =
+      backgroundOverride?.color ??
+      (useFallbackSurface ? fallbackSurface.color : sampledBackground);
     const ratio = getContrastRatio(foreground, background);
-    const measureIssue = isCodeText ? null : getMeasureIssue(lineMetrics, expandableContainer);
-    const narrowHeadingIssue = isCodeText ? null : getNarrowHeadingIssue(candidate.element, candidate.style, lineMetrics, expandableContainer);
-    const clearanceIssue = isCodeText ? null : getClearanceIssue(clearance, lineMetrics);
-    const singleLineLabelIssue = isCodeText ? null : getSingleLineLabelClearanceIssue(clearance, lineMetrics, candidate.style);
+    const measureIssue = isCodeText
+      ? null
+      : getMeasureIssue(lineMetrics, expandableContainer);
+    const narrowHeadingIssue = isCodeText
+      ? null
+      : getNarrowHeadingIssue(
+          candidate.element,
+          candidate.style,
+          lineMetrics,
+          expandableContainer,
+        );
+    const clearanceIssue = isCodeText
+      ? null
+      : getClearanceIssue(clearance, lineMetrics);
+    const singleLineLabelIssue = isCodeText
+      ? null
+      : getSingleLineLabelClearanceIssue(
+          clearance,
+          lineMetrics,
+          candidate.style,
+        );
 
     const row = buildRow(
       candidate,
@@ -1029,7 +1246,8 @@ function runWcagTextAudit(options = {}) {
       lineMetrics,
       clearance,
       complexSurfaceFlags,
-      backgroundOverride?.source ?? (useFallbackSurface ? fallbackSurface.source : 'sampled'),
+      backgroundOverride?.source ??
+        (useFallbackSurface ? fallbackSurface.source : 'sampled'),
       backgroundOverride?.label ?? fallbackSurface?.selector ?? null,
     );
 
@@ -1043,17 +1261,24 @@ function runWcagTextAudit(options = {}) {
     row.tightFrameSpacingRisk = Boolean(clearanceIssue || singleLineLabelIssue);
     results.push(row);
 
-    const contrastIssue = !row.needsManualReview && ratio < threshold.minimum
-      ? {
-          issueType: 'contrast',
-          severity: ratio < threshold.minimum * 0.75 ? 'high' : 'medium',
-          details: `Contrast ratio ${toFixedNumber(ratio)} is below the required minimum of ${threshold.minimum}.`,
-          contrast: toFixedNumber(ratio),
-          minimum: threshold.minimum,
-        }
-      : null;
+    const contrastIssue =
+      !row.needsManualReview && ratio < threshold.minimum
+        ? {
+            issueType: 'contrast',
+            severity: ratio < threshold.minimum * 0.75 ? 'high' : 'medium',
+            details: `Contrast ratio ${toFixedNumber(ratio)} is below the required minimum of ${threshold.minimum}.`,
+            contrast: toFixedNumber(ratio),
+            minimum: threshold.minimum,
+          }
+        : null;
 
-    for (const issue of [contrastIssue, measureIssue, narrowHeadingIssue, clearanceIssue, singleLineLabelIssue]) {
+    for (const issue of [
+      contrastIssue,
+      measureIssue,
+      narrowHeadingIssue,
+      clearanceIssue,
+      singleLineLabelIssue,
+    ]) {
       if (!issue) continue;
       issues.push({
         ...row,

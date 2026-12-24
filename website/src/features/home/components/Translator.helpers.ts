@@ -49,8 +49,8 @@ export function describeExchange(
   return {
     steps: outlines.map((outline, position) => ({
       ...outline,
-      agentMessage: recording.agent[position],
-      serverMessage: recording.server[position],
+      agentMessage: recording.agent[position]!,
+      serverMessage: recording.server[position]!,
     })),
     note: hasQuestion
       ? describeQuestion(agent, server)
@@ -62,7 +62,7 @@ export function describeExchange(
  * lists the steps of a call without a question
  * @returns the call and its result
  */
-function outlineCall(): StepOutline[] {
+function outlineCall(): [call: StepOutline, result: StepOutline] {
   return [
     {
       name: 'Call',

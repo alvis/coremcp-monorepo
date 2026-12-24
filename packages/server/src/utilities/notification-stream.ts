@@ -37,16 +37,11 @@ export function streamSessionNotifications(
 ): () => void {
   const { session, context, sessionStorage } = options;
 
-  // build watermark from existing events so that notifications scoped to
+  // collect the channels of existing events so that notifications scoped to
   // channels that existed before this SSE stream opened are treated as stale
-  const watermark = session.events.length;
-  const channelFirstSeen = new Map<string, number>();
-  for (let i = 0; i < watermark; i++) {
-    const ch = session.events[i].channelId;
-    if (ch && !channelFirstSeen.has(ch)) {
-      channelFirstSeen.set(ch, i);
-    }
-  }
+  const staleChannels = new Set(
+    session.events.map(({ channelId }) => channelId).filter(Boolean),
+  );
 
   const unsubscribeSession = session.addListener(
     (event: SessionEvent): void => {
@@ -55,7 +50,7 @@ export function streamSessionNotifications(
       if (
         event.type === 'server-message' &&
         !event.responseToRequestId &&
-        !(event.channelId && channelFirstSeen.has(event.channelId))
+        !(event.channelId && staleChannels.has(event.channelId))
       ) {
         void context.write(event.message);
       }

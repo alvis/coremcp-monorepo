@@ -1,0 +1,65 @@
+name: Website
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# finish a deployment that has started, and skip to the newest one waiting
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read # lets the build read the address the site is served from
+    steps:
+      - name: Code Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          runtime: node@lts
+          cache: true
+          install: false
+
+      - name: Dependencies Install
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - id: pages
+        name: Site Address Detection
+        uses: actions/configure-pages@v6
+
+      - name: Website Build
+        env:
+          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+          SITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: pnpm website:build
+
+      - name: Artifact Upload
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # publishes the site
+      id-token: write # proves to GitHub Pages which workflow is publishing
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        name: Site Deployment
+        uses: actions/deploy-pages@v5

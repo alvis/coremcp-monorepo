@@ -71,7 +71,7 @@ export class FakeProcess extends EventEmitter {
     this.stdout = stdout;
 
     this.stderr = null;
-    this.pid = Math.floor(Math.random() * 10000);
+    this.pid = Math.floor(Math.random() * 10_000);
 
     // initialize self-driving behavior if command/args provided
     if (command !== undefined || args !== undefined) {
@@ -165,9 +165,11 @@ export class FakeProcess extends EventEmitter {
 
       // test scenario: malformed JSON before valid response
       if (has('--malformed-json')) {
-        this.stdout.emitRaw('{"invalid": json}\n');
-        // Then emit valid response
-        this.stdout.emitMessage(sampleMessages.initializeResponse);
+        this.answerInitialize(() => {
+          this.stdout.emitRaw('{"invalid": json}\n');
+          // Then emit valid response
+          this.stdout.emitMessage(sampleMessages.initializeResponse);
+        });
       }
       // test scenario: no response (for timeout tests)
       else if (has('--no-response')) {
@@ -179,31 +181,49 @@ export class FakeProcess extends EventEmitter {
         const response = sampleMessages.initializeResponse;
         const json = JSON.stringify(response);
         // Emit in chunks with a slight delay
-        this.stdout.emitPartial(json.slice(0, 20));
-        queueMicrotask(() => {
-          this.stdout.emitRaw(json.slice(20) + '\n');
+        this.answerInitialize(() => {
+          this.stdout.emitPartial(json.slice(0, 20));
+          queueMicrotask(() => {
+            this.stdout.emitRaw(json.slice(20) + '\n');
+          });
         });
 
         return;
       }
       // test scenario: multiple messages at once
       else if (has('--multiple-messages')) {
-        this.stdout.emitMessages(
-          {
-            jsonrpc: '2.0',
-            method: 'notifications/resources/list_changed',
-            params: {},
-          },
-          sampleMessages.initializeResponse,
-        );
+        this.answerInitialize(() => {
+          this.stdout.emitMessages(
+            {
+              jsonrpc: '2.0',
+              method: 'notifications/resources/list_changed',
+              params: {},
+            },
+            sampleMessages.initializeResponse,
+          );
+        });
       }
       // default: successful initialization
       else if (!has('--no-auto-init')) {
-        this.stdout.emitMessage(sampleMessages.initializeResponse);
+        this.answerInitialize(() => {
+          this.stdout.emitMessage(sampleMessages.initializeResponse);
+        });
       }
 
       // Set up auto-responder for subsequent requests
       this.setupAutoResponder(arr);
+    });
+  }
+
+  /**
+   * waits for the initialize request before answering it
+   * @param answer emits the answer
+   */
+  private answerInitialize(answer: () => void): void {
+    this.stdin.on('data', (chunk: Buffer) => {
+      if (chunk.toString().includes('"method":"initialize"')) {
+        answer();
+      }
     });
   }
 
@@ -307,7 +327,7 @@ export class FakeProcess extends EventEmitter {
                 jsonrpc: '2.0',
                 id: msg.id,
                 error: {
-                  code: -32601,
+                  code: -32_601,
                   message: 'Method not found',
                 },
               });
@@ -368,25 +388,27 @@ export class FakeProcess extends EventEmitter {
     }
 
     // special behavior for kill error
-    if (has('--kill-error')) {
-      // Prevent graceful exit by preventing stdin close from emitting 'close'
-      this.stdin.removeAllListeners('close');
-
-      // Mock kill to throw error on SIGKILL only (let SIGTERM pass)
-      const originalKill = this.kill.bind(this);
-      this.kill = vi.fn((signal?: NodeJS.Signals | number) => {
-        if (signal === 'SIGTERM') {
-          // Don't exit on SIGTERM - this forces SIGKILL attempt
-          return true;
-        }
-        if (signal === 'SIGKILL') {
-          // Throw error on SIGKILL to test error handling
-          throw new Error('Failed to send SIGKILL: Process already terminated');
-        }
-
-        return originalKill(signal);
-      }) as Partial<typeof this.kill> as typeof this.kill;
+    if (!has('--kill-error')) {
+      return;
     }
+
+    // Prevent graceful exit by preventing stdin close from emitting 'close'
+    this.stdin.removeAllListeners('close');
+
+    // Mock kill to throw error on SIGKILL only (let SIGTERM pass)
+    const originalKill = this.kill.bind(this);
+    this.kill = vi.fn((signal?: NodeJS.Signals | number) => {
+      if (signal === 'SIGTERM') {
+        // Don't exit on SIGTERM - this forces SIGKILL attempt
+        return true;
+      }
+      if (signal === 'SIGKILL') {
+        // Throw error on SIGKILL to test error handling
+        throw new Error('Failed to send SIGKILL: Process already terminated');
+      }
+
+      return originalKill(signal);
+    }) as Partial<typeof this.kill> as typeof this.kill;
   }
 }
 
@@ -443,7 +465,7 @@ export const sampleMessages = {
             type: 'object',
             properties: {},
             required: [],
-          } as import('@coremcp/protocol').Tool['inputSchema'],
+          },
         },
       ],
     } satisfies ListToolsResult,
@@ -459,7 +481,7 @@ export const sampleMessages = {
     jsonrpc: '2.0' as const,
     id: 3,
     error: {
-      code: -32600,
+      code: -32_600,
       message: 'Invalid request',
     },
   },
@@ -482,6 +504,7 @@ export function createTestParams(
       roots: { listChanged: true },
       sampling: {},
     },
+    protocol: 'session',
     ...overrides,
   };
 }

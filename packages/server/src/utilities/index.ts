@@ -22,9 +22,14 @@ export {
   validateSessionOwnership,
 } from './session-authorization';
 
-export { broadcastResourceUpdate } from './notification-broadcaster';
+export {
+  broadcastListChanged,
+  broadcastResourceUpdate,
+} from './notification-broadcaster';
 
 export { processNotification } from './notification-handler';
+
+export { processRequest } from './request-processing';
 
 export { cleanupInactiveSessions } from './session-cleanup';
 
@@ -34,6 +39,7 @@ export { replayUndeliveredEvents } from './message-resumption';
 
 export { streamSessionNotifications } from './notification-stream';
 
+export type { RequestContext } from './request-processing';
 export type { ValidateSessionOptions } from './session-authorization';
 export type { SubscriptionMap } from './subscription-manager';
 export type { SessionIdGenerator } from './session-id-generator';

@@ -14,8 +14,7 @@ import {
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-import type { ProxyStorageAdapter } from '../adapter';
-import type { OAuthProxyConfig } from '../config';
+import type { ProxyHandlerContext } from '../config';
 import type { ClientRegistrationResponse } from '../registration';
 import type {
   ProxyClientRegistrationRequestWire,
@@ -67,6 +66,7 @@ function buildRegistrationResponse(
     scope: result.scope ?? 'mcp',
     token_endpoint_auth_method:
       result.token_endpoint_auth_method as ProxyClientRegistrationResponseWire['token_endpoint_auth_method'],
+    application_type: result.application_type,
     client_id_issued_at: Math.floor(Date.now() / MS_PER_SECOND),
     client_secret_expires_at: result.client_secret_expires_at,
   };
@@ -79,17 +79,16 @@ function buildRegistrationResponse(
  * Stores clients locally since external AS does not support RFC 7591.
  * @param request fastify request with registration body
  * @param reply fastify reply object
- * @param config proxy configuration
- * @param storage storage adapter for client data
- * @param baseUrl base URL for registration client URI
+ * @param context proxy settings and storage the client is registered with
+ * @param context.config proxy configuration
+ * @param context.storage storage adapter for client data
+ * @param context.baseUrl base URL for registration client URI
  */
 export async function handleProxyClientRegistration(
   // eslint-disable-next-line @typescript-eslint/naming-convention
   request: FastifyRequest<{ Body: ProxyClientRegistrationRequestWire }>,
   reply: FastifyReply,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
-  baseUrl: string,
+  { config, storage, baseUrl }: ProxyHandlerContext & { baseUrl: string },
 ): Promise<void> {
   const body = request.body;
 
@@ -114,6 +113,7 @@ export async function handleProxyClientRegistration(
         grant_types: body.grant_types,
         response_types: body.response_types,
         token_endpoint_auth_method: body.token_endpoint_auth_method,
+        application_type: body.application_type,
         scope: body.scope,
         contacts: body.contacts,
         logo_uri: body.logo_uri,

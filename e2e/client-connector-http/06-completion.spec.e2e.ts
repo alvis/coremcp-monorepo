@@ -108,18 +108,14 @@ describe('client-connector-http / completion', () => {
        */
       const templates = await ctx.connector.listResourceTemplates();
 
-      if (templates.length > 0) {
-        const template = templates[0];
+      const result = await ctx.connector.complete(
+        { type: 'ref/resource', uri: templates[0]!.uriTemplate },
+        { name: 'id', value: '1' },
+      );
 
-        const result = await ctx.connector.complete(
-          { type: 'ref/resource', uri: template.uriTemplate },
-          { name: 'id', value: '1' },
-        );
-
-        expect(result.completion).toBeDefined();
-        expect(result.completion.values).toBeDefined();
-        expect(Array.isArray(result.completion.values)).toBe(true);
-      }
+      expect(result.completion).toBeDefined();
+      expect(result.completion.values).toBeDefined();
+      expect(Array.isArray(result.completion.values)).toBe(true);
     });
   });
 });

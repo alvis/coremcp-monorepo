@@ -17,7 +17,7 @@ import { validateClientCredentials } from '../registration';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { ProxyStorageAdapter } from '../adapter';
-import type { OAuthProxyConfig } from '../config';
+import type { ProxyHandlerContext } from '../config';
 import type {
   ProxyIntrospectionRequestWire,
   ProxyIntrospectionResponseWire,
@@ -60,15 +60,15 @@ async function enrichIntrospectionResponse(
  * handles POST /oauth/introspect - proxies introspection to external AS.
  * @param request fastify request with introspection body
  * @param reply fastify reply object
- * @param config OAuth proxy configuration
- * @param storage proxy storage adapter
+ * @param context proxy configuration and storage the handler works with
+ * @param context.config OAuth proxy configuration
+ * @param context.storage proxy storage adapter
  */
 export async function handleIntrospect(
   // eslint-disable-next-line @typescript-eslint/naming-convention
   request: FastifyRequest<{ Body: ProxyIntrospectionRequestWire }>,
   reply: FastifyReply,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
+  { config, storage }: ProxyHandlerContext,
 ): Promise<void> {
   const { token, token_type_hint: tokenTypeHint } = request.body;
 
@@ -76,12 +76,10 @@ export async function handleIntrospect(
   const credentials = extractClientCredentials(request);
 
   if (!credentials) {
-    sendErrorResponse(
-      reply,
-      HTTP_UNAUTHORIZED,
-      'invalid_client',
-      'Client authentication required',
-    );
+    sendErrorResponse(reply, HTTP_UNAUTHORIZED, {
+      error: 'invalid_client',
+      description: 'Client authentication required',
+    });
 
     return;
   }
@@ -94,12 +92,10 @@ export async function handleIntrospect(
   );
 
   if (!client) {
-    sendErrorResponse(
-      reply,
-      HTTP_UNAUTHORIZED,
-      'invalid_client',
-      'Invalid client credentials',
-    );
+    sendErrorResponse(reply, HTTP_UNAUTHORIZED, {
+      error: 'invalid_client',
+      description: 'Invalid client credentials',
+    });
 
     return;
   }

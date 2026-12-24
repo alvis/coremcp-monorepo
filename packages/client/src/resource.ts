@@ -212,7 +212,7 @@ export class ResourceManager {
    * @param serverName name of the server to query
    * @param uri resource template uri for completion
    * @param argument argument information with name and partial value
-   * @param argument.name name of the argument
+   * @param argument.name which template variable is being typed
    * @param argument.value partial value to complete
    * @returns promise resolving to completion suggestions
    * @throws {Error} if server not found or not connected

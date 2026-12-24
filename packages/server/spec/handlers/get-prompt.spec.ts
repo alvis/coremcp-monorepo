@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { handleGetPrompt } from '#handlers/get-prompt';
 
-import { abort, session } from '../fixtures';
+import { abort, channelId, session } from '../fixtures';
 
 type Params = Parameters<typeof handleGetPrompt>[0];
 type Context = Parameters<typeof handleGetPrompt>[1];
@@ -18,6 +18,7 @@ describe('fn:handleGetPrompt', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleGetPrompt(params, context)).rejects.toThrow(
@@ -34,6 +35,7 @@ describe('fn:handleGetPrompt', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleGetPrompt(params, context)).rejects.toThrow(
@@ -49,6 +51,7 @@ describe('fn:handleGetPrompt', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleGetPrompt(params, context)).rejects.toThrow(
@@ -65,6 +68,7 @@ describe('fn:handleGetPrompt', () => {
       const context: Context = {
         session,
         abort,
+        channelId,
       };
 
       await expect(handleGetPrompt(params, context)).rejects.toThrow(

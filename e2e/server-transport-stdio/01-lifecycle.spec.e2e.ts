@@ -12,7 +12,6 @@ import { spawn } from 'node:child_process';
 import { JSONRPC_VERSION } from '@coremcp/protocol';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
-
 import {
   createServerStdioClientContext,
   CLIENT_INFO,
@@ -290,7 +289,7 @@ describe('server-transport-stdio / 01-lifecycle', () => {
       const initResult: InitializeResult = await testCtx.connector.connect();
 
       expect(typeof initResult.instructions).toBe('string');
-      expect((initResult.instructions!).length).toBeGreaterThan(0);
+      expect(initResult.instructions!.length).toBeGreaterThan(0);
 
       await testCtx.teardown();
     }, 30_000);

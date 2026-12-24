@@ -30,10 +30,13 @@ describe('fn:exchangeCodeForTokens', () => {
 
     const result = await exchangeCodeForTokens(
       mockAuthServerMetadata,
-      'test-client-id',
-      'https://myapp.com/callback?code=abc',
-      'authorization-code',
-      'pkce-code-verifier',
+      {
+        clientId: 'test-client-id',
+        redirectUri: 'https://myapp.com/callback?code=abc',
+        code: 'authorization-code',
+        codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
+      },
       mockRefreshCallback,
     );
 
@@ -46,19 +49,25 @@ describe('fn:exchangeCodeForTokens', () => {
 
     await exchangeCodeForTokens(
       mockAuthServerMetadata,
-      'test-client-id',
-      'https://myapp.com/callback?code=abc',
-      'authorization-code',
-      'pkce-code-verifier',
+      {
+        clientId: 'test-client-id',
+        redirectUri: 'https://myapp.com/callback?code=abc',
+        code: 'authorization-code',
+        codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
+      },
       mockRefreshCallback,
     );
 
     expect(exchangeAuthorizationCode).toHaveBeenCalledWith(
       mockAuthServerMetadata,
-      'test-client-id',
-      'https://myapp.com/callback?code=abc',
-      'authorization-code',
-      'pkce-code-verifier',
+      {
+        clientId: 'test-client-id',
+        redirectUri: 'https://myapp.com/callback?code=abc',
+        code: 'authorization-code',
+        codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
+      },
     );
   });
 
@@ -72,10 +81,13 @@ describe('fn:exchangeCodeForTokens', () => {
 
     const result = await exchangeCodeForTokens(
       mockAuthServerMetadata,
-      'test-client-id',
-      'https://myapp.com/callback?code=abc',
-      'authorization-code',
-      'pkce-code-verifier',
+      {
+        clientId: 'test-client-id',
+        redirectUri: 'https://myapp.com/callback?code=abc',
+        code: 'authorization-code',
+        codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
+      },
       mockRefreshCallback,
     );
 
@@ -94,10 +106,13 @@ describe('fn:exchangeCodeForTokens', () => {
 
     const result = await exchangeCodeForTokens(
       mockAuthServerMetadata,
-      'test-client-id',
-      'https://myapp.com/callback?code=abc',
-      'authorization-code',
-      'pkce-code-verifier',
+      {
+        clientId: 'test-client-id',
+        redirectUri: 'https://myapp.com/callback?code=abc',
+        code: 'authorization-code',
+        codeVerifier: 'pkce-code-verifier',
+        resource: 'https://mcp.example.com',
+      },
       mockRefreshCallback,
     );
 
@@ -116,10 +131,13 @@ describe('fn:exchangeCodeForTokens', () => {
     await expect(
       exchangeCodeForTokens(
         mockAuthServerMetadata,
-        'test-client-id',
-        'https://myapp.com/callback?code=abc',
-        'authorization-code',
-        'pkce-code-verifier',
+        {
+          clientId: 'test-client-id',
+          redirectUri: 'https://myapp.com/callback?code=abc',
+          code: 'authorization-code',
+          codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
+        },
         mockRefreshCallback,
       ),
     ).rejects.toThrow(ExternalError);
@@ -127,10 +145,13 @@ describe('fn:exchangeCodeForTokens', () => {
     await expect(
       exchangeCodeForTokens(
         mockAuthServerMetadata,
-        'test-client-id',
-        'https://myapp.com/callback?code=abc',
-        'authorization-code',
-        'pkce-code-verifier',
+        {
+          clientId: 'test-client-id',
+          redirectUri: 'https://myapp.com/callback?code=abc',
+          code: 'authorization-code',
+          codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
+        },
         mockRefreshCallback,
       ),
     ).rejects.toThrow(
@@ -149,10 +170,13 @@ describe('fn:exchangeCodeForTokens', () => {
     await expect(
       exchangeCodeForTokens(
         mockAuthServerMetadata,
-        'test-client-id',
-        'https://myapp.com/callback?code=abc',
-        'authorization-code',
-        'pkce-code-verifier',
+        {
+          clientId: 'test-client-id',
+          redirectUri: 'https://myapp.com/callback?code=abc',
+          code: 'authorization-code',
+          codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
+        },
         mockRefreshCallback,
       ),
     ).rejects.toThrow(originalError);
@@ -165,10 +189,13 @@ describe('fn:exchangeCodeForTokens', () => {
     await expect(
       exchangeCodeForTokens(
         mockAuthServerMetadata,
-        'test-client-id',
-        'https://myapp.com/callback?code=abc',
-        'authorization-code',
-        'pkce-code-verifier',
+        {
+          clientId: 'test-client-id',
+          redirectUri: 'https://myapp.com/callback?code=abc',
+          code: 'authorization-code',
+          codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
+        },
         mockRefreshCallback,
       ),
     ).rejects.toThrow(ExternalError);
@@ -176,10 +203,13 @@ describe('fn:exchangeCodeForTokens', () => {
     await expect(
       exchangeCodeForTokens(
         mockAuthServerMetadata,
-        'test-client-id',
-        'https://myapp.com/callback?code=abc',
-        'authorization-code',
-        'pkce-code-verifier',
+        {
+          clientId: 'test-client-id',
+          redirectUri: 'https://myapp.com/callback?code=abc',
+          code: 'authorization-code',
+          codeVerifier: 'pkce-code-verifier',
+          resource: 'https://mcp.example.com',
+        },
         mockRefreshCallback,
       ),
     ).rejects.toThrow(

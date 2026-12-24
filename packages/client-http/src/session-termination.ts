@@ -5,20 +5,19 @@
  * per REQUIREMENTS.md:21 - servers can use these to clean up resources
  */
 
-/**
- * termination reason indicating why session is ending
- */
+/** termination reason indicating why session is ending */
 export type TerminationReason = 'graceful' | 'error' | 'timeout';
 
-/**
- * parameters for session termination operation
- */
+/** parameters for session termination operation */
 export interface TerminateSessionParams {
   /** MCP session ID assigned by server during initialization */
   sessionId: string;
 
   /** MCP server URL for sending termination notification */
   serverUrl: string;
+
+  /** access token, when the server requires authorization */
+  token?: string;
 
   /** reason for session termination (default: 'graceful') */
   reason?: TerminationReason;
@@ -71,6 +70,7 @@ export async function terminateSession(
       method: 'DELETE',
       headers: {
         'Mcp-Session-Id': params.sessionId,
+        ...(params.token && { Authorization: `Bearer ${params.token}` }),
       },
     });
   } catch {

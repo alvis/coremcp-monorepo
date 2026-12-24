@@ -1,6 +1,6 @@
 /**
- * @file test fixtures index
  * @module spec/fixtures
+ * @file test fixtures index
  * @description
  * exports all test fixtures for convenient importing
  */

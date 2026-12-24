@@ -8,6 +8,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { OAuthProxyConfig } from '#oauth/proxy/config';
 
 describe('fn:handleAuthorize', () => {
+  const PROXY_ISSUER = 'https://proxy.example.com';
+
   const createMockRequest = (
     query: Record<string, string | undefined>,
   ): FastifyRequest => ({ query }) as FastifyRequest;
@@ -75,8 +77,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -104,8 +105,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -136,8 +136,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -165,8 +164,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       // should NOT redirect to the unregistered URI
@@ -199,14 +197,14 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.origin).toBe('https://external-as.example.com');
@@ -239,14 +237,14 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.searchParams.get('code_challenge')).toBe(
@@ -280,19 +278,20 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage, baseUrl: PROXY_ISSUER },
       );
 
       // should redirect to client with error
       expect(reply.redirect).toHaveBeenCalled();
 
       const redirectUrl = new URL(
-        (reply.redirect as ReturnType<typeof vi.fn>).mock.calls[0][0] as string,
+        (reply.redirect as ReturnType<typeof vi.fn>).mock
+          .calls[0]![0] as string,
       );
 
       expect(redirectUrl.origin).toBe('https://app.example.com');
       expect(redirectUrl.searchParams.get('error')).toBe('invalid_scope');
+      expect(redirectUrl.searchParams.get('iss')).toBe(PROXY_ISSUER);
       expect(redirectUrl.searchParams.get('state')).toBe('user-state');
     });
   });

@@ -51,7 +51,7 @@ const baseTool: Tool = {
     type: 'object',
     properties: {},
     required: [],
-  } as Tool['inputSchema'],
+  },
 };
 
 const basePrompt: Prompt = {
@@ -78,15 +78,8 @@ const withSessionData = (
   ...overrides,
 });
 
-const createSession = (
-  dataOverrides: Partial<SessionData> = {},
-  contextOverrides: Partial<SessionContext> = {},
-): Session => {
-  const data = withSessionData(dataOverrides);
-  const context = { ...withMockContext(), ...contextOverrides };
-
-  return new Session(data, context);
-};
+const createSession = (dataOverrides: Partial<SessionData> = {}): Session =>
+  new Session(withSessionData(dataOverrides), withMockContext());
 
 // set system time at file level before all tests
 vi.useFakeTimers();
@@ -393,29 +386,46 @@ describe('cl:Session', () => {
 
       const result = session.toJSON();
 
-      expect(result).toEqual(expect.objectContaining({
-        id: 'test-session-123',
-        userId: 'user-123',
-        protocolVersion: '2025-06-18',
-        clientInfo: { name: 'TestClient', version: '1.0.0' },
-        serverInfo: { name: 'TestServer', version: '1.0.0' },
-        capabilities: {
-          client: { roots: { listChanged: true } },
-          server: { tools: {}, prompts: {}, resources: {} },
-        },
-        tools: [baseTool],
-        prompts: [basePrompt],
-        resources: [baseResource],
-        resourceTemplates: [],
-        subscriptions: [],
-      }));
+      expect(result).toEqual(
+        expect.objectContaining({
+          id: 'test-session-123',
+          userId: 'user-123',
+          protocolVersion: '2025-06-18',
+          clientInfo: { name: 'TestClient', version: '1.0.0' },
+          serverInfo: { name: 'TestServer', version: '1.0.0' },
+          capabilities: {
+            client: { roots: { listChanged: true } },
+            server: { tools: {}, prompts: {}, resources: {} },
+          },
+          tools: [baseTool],
+          prompts: [basePrompt],
+          resources: [baseResource],
+          resourceTemplates: [],
+          subscriptions: [],
+        }),
+      );
 
       // verify list_changed notification events were recorded
       expect(result.events).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ type: 'server-message', message: expect.objectContaining({ method: 'notifications/tools/list_changed' }) }),
-          expect.objectContaining({ type: 'server-message', message: expect.objectContaining({ method: 'notifications/prompts/list_changed' }) }),
-          expect.objectContaining({ type: 'server-message', message: expect.objectContaining({ method: 'notifications/resources/list_changed' }) }),
+          expect.objectContaining({
+            type: 'server-message',
+            message: expect.objectContaining({
+              method: 'notifications/tools/list_changed',
+            }),
+          }),
+          expect.objectContaining({
+            type: 'server-message',
+            message: expect.objectContaining({
+              method: 'notifications/prompts/list_changed',
+            }),
+          }),
+          expect.objectContaining({
+            type: 'server-message',
+            message: expect.objectContaining({
+              method: 'notifications/resources/list_changed',
+            }),
+          }),
         ]),
       );
 
@@ -434,7 +444,9 @@ describe('cl:Session', () => {
     });
 
     it('should include instructions when provided', () => {
-      const session = createSession({ instructions: 'Server usage instructions' });
+      const session = createSession({
+        instructions: 'Server usage instructions',
+      });
 
       const result = session.toJSON();
 
@@ -546,7 +558,9 @@ describe('cl:Session', () => {
     });
 
     it('should return instructions when provided', () => {
-      const session = createSession({ instructions: 'Use this server for testing' });
+      const session = createSession({
+        instructions: 'Use this server for testing',
+      });
 
       expect(session.instructions).toBe('Use this server for testing');
     });
@@ -657,7 +671,7 @@ describe('cl:Session', () => {
       await session.sendLog('error', 'error data');
 
       const callArg = notifySpy.mock.calls[0]?.[0] as Record<string, unknown>;
-      const params = callArg?.params as Record<string, unknown>;
+      const params = callArg.params as Record<string, unknown>;
       expect(params).not.toHaveProperty('logger');
 
       notifySpy.mockRestore();
@@ -703,7 +717,9 @@ describe('cl:Session', () => {
     it('should fire listener when addEvent is called', async () => {
       const session = createSession();
       const received: SessionEvent[] = [];
-      session.addListener((event) => received.push(event));
+      session.addListener((event) => {
+        received.push(event);
+      });
 
       await session.addEvent(notificationEventInput);
 
@@ -716,7 +732,9 @@ describe('cl:Session', () => {
     it('should stop notifications after unsubscribe', async () => {
       const session = createSession();
       const received: SessionEvent[] = [];
-      const unsubscribe = session.addListener((event) => received.push(event));
+      const unsubscribe = session.addListener((event) => {
+        received.push(event);
+      });
 
       await session.addEvent(notificationEventInput);
 
@@ -731,8 +749,12 @@ describe('cl:Session', () => {
       const session = createSession();
       const received1: SessionEvent[] = [];
       const received2: SessionEvent[] = [];
-      session.addListener((event) => received1.push(event));
-      session.addListener((event) => received2.push(event));
+      session.addListener((event) => {
+        received1.push(event);
+      });
+      session.addListener((event) => {
+        received2.push(event);
+      });
 
       await session.addEvent(notificationEventInput);
 
@@ -743,7 +765,9 @@ describe('cl:Session', () => {
     it('should pass the correct event object to listeners', async () => {
       const session = createSession();
       const received: SessionEvent[] = [];
-      session.addListener((event) => received.push(event));
+      session.addListener((event) => {
+        received.push(event);
+      });
 
       session.addTool(baseTool);
 

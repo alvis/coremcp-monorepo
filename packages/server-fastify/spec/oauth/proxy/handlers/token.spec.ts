@@ -83,7 +83,7 @@ describe('fn: handleToken', () => {
       });
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(401);
       expect(reply.send).toHaveBeenCalledWith(
@@ -103,7 +103,7 @@ describe('fn: handleToken', () => {
       );
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(401);
       expect(reply.send).toHaveBeenCalledWith(
@@ -144,7 +144,7 @@ describe('fn: handleToken', () => {
       });
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(200);
     });
@@ -161,7 +161,7 @@ describe('fn: handleToken', () => {
       );
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(400);
       expect(reply.send).toHaveBeenCalledWith(
@@ -182,7 +182,7 @@ describe('fn: handleToken', () => {
       );
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(400);
       expect(reply.send).toHaveBeenCalledWith(
@@ -209,7 +209,7 @@ describe('fn: handleToken', () => {
       );
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(400);
       expect(reply.send).toHaveBeenCalledWith(
@@ -247,7 +247,7 @@ describe('fn: handleToken', () => {
       );
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(400);
       expect(reply.send).toHaveBeenCalledWith(
@@ -290,7 +290,7 @@ describe('fn: handleToken', () => {
       );
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(200);
       expect(reply.send).toHaveBeenCalledWith(
@@ -332,7 +332,7 @@ describe('fn: handleToken', () => {
       );
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(400);
       expect(reply.send).toHaveBeenCalledWith(
@@ -355,7 +355,7 @@ describe('fn: handleToken', () => {
       );
       const reply = createReply();
 
-      await handleToken(request, reply, config, storage);
+      await handleToken(request, reply, { config, storage });
 
       expect(reply.status).toHaveBeenCalledWith(400);
       expect(reply.send).toHaveBeenCalledWith(

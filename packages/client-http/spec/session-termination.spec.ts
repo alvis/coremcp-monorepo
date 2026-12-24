@@ -43,7 +43,7 @@ describe('session termination', () => {
           }),
         }),
       );
-      expect(fetch.mock.calls[0][1]!.body).toBeUndefined();
+      expect(fetch.mock.calls[0]![1]!.body).toBeUndefined();
     });
 
     it('should remain compatible when a reason is provided', async () => {
@@ -202,10 +202,10 @@ describe('session termination', () => {
         fetch,
       });
 
-      expect(fetch.mock.calls[0][1]!.headers!['Mcp-Session-Id']).toBe(
+      expect(fetch.mock.calls[0]![1]!.headers!['Mcp-Session-Id']).toBe(
         TEST_SESSION_ID,
       );
-      expect(fetch.mock.calls[0][1]!.body).toBeUndefined();
+      expect(fetch.mock.calls[0]![1]!.body).toBeUndefined();
     });
   });
 });

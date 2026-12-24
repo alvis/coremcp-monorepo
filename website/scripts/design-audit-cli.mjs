@@ -128,14 +128,23 @@ function detectBrowserPath(explicitPath) {
     if (existsSync(path)) return path;
   }
 
-  for (const command of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
+  for (const command of [
+    'google-chrome',
+    'google-chrome-stable',
+    'chromium',
+    'chromium-browser',
+  ]) {
     try {
-      const resolvedCommand = execFileSync('which', [command], { encoding: 'utf8' }).trim();
+      const resolvedCommand = execFileSync('which', [command], {
+        encoding: 'utf8',
+      }).trim();
       if (resolvedCommand) return resolvedCommand;
     } catch {}
   }
 
-  throw new Error('Could not find a Chrome/Chromium binary. Pass --browser-path or set CHROME_PATH.');
+  throw new Error(
+    'Could not find a Chrome/Chromium binary. Pass --browser-path or set CHROME_PATH.',
+  );
 }
 
 async function readUrlsFromFile(path) {
@@ -148,14 +157,20 @@ async function readUrlsFromFile(path) {
 }
 
 async function readUrlsFromSitemap(source) {
-  const rawContent = source.startsWith('http://') || source.startsWith('https://')
-    ? await fetch(source).then((response) => {
-        if (!response.ok) throw new Error(`Failed to fetch sitemap: ${response.status} ${response.statusText}`);
-        return response.text();
-      })
-    : await readFile(resolve(process.cwd(), source), 'utf8');
+  const rawContent =
+    source.startsWith('http://') || source.startsWith('https://')
+      ? await fetch(source).then((response) => {
+          if (!response.ok)
+            throw new Error(
+              `Failed to fetch sitemap: ${response.status} ${response.statusText}`,
+            );
+          return response.text();
+        })
+      : await readFile(resolve(process.cwd(), source), 'utf8');
 
-  return Array.from(rawContent.matchAll(/<loc>(.*?)<\/loc>/gsi)).map((match) => match[1].trim());
+  return Array.from(rawContent.matchAll(/<loc>(.*?)<\/loc>/gis)).map((match) =>
+    match[1].trim(),
+  );
 }
 
 async function resolveTargets(args) {
@@ -190,7 +205,10 @@ async function injectAuditScripts(page) {
   }
 }
 
-async function runPass(page, { name, viewport, categories, timeout, waitUntil }) {
+async function runPass(
+  page,
+  { name, viewport, categories, timeout, waitUntil },
+) {
   await page.setViewportSize(viewport);
   await page.goto(page.url(), {
     timeout,
@@ -215,7 +233,9 @@ async function runPass(page, { name, viewport, categories, timeout, waitUntil })
 }
 
 function getManualReviewEntries(pass) {
-  return Object.values(pass.categories || {}).flatMap((category) => category.manualReview || []);
+  return Object.values(pass.categories || {}).flatMap(
+    (category) => category.manualReview || [],
+  );
 }
 
 async function captureManualReviewArtifacts(page, pass, outputPath, pageSlug) {
@@ -242,11 +262,20 @@ async function captureManualReviewArtifacts(page, pass, outputPath, pageSlug) {
       const clip = {
         x: Math.max(0, box.x - padding),
         y: Math.max(0, box.y - padding),
-        width: Math.min(page.viewportSize()?.width ?? box.width, box.width + padding * 2),
-        height: Math.min(page.viewportSize()?.height ?? box.height, box.height + padding * 2),
+        width: Math.min(
+          page.viewportSize()?.width ?? box.width,
+          box.width + padding * 2,
+        ),
+        height: Math.min(
+          page.viewportSize()?.height ?? box.height,
+          box.height + padding * 2,
+        ),
       };
 
-      const cropPath = join(outputDir, `${pageSlug}-${pass.name}-${index + 1}.png`);
+      const cropPath = join(
+        outputDir,
+        `${pageSlug}-${pass.name}-${index + 1}.png`,
+      );
       await page.screenshot({ path: cropPath, clip });
       entry.aiGrounding = {
         ...entry.aiGrounding,
@@ -272,7 +301,10 @@ function logPageSummary(pageReport) {
   console.log(
     `${pageReport.score.toString().padStart(3, ' ')}  ${pageReport.risk.level.toUpperCase().padEnd(8, ' ')}  ${pageReport.issueCount
       .toString()
-      .padStart(3, ' ')} issues  ${pageReport.url}${severitySummary ? `  (${severitySummary})` : ''}`,
+      .padStart(
+        3,
+        ' ',
+      )} issues  ${pageReport.url}${severitySummary ? `  (${severitySummary})` : ''}`,
   );
 }
 
@@ -287,23 +319,23 @@ async function auditUrl(browser, url, args) {
 
   if (args.desktop) {
     const desktopPass = await runPass(page, {
-        name: 'desktop',
-        viewport: { width: 1440, height: 900 },
-        categories: ['text', 'structure', 'interaction', 'visual'],
-        timeout: args.timeout,
-        waitUntil: args.waitUntil,
-      });
+      name: 'desktop',
+      viewport: { width: 1440, height: 900 },
+      categories: ['text', 'structure', 'interaction', 'visual'],
+      timeout: args.timeout,
+      waitUntil: args.waitUntil,
+    });
     passes.push(desktopPass);
   }
 
   if (args.mobile) {
     const mobilePass = await runPass(page, {
-        name: 'mobile',
-        viewport: { width: 390, height: 844 },
-        categories: ['text', 'interaction', 'mobile', 'visual'],
-        timeout: args.timeout,
-        waitUntil: args.waitUntil,
-      });
+      name: 'mobile',
+      viewport: { width: 390, height: 844 },
+      categories: ['text', 'interaction', 'mobile', 'visual'],
+      timeout: args.timeout,
+      waitUntil: args.waitUntil,
+    });
     passes.push(mobilePass);
   }
 
@@ -359,15 +391,21 @@ async function main() {
         });
 
         for (const pass of pageReport.passes) {
-          const viewport = pass.name === 'mobile'
-            ? { width: 390, height: 844 }
-            : { width: 1440, height: 900 };
+          const viewport =
+            pass.name === 'mobile'
+              ? { width: 390, height: 844 }
+              : { width: 1440, height: 900 };
           await capturePage.setViewportSize(viewport);
           await capturePage.goto(pageReport.url, {
             timeout: args.timeout,
             waitUntil: args.waitUntil,
           });
-          await captureManualReviewArtifacts(capturePage, pass, outputPath, pageSlug);
+          await captureManualReviewArtifacts(
+            capturePage,
+            pass,
+            outputPath,
+            pageSlug,
+          );
         }
       } finally {
         await capturePage.close();

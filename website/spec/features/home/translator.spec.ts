@@ -7,7 +7,7 @@ import { VERSIONS } from '../../../src/features/home/data/versions';
 import type { Version } from '../../../src/features/home/data/versions';
 
 /** versions in which a tool can ask the person a question */
-const ASKING: Version[] = ['2025-06-18', '2025-11-25', '2026-07-28'];
+const ASKING = new Set<Version>(['2025-06-18', '2025-11-25', '2026-07-28']);
 
 const PAIRS = VERSIONS.flatMap((agent) =>
   VERSIONS.map((server) => ({ agent, server })),
@@ -33,7 +33,7 @@ describe('fn:describeExchange', () => {
   it.each(PAIRS)(
     'should include a question between $agent and $server only when both can ask',
     ({ agent, server }) => {
-      const expected = ASKING.includes(agent) && ASKING.includes(server);
+      const expected = ASKING.has(agent) && ASKING.has(server);
 
       const { steps } = describeExchange(
         agent,

@@ -55,9 +55,8 @@ const JWT_PAYLOAD_INDEX = 1;
  * ```typescript
  * const manager = new TokenRefreshManager(
  *   currentToken,
- *   refreshToken,
  *   async () => {
- *     return await refreshAccessToken(authServer, clientId, refreshToken);
+ *     return await refreshAccessToken(authServer, { clientId, refreshToken, resource });
  *   }
  * );
  *
@@ -76,6 +75,9 @@ export class TokenRefreshManager {
   /** token expiration timestamp in milliseconds */
   #expiresAt: number;
 
+  /** refresh in progress, since a rotated refresh token works only once */
+  #refreshing?: Promise<string>;
+
   /** expiration buffer in milliseconds (5 minutes) */
   readonly #expirationBufferMs =
     EXPIRATION_BUFFER_MINUTES * SECONDS_PER_MINUTE * MS_PER_SECOND;
@@ -83,21 +85,14 @@ export class TokenRefreshManager {
   /**
    * creates token refresh manager with initial token state
    * @param accessToken current access token
-   * @param refreshToken refresh token for obtaining new access tokens
    * @param refreshFunction callback function to perform token refresh
    * @param expiresIn optional token lifetime in seconds from token response
    */
   constructor(
     accessToken: string,
-    refreshToken: string,
     refreshFunction: RefreshFunction,
     expiresIn?: number,
   ) {
-    // Store refreshToken in local variable to satisfy parameter usage
-    // It's passed to constructor for API consistency but not stored
-    // since refresh is handled via callback function
-    void refreshToken;
-
     this.#accessToken = accessToken;
     this.#refreshFunction = refreshFunction;
     this.#expiresAt = this.#calculateExpiration(accessToken, expiresIn);
@@ -107,8 +102,10 @@ export class TokenRefreshManager {
    * gets valid access token, refreshing if expiring soon
    *
    * returns current token if still valid (not expiring within 5 minutes),
-   * otherwise performs refresh operation to obtain new token before returning
-   * @returns valid access token guaranteed not to be expiring soon
+   * otherwise performs refresh operation to obtain new token before returning.
+   * a token that cannot be refreshed is still good until it expires
+   * @returns valid access token
+   * @throws {Error} when the token has expired and cannot be refreshed
    */
   public async getValidToken(): Promise<string> {
     const now = Date.now();
@@ -120,6 +117,26 @@ export class TokenRefreshManager {
     }
 
     // Token expiring soon or expired, refresh it
+    this.#refreshing ??= this.#refresh().finally(() => {
+      this.#refreshing = undefined;
+    });
+
+    try {
+      return await this.#refreshing;
+    } catch (error) {
+      if (this.#expiresAt > Date.now()) {
+        return this.#accessToken;
+      }
+
+      throw error;
+    }
+  }
+
+  /**
+   * obtains a new token and keeps it
+   * @returns new access token
+   */
+  async #refresh(): Promise<string> {
     const tokenResponse = await this.#refreshFunction();
 
     // Update internal state with new token and expiration
@@ -150,8 +167,8 @@ export class TokenRefreshManager {
         const parts = accessToken.split('.');
         if (parts.length === JWT_PARTS_COUNT) {
           const payload: JWTPayload = JSON.parse(
-            Buffer.from(parts[JWT_PAYLOAD_INDEX], 'base64url').toString(
-              'utf-8',
+            Buffer.from(parts[JWT_PAYLOAD_INDEX]!, 'base64url').toString(
+              'utf8',
             ),
           ) as JWTPayload;
           if (payload.exp && typeof payload.exp === 'number') {
