@@ -12,7 +12,7 @@ import { McpConnector } from '#connector';
 import {
   connect,
   disconnect,
-  initializeRequest,
+  onClose,
   onMessage,
   send,
   status,
@@ -24,11 +24,7 @@ import {
   testInitializeResult,
 } from './test-data';
 
-import type {
-  InitializeResult,
-  JsonRpcMessage,
-  JsonRpcRequestEnvelope,
-} from '@coremcp/protocol';
+import type { InitializeResult, JsonRpcMessage } from '@coremcp/protocol';
 
 import type { McpConnectorParams, Status } from '#types';
 
@@ -89,9 +85,12 @@ export class TestConnector extends McpConnector {
     return this[onMessage](message);
   }
 
-  /** get the current initialize request envelope for verification. */
-  public getInitializeRequest(): JsonRpcRequestEnvelope {
-    return this[initializeRequest];
+  /**
+   * simulate the transport closing by itself.
+   * @param reason why the transport closed
+   */
+  public closeTransport(reason: Error): void {
+    this[onClose](reason);
   }
 
   /** get the internal status symbol value for testing status transitions. */
@@ -112,11 +111,9 @@ export class TestConnector extends McpConnector {
     this.sentMessages.length = 0;
   }
 
-  /** implement abstract connect - calls optional hook and sends initialize request */
+  /** implement abstract connect - calls optional hook */
   protected async [connect](): Promise<void> {
     await this.#onTransportConnect?.();
-    // subclasses must send the initialize request after connecting transport
-    await this[send](this[initializeRequest]);
   }
 
   /** implement abstract disconnect - calls optional hook */
@@ -148,6 +145,7 @@ export const createConnector = (
     name: TEST_SERVER_NAME,
     clientInfo: testClientInfo,
     capabilities: testClientCapabilities,
+    protocol: 'session',
     ...overrides,
   });
 };
@@ -164,6 +162,7 @@ export const createAutoConnector = (
     name: TEST_SERVER_NAME,
     clientInfo: testClientInfo,
     capabilities: testClientCapabilities,
+    protocol: 'session',
     onTransportSend: async (message: JsonRpcMessage) => {
       if ('method' in message && message.method === 'initialize') {
         await connector.receiveMessage({
@@ -193,6 +192,7 @@ export const createMethodResponder = (
     name: TEST_SERVER_NAME,
     clientInfo: testClientInfo,
     capabilities: testClientCapabilities,
+    protocol: 'session',
     onTransportSend: async (message: JsonRpcMessage) => {
       if ('method' in message && message.method === 'initialize') {
         await connector.receiveMessage({

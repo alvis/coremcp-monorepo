@@ -54,6 +54,7 @@ export class RequestManager {
         ...params,
         _meta: {
           progressToken: id,
+          ...params?._meta,
         },
       },
     };
@@ -127,6 +128,16 @@ export class RequestManager {
     this.#pendingRequests.delete(id);
 
     return true;
+  }
+
+  /**
+   * rejects every pending request
+   * @param reason error passed to whoever waits for an answer
+   */
+  public rejectAll(reason: Error): void {
+    for (const id of this.#pendingRequests.keys()) {
+      this.rejectRequest(id, reason);
+    }
   }
 
   /**

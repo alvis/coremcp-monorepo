@@ -165,9 +165,11 @@ export class FakeProcess extends EventEmitter {
 
       // test scenario: malformed JSON before valid response
       if (has('--malformed-json')) {
-        this.stdout.emitRaw('{"invalid": json}\n');
-        // Then emit valid response
-        this.stdout.emitMessage(sampleMessages.initializeResponse);
+        this.answerInitialize(() => {
+          this.stdout.emitRaw('{"invalid": json}\n');
+          // Then emit valid response
+          this.stdout.emitMessage(sampleMessages.initializeResponse);
+        });
       }
       // test scenario: no response (for timeout tests)
       else if (has('--no-response')) {
@@ -179,31 +181,49 @@ export class FakeProcess extends EventEmitter {
         const response = sampleMessages.initializeResponse;
         const json = JSON.stringify(response);
         // Emit in chunks with a slight delay
-        this.stdout.emitPartial(json.slice(0, 20));
-        queueMicrotask(() => {
-          this.stdout.emitRaw(json.slice(20) + '\n');
+        this.answerInitialize(() => {
+          this.stdout.emitPartial(json.slice(0, 20));
+          queueMicrotask(() => {
+            this.stdout.emitRaw(json.slice(20) + '\n');
+          });
         });
 
         return;
       }
       // test scenario: multiple messages at once
       else if (has('--multiple-messages')) {
-        this.stdout.emitMessages(
-          {
-            jsonrpc: '2.0',
-            method: 'notifications/resources/list_changed',
-            params: {},
-          },
-          sampleMessages.initializeResponse,
-        );
+        this.answerInitialize(() => {
+          this.stdout.emitMessages(
+            {
+              jsonrpc: '2.0',
+              method: 'notifications/resources/list_changed',
+              params: {},
+            },
+            sampleMessages.initializeResponse,
+          );
+        });
       }
       // default: successful initialization
       else if (!has('--no-auto-init')) {
-        this.stdout.emitMessage(sampleMessages.initializeResponse);
+        this.answerInitialize(() => {
+          this.stdout.emitMessage(sampleMessages.initializeResponse);
+        });
       }
 
       // Set up auto-responder for subsequent requests
       this.setupAutoResponder(arr);
+    });
+  }
+
+  /**
+   * waits for the initialize request before answering it
+   * @param answer emits the answer
+   */
+  private answerInitialize(answer: () => void): void {
+    this.stdin.on('data', (chunk: Buffer) => {
+      if (chunk.toString().includes('"method":"initialize"')) {
+        answer();
+      }
     });
   }
 
@@ -484,6 +504,7 @@ export function createTestParams(
       roots: { listChanged: true },
       sampling: {},
     },
+    protocol: 'session',
     ...overrides,
   };
 }

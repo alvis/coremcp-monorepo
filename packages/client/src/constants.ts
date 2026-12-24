@@ -9,8 +9,11 @@ export const log = Symbol('log');
 /** symbol for the protected onMessage callback that handles incoming messages */
 export const onMessage = Symbol('onMessage');
 
-/** symbol for the protected initializeRequest method that handles initialization */
-export const initializeRequest = Symbol('initializeRequest');
+/** symbol for the protected onClose callback that handles a transport closing by itself */
+export const onClose = Symbol('onClose');
+
+/** symbol for the protected cancel method that gives up on a request */
+export const cancel = Symbol('cancel');
 
 /** symbol for the connection status tracking */
 export const status = Symbol('status');

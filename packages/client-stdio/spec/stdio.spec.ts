@@ -458,17 +458,8 @@ describe('cl:StdioConnector', () => {
         createTestParams({ args: ['--crash-before-init'] }),
       );
 
-      const connectPromise = connector.connect();
-
-      // should timeout or reject
-      await expect(
-        Promise.race([
-          connectPromise,
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Process crashed')), 100),
-          ),
-        ]),
-      ).rejects.toThrow();
+      await expect(connector.connect()).rejects.toThrow('exited with code 1');
+      expect(connector.info.isConnected).toBe(false);
     });
 
     it('should handle process crash after connection', async () => {

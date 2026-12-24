@@ -1,32 +1,8 @@
-import {
-  JSONRPC_VERSION,
-  MCP_ERROR_CODES,
-  SESSION_PROTOCOL_VERSIONS,
-} from '@coremcp/protocol';
+import { MCP_ERROR_CODES } from '@coremcp/protocol';
 
-import type {
-  InitializeRequest,
-  JsonRpcErrorData,
-  JsonRpcRequestEnvelope,
-} from '@coremcp/protocol';
+import type { JsonRpcErrorData } from '@coremcp/protocol';
 
 import type { Status, StatusInfo } from '#types';
-
-/**
- * creates the request that opens a connection
- * @param client identity and capabilities to introduce the client with
- * @returns initialize request asking for the newest supported protocol version
- */
-export function createInitializeRequest(
-  client: Pick<InitializeRequest['params'], 'clientInfo' | 'capabilities'>,
-): JsonRpcRequestEnvelope<InitializeRequest> {
-  return {
-    jsonrpc: JSONRPC_VERSION,
-    id: 0, // reserved for the handshake, so later requests count from 1
-    method: 'initialize',
-    params: { protocolVersion: SESSION_PROTOCOL_VERSIONS[0], ...client },
-  };
-}
 
 /**
  * answers server requests when the client has no handler for them

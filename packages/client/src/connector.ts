@@ -1,10 +1,8 @@
+import { JSONRPC_VERSION } from '@coremcp/protocol';
+
 import { handleConnectionError } from '#connector/error';
-import {
-  createInitializeRequest,
-  describeStatus,
-  rejectServerRequest,
-} from '#connector/lifecycle';
-import { sendNotification } from '#connector/notification';
+import { describeStatus } from '#connector/lifecycle';
+import { ServerLink } from '#connector/link';
 import { complete, getPrompt, listPrompts } from '#connector/prompts';
 import {
   listResources,
@@ -15,16 +13,14 @@ import {
 } from '#connector/resources';
 import { callTool, listTools, ping, setLogLevel } from '#connector/tools';
 import {
-  initializeRequest,
+  cancel,
   status,
+  onClose,
   onMessage,
   connect,
   disconnect,
   send,
 } from '#constants';
-import { createMessageHandlers } from '#message-handlers';
-
-import { RequestManager } from '#request-manager';
 
 import type { Log } from '@coremcp/core';
 import type {
@@ -35,7 +31,6 @@ import type {
   GetTaskPayloadResult,
   GetPromptResult,
   GetTaskResult,
-  InitializeRequest,
   InitializeResult,
   JsonifibleObject,
   JsonRpcMessage,
@@ -46,6 +41,7 @@ import type {
   Prompt,
   PromptReference,
   ReadResourceResult,
+  RequestId,
   Resource,
   ResourceTemplate,
   ResourceTemplateReference,
@@ -53,14 +49,10 @@ import type {
   Tool,
 } from '@coremcp/protocol';
 
-import type { MessageHandlers } from '#message-handlers';
-
 import type {
   ConnectorInfo,
   McpConnectorParams,
   OnConnect,
-  OnNotification,
-  OnRequest,
   Status,
   StatusInfo,
 } from '#types';
@@ -72,22 +64,18 @@ export type * from '#types';
 export abstract class McpConnector {
   /** label identifying this server in logs and lookups */
   #name: string;
-  /** manages pending request lifecycle */
-  #requestManager = new RequestManager();
-  /** message handlers for routing incoming messages */
-  #messageHandlers: MessageHandlers;
-  /** what the server reported about itself during initialization */
+  /** starts a new conversation with the server */
+  readonly #createLink: () => ServerLink;
+  /** conversation over the current or upcoming connection */
+  #link: ServerLink;
+  /** connection being opened or already open */
+  #connection?: Promise<InitializeResult>;
+  /** what the server reported about itself when connecting */
   #server: InitializeResult | null = null;
   /** optional logger for debugging */
   #log?: Log;
   /** callback when connection is established */
   #onConnect?: OnConnect;
-  /** handler for server-to-client requests */
-  #onRequest: OnRequest;
-  /** handler for server notifications */
-  #onNotification?: OnNotification;
-
-  protected [initializeRequest]: JsonRpcRequestEnvelope<InitializeRequest>;
 
   protected [status]: Status = 'disconnected';
 
@@ -97,32 +85,23 @@ export abstract class McpConnector {
    * @param params.name label identifying this server in logs and lookups
    * @param params.clientInfo client implementation details
    * @param params.capabilities client supported capabilities
+   * @param params.protocol optional generation of the protocol to speak
+   * @param params.discoveryTimeout optional patience before trying an older protocol
    * @param params.sessionStore optional session store for persistence
    * @param params.log optional logger for debugging
    * @param params.onRequest optional handler for server-to-client requests
    * @param params.onNotification optional handler for server notifications
    */
   constructor(params: McpConnectorParams) {
-    const { clientInfo, capabilities, onRequest, onNotification, onConnect } =
-      params;
-
     this.#name = params.name;
     this.#log = params.log;
-    this.#onConnect = onConnect;
-    this[initializeRequest] = createInitializeRequest({
-      clientInfo,
-      capabilities,
-    });
-    this.#onRequest = onRequest ?? rejectServerRequest;
-    this.#onNotification = onNotification;
-
-    this.#messageHandlers = createMessageHandlers({
-      requestManager: this.#requestManager,
-      log: this.#log,
-      onRequest: this.#onRequest,
-      onNotification: this.#onNotification,
-      send: this[send].bind(this),
-    });
+    this.#onConnect = params.onConnect;
+    this.#createLink = () =>
+      new ServerLink(params, {
+        send: async (message) => this[send](message),
+        cancel: async (id, reason) => this[cancel](id, reason),
+      });
+    this.#link = this.#createLink();
   }
 
   /** unified connector information */
@@ -151,53 +130,22 @@ export abstract class McpConnector {
   }
 
   /**
-   * establishes connection to the server and performs initialization handshake
-   * @returns promise resolving to server initialization result
+   * establishes connection to the server and agrees on a protocol version
+   * @returns what the server reported about itself
    */
   public async connect(): Promise<InitializeResult> {
-    if (this[status] !== 'disconnected') {
+    if (this.#connection && this[status] !== 'disconnected') {
       this.#log?.(
         'warn',
         'Another active connection is on the way, ignoring connect request',
       );
-      const existing = this.#requestManager.getRequest(0);
 
-      return existing!.promise as Promise<InitializeResult>;
+      return this.#connection;
     }
 
-    const promise = this.#requestManager.registerRequest<InitializeResult>(
-      this[initializeRequest].id,
-      this[initializeRequest].method,
-    );
+    this.#connection = this.#open();
 
-    try {
-      this.#log?.('debug', `Connecting to ${this.#name}`);
-      this[status] = 'connecting';
-      await this[connect]();
-      this.#log?.('info', `Successfully connected to ${this.#name}`);
-
-      this.#onConnect?.();
-
-      const result = await promise;
-
-      this.#server = result;
-      this[status] = 'connected';
-
-      // best-effort notification: suppress rejections from post-disconnect transport errors
-      void this.sendNotification('notifications/initialized').catch(
-        () => undefined,
-      );
-
-      return result;
-    } catch (exception) {
-      handleConnectionError(exception, {
-        log: this.#log,
-        name: this.#name,
-        onDisconnect: () => {
-          this[status] = 'disconnected';
-        },
-      });
-    }
+    return this.#connection;
   }
 
   /** disconnects from the server and cleans up resources */
@@ -212,16 +160,14 @@ export abstract class McpConnector {
     }
 
     if (this[status] === 'connecting') {
-      this.#requestManager.rejectRequest(
-        0,
+      this.#link.close(
         new Error('Disconnection initiated while connection was in progress'),
       );
     }
 
     this.#log?.('debug', `Disconnecting ${this.#name}`);
     await this[disconnect]();
-    this.#requestManager.clear();
-    this.#requestManager.resetIdCounter();
+    this.#link.close();
     this.#server = null;
     this[status] = 'disconnected';
     this.#log?.('info', `Disconnected ${this.#name} successfully`);
@@ -241,20 +187,7 @@ export abstract class McpConnector {
       throw new Error(`Cannot send request to ${this.#name}: not connected`);
     }
 
-    const { message, promise } = this.#requestManager.createRequest<T>(
-      request.method,
-      request.params,
-    );
-
-    this.#log?.('debug', 'sending a request to the server', message);
-    this[send](message).catch((error: unknown) =>
-      this.#requestManager.rejectRequest(
-        message.id,
-        error instanceof Error ? error : new Error(String(error)),
-      ),
-    );
-
-    return promise;
+    return this.#link.request<T>(request);
   }
 
   /**
@@ -431,12 +364,47 @@ export abstract class McpConnector {
     method: `notifications/${string}`,
     params?: JsonRpcNotificationData,
   ): Promise<void> {
-    await sendNotification(method, params, {
-      isConnected: this[status] === 'connected',
-      name: this.#name,
-      log: this.#log,
-      send: this[send].bind(this),
-    });
+    if (this[status] !== 'connected') {
+      throw new Error(
+        `Cannot send notification to ${this.#name}: not connected`,
+      );
+    }
+
+    await this.#link.notify(method, params);
+  }
+
+  /**
+   * opens the transport and introduces the client to the server
+   * @returns what the server reported about itself
+   */
+  async #open(): Promise<InitializeResult> {
+    try {
+      this.#log?.('debug', `Connecting to ${this.#name}`);
+      this[status] = 'connecting';
+
+      const link = this.#createLink();
+      this.#link = link;
+      await this[connect]();
+      const server = await link.open();
+
+      this.#server = server;
+      this[status] = 'connected';
+      this.#log?.('info', `Successfully connected to ${this.#name}`);
+      this.#onConnect?.();
+
+      // best effort: suppress rejections from post-disconnect transport errors
+      void link.start(server).catch(() => undefined);
+
+      return server;
+    } catch (exception) {
+      handleConnectionError(exception, {
+        log: this.#log,
+        name: this.#name,
+        onDisconnect: () => {
+          this[status] = 'disconnected';
+        },
+      });
+    }
   }
 
   /**
@@ -444,17 +412,29 @@ export abstract class McpConnector {
    * @param message json-rpc message received from server
    */
   protected async [onMessage](message: JsonRpcMessage): Promise<void> {
-    if (message.error) {
-      this.#messageHandlers.handleError(message);
-    } else if (message.id !== undefined) {
-      if (message.result) {
-        this.#messageHandlers.handleSuccess(message);
-      } else {
-        await this.#messageHandlers.handleRequest(message);
-      }
-    } else {
-      this.#messageHandlers.handleNotification(message);
-    }
+    await this.#link.receive(message);
+  }
+
+  /**
+   * handles a transport that closed without being asked to
+   * @param reason passed to every request still waiting for an answer
+   */
+  protected [onClose](reason: Error): void {
+    this.#link.close(reason);
+    this[status] = 'disconnected';
+  }
+
+  /**
+   * tells the server that a request is no longer needed
+   * @param id id of the request to give up on
+   * @param reason optional explanation for the server
+   */
+  protected async [cancel](id: RequestId, reason?: string): Promise<void> {
+    await this[send]({
+      jsonrpc: JSONRPC_VERSION,
+      method: 'notifications/cancelled',
+      params: { requestId: id, reason },
+    });
   }
 
   protected abstract [connect](): Promise<void>;
@@ -463,8 +443,9 @@ export abstract class McpConnector {
 }
 
 export {
-  initializeRequest,
+  cancel,
   status,
+  onClose,
   onMessage,
   connect,
   disconnect,

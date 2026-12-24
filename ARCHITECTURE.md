@@ -422,6 +422,15 @@ export class McpClient {
 - **ResourceManager**: Manages resource access, subscriptions, and templates
 - **ToolManager**: Orchestrates tool calls across multiple servers
 
+#### Connections
+
+- **McpConnector** (`packages/client/src/connector.ts`): One connection to one server, extended by each transport
+- **ServerLink** (`packages/client/src/connector/link.ts`): Conversation over that connection, from agreeing on a protocol version to matching responses with requests
+- **StatelessPeer** (`packages/client/src/stateless/`): Translates requests for servers that need no session, as of 2026-07-28
+  - `negotiation.ts` finds out whether a server needs a session
+  - `input.ts` repeats a request with the input the server asks for
+  - `subscription.ts` keeps one `subscriptions/listen` stream open for everything the client watches
+
 #### Multi-Server Support
 
 ```typescript

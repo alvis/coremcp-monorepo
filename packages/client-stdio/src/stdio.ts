@@ -4,7 +4,7 @@ import {
   McpConnector,
   connect,
   disconnect,
-  initializeRequest,
+  onClose,
   onMessage,
   send,
   status,
@@ -101,16 +101,15 @@ export class StdioConnector extends McpConnector {
   }
 
   /**
-   * establishes connection by spawning child process and sending initialization request
+   * establishes connection by spawning child process
    * @internal
-   * @returns Promise that resolves when the server responds to initialization
-   * @throws {Error} when the command fails to spawn or initialization times out
+   * @returns Promise that resolves when the process has been spawned
    * This method:
    * 1. Spawns the configured command as a child process with piped stdin/stdout
    * 2. Sets up message handling for line-delimited JSON from stdout
    * 3. Sets up error and close event handlers
-   * 4. Sends the MCP initialization request
-   * 5. Waits for the initialization response (handled by base class)
+   *
+   * The base class agrees on a protocol version with the server afterwards.
    *
    * The spawned process will inherit stderr for debugging output.
    */
@@ -146,15 +145,13 @@ export class StdioConnector extends McpConnector {
     });
 
     this.#serverProcess.on('close', (code) => {
-      this[status] = 'disconnected';
+      this[onClose](
+        new Error(`MCP server process exited with code ${code ?? 'unknown'}`),
+      );
       this.info.log?.('info', 'MCP server process terminated', {
         exitCode: code,
       });
     });
-
-    // send the initialize message
-
-    await this[send](this[initializeRequest]);
   }
 
   /**

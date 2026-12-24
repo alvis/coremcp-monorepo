@@ -7,7 +7,11 @@
  * and MCP protocol methods.
  */
 
-import { JSONRPC_VERSION, JsonRpcError } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  JsonRpcError,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 import { describe, it, expect, vi } from 'vitest';
 
 import {
@@ -37,21 +41,6 @@ describe('cl:McpConnector', () => {
         protocolVersion: null,
         isConnected: false,
         log,
-      });
-    });
-
-    it('should set client info and capabilities in initialize request', () => {
-      const connector = createConnector();
-
-      expect(connector.getInitializeRequest()).toEqual({
-        jsonrpc: JSONRPC_VERSION,
-        id: 0,
-        method: 'initialize',
-        params: {
-          protocolVersion: expect.any(String),
-          clientInfo: testClientInfo,
-          capabilities: testClientCapabilities,
-        },
       });
     });
   });
@@ -107,14 +96,16 @@ describe('cl:McpConnector', () => {
       });
 
       expect(connector.sentMessages).toEqual([
-        expect.objectContaining({
+        {
           jsonrpc: JSONRPC_VERSION,
+          id: 0,
           method: 'initialize',
-          params: expect.objectContaining({
+          params: {
+            protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
             clientInfo: testClientInfo,
             capabilities: testClientCapabilities,
-          }),
-        }),
+          },
+        },
         expect.objectContaining({
           jsonrpc: JSONRPC_VERSION,
           method: 'notifications/initialized',
@@ -991,6 +982,32 @@ describe('cl:McpConnector', () => {
         expect.stringContaining('notification'),
         expect.any(Object),
       );
+    });
+  });
+
+  describe('mt:[onClose] (via closeTransport)', () => {
+    it('should reject pending requests when the transport closes by itself', async () => {
+      const connector = createAutoConnector();
+      await connectConnector(connector);
+      const pending = connector.sendRequest({
+        method: 'test/method',
+        params: {},
+      });
+
+      connector.closeTransport(new Error('Process exited'));
+
+      await expect(pending).rejects.toThrow('Process exited');
+      expect(connector.status.status).toBe('disconnected');
+    });
+
+    it('should connect again after the transport closed by itself', async () => {
+      const connector = createAutoConnector();
+      await connectConnector(connector);
+      connector.closeTransport(new Error('Process exited'));
+
+      const result = await connectConnector(connector);
+
+      expect(result).toEqual(testInitializeResult);
     });
   });
 

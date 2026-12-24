@@ -11,6 +11,7 @@ export { CacheManager } from '#cache';
 export type {
   ConnectorInfo,
   McpConnectorParams,
+  ProtocolMode,
   Status,
   StatusInfo,
   OnConnect,
