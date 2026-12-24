@@ -53,7 +53,7 @@
     },
     "imports": {
       "#*": {
-        "type": "./lib/*.d.ts",
+        "types": "./lib/*.d.ts",
         "default": "./lib/*.js"
       }
     }
