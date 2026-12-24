@@ -50,7 +50,7 @@ export function cleanupInactiveSessions(
     const lastActivity = session.events.at(-1)?.recordedAt ?? now;
 
     // check if session has been inactive longer than threshold
-    if (!(now - lastActivity >= inactivityTimeoutMs)) {
+    if (now - lastActivity < inactivityTimeoutMs) {
       continue;
     }
 

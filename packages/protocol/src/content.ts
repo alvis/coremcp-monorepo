@@ -121,7 +121,7 @@ export type ContentBlock =
 
 /** message structure used for LLM sampling requests containing role and content _(since 2024-11-05)_ */
 export type SamplingMessage = {
-  /** the message content */
+  /** one or more blocks making up what was said */
   content:
     | TextContent
     | ImageContent

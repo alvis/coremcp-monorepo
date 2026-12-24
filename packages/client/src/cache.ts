@@ -57,7 +57,7 @@ export class CacheManager {
 
   /**
    * gets cached data for a specific server and list type
-   * @param serverName name of the server
+   * @param serverName server the list was fetched from
    * @param listType type of list to retrieve
    * @returns cached data if valid, undefined if expired or not found
    */
@@ -88,7 +88,7 @@ export class CacheManager {
 
   /**
    * sets cached data for a specific server and list type
-   * @param serverName name of the server
+   * @param serverName server the list was fetched from
    * @param listType type of list to cache
    * @param data data to cache
    */
@@ -111,7 +111,7 @@ export class CacheManager {
 
   /**
    * invalidates cached data for a specific server and list type
-   * @param serverName name of the server
+   * @param serverName server whose list changed
    * @param listType type of list to invalidate
    */
   public invalidate(serverName: string, listType: ListType): void {
@@ -123,7 +123,7 @@ export class CacheManager {
 
   /**
    * invalidates all cached data for a specific server
-   * @param serverName name of the server
+   * @param serverName server whose lists are all dropped
    */
   public invalidateServer(serverName: string): void {
     this.#cache.delete(serverName);
@@ -136,7 +136,7 @@ export class CacheManager {
 
   /**
    * checks if a specific cache entry exists and is valid
-   * @param serverName name of the server
+   * @param serverName server the list was fetched from
    * @param listType type of list to check
    * @returns true if valid cache entry exists
    */

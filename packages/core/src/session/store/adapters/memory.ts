@@ -52,7 +52,7 @@ export class MemorySessionStore extends SessionStore {
 
   /**
    * adds session to end of order tracking array (most recently active)
-   * @param sessionId session id to add to order
+   * @param sessionId identifies the session that was just used
    */
   #addToOrder(sessionId: string): void {
     this.#sessionOrder.push(sessionId);
@@ -76,13 +76,10 @@ export class MemorySessionStore extends SessionStore {
     const excessCount = this.#sessions.size - this.#maxSessions;
 
     // sort sessions by last activity (oldest first) for LRU eviction
-    const sessionsByActivity = Array.from(this.#sessions)
-      .map(([id, data]) => ({
-        id,
-        data,
-        lastActivity: this.#getLastActivity(data),
-      }))
-      .sort((a, b) => a.lastActivity - b.lastActivity);
+    const sessionsByActivity = Array.from(this.#sessions, ([id, data]) => ({
+      id,
+      lastActivity: this.#getLastActivity(data),
+    })).sort((a, b) => a.lastActivity - b.lastActivity);
 
     // remove the oldest sessions (no let, immutable iteration)
     sessionsByActivity.slice(0, excessCount).forEach(({ id }) => {

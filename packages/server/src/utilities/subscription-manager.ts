@@ -12,8 +12,8 @@ export type SubscriptionMap = Map<string, Set<string>>;
 /**
  * subscribes a session to resource updates
  * @param subscriptions the subscription map to modify
- * @param uri resource uri to subscribe to
- * @param sessionId session id to subscribe
+ * @param uri identifies the resource whose updates are wanted
+ * @param sessionId identifies the session to notify
  */
 export function subscribeToResource(
   subscriptions: SubscriptionMap,

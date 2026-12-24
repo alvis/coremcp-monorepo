@@ -55,7 +55,6 @@ const JWT_PAYLOAD_INDEX = 1;
  * ```typescript
  * const manager = new TokenRefreshManager(
  *   currentToken,
- *   refreshToken,
  *   async () => {
  *     return await refreshAccessToken(authServer, clientId, refreshToken);
  *   }
@@ -83,21 +82,14 @@ export class TokenRefreshManager {
   /**
    * creates token refresh manager with initial token state
    * @param accessToken current access token
-   * @param refreshToken refresh token for obtaining new access tokens
    * @param refreshFunction callback function to perform token refresh
    * @param expiresIn optional token lifetime in seconds from token response
    */
   constructor(
     accessToken: string,
-    refreshToken: string,
     refreshFunction: RefreshFunction,
     expiresIn?: number,
   ) {
-    // Store refreshToken in local variable to satisfy parameter usage
-    // It's passed to constructor for API consistency but not stored
-    // since refresh is handled via callback function
-    void refreshToken;
-
     this.#accessToken = accessToken;
     this.#refreshFunction = refreshFunction;
     this.#expiresAt = this.#calculateExpiration(accessToken, expiresIn);
@@ -151,7 +143,7 @@ export class TokenRefreshManager {
         if (parts.length === JWT_PARTS_COUNT) {
           const payload: JWTPayload = JSON.parse(
             Buffer.from(parts[JWT_PAYLOAD_INDEX]!, 'base64url').toString(
-              'utf-8',
+              'utf8',
             ),
           ) as JWTPayload;
           if (payload.exp && typeof payload.exp === 'number') {

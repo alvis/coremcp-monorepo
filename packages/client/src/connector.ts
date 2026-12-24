@@ -1,10 +1,9 @@
-import {
-  JSONRPC_VERSION,
-  MCP_ERROR_CODES,
-  SUPPORTED_PROTOCOL_VERSIONS,
-} from '@coremcp/protocol';
-
 import { handleConnectionError } from '#connector/error';
+import {
+  createInitializeRequest,
+  describeStatus,
+  rejectServerRequest,
+} from '#connector/lifecycle';
 import { sendNotification } from '#connector/notification';
 import { complete, getPrompt, listPrompts } from '#connector/prompts';
 import {
@@ -36,7 +35,6 @@ import type {
   GetTaskPayloadResult,
   GetPromptResult,
   GetTaskResult,
-  Implementation,
   InitializeRequest,
   InitializeResult,
   JsonifibleObject,
@@ -51,7 +49,6 @@ import type {
   Resource,
   ResourceTemplate,
   ResourceTemplateReference,
-  ServerCapabilities,
   TaskMetadata,
   Tool,
 } from '@coremcp/protocol';
@@ -68,32 +65,19 @@ import type {
   StatusInfo,
 } from '#types';
 
-// Re-export symbols for testing
-
-export type {
-  McpConnectorParams,
-  Status,
-  StatusInfo,
-  OnConnect,
-  OnMessage,
-  OnRequest,
-  OnNotification,
-} from '#types';
+// transport packages import the connector types from here
+export type * from '#types';
 
 /** manages connection to a single mcp server */
 export abstract class McpConnector {
-  /** name of the connector */
+  /** label identifying this server in logs and lookups */
   #name: string;
   /** manages pending request lifecycle */
   #requestManager = new RequestManager();
   /** message handlers for routing incoming messages */
   #messageHandlers: MessageHandlers;
-  /** server implementation information received during initialization */
-  #serverInfo: Implementation | null = null;
-  /** server capabilities received during initialization */
-  #serverCapabilities: ServerCapabilities | null = null;
-  /** negotiated protocol version */
-  #protocolVersion: string | null = null;
+  /** what the server reported about itself during initialization */
+  #server: InitializeResult | null = null;
   /** optional logger for debugging */
   #log?: Log;
   /** callback when connection is established */
@@ -110,7 +94,7 @@ export abstract class McpConnector {
   /**
    * creates a new client server instance
    * @param params configuration object for the connector
-   * @param params.name name of the connector
+   * @param params.name label identifying this server in logs and lookups
    * @param params.clientInfo client implementation details
    * @param params.capabilities client supported capabilities
    * @param params.sessionStore optional session store for persistence
@@ -125,24 +109,11 @@ export abstract class McpConnector {
     this.#name = params.name;
     this.#log = params.log;
     this.#onConnect = onConnect;
-    this[initializeRequest] = {
-      jsonrpc: JSONRPC_VERSION,
-      id: 0, // set it to 0 such that #nextId can be 1
-      method: 'initialize',
-      params: {
-        protocolVersion: SUPPORTED_PROTOCOL_VERSIONS[0],
-        clientInfo,
-        capabilities,
-      },
-    };
-    this.#onRequest =
-      onRequest ??
-      (async () => ({
-        error: {
-          code: MCP_ERROR_CODES.INVALID_REQUEST,
-          message: 'client side request handling is not enabled',
-        },
-      }));
+    this[initializeRequest] = createInitializeRequest({
+      clientInfo,
+      capabilities,
+    });
+    this.#onRequest = onRequest ?? rejectServerRequest;
     this.#onNotification = onNotification;
 
     this.#messageHandlers = createMessageHandlers({
@@ -158,9 +129,9 @@ export abstract class McpConnector {
   public get info(): ConnectorInfo {
     return {
       name: this.#name,
-      serverInfo: this.#serverInfo,
-      capabilities: this.#serverCapabilities,
-      protocolVersion: this.#protocolVersion,
+      serverInfo: this.#server?.serverInfo ?? null,
+      capabilities: this.#server?.capabilities ?? null,
+      protocolVersion: this.#server?.protocolVersion ?? null,
       isConnected: this[status] === 'connected',
       log: this.#log,
     };
@@ -168,18 +139,7 @@ export abstract class McpConnector {
 
   /** gets current transport status information */
   public get status(): StatusInfo {
-    return {
-      status: this[status],
-      transport: this.constructor.name,
-      processInfo: {
-        pid: process.pid,
-        nodeVersion: process.version,
-        platform: process.platform,
-        arch: process.arch,
-        uptime: process.uptime(),
-      },
-      timestamp: new Date().toISOString(),
-    };
+    return describeStatus(this[status], this.constructor.name);
   }
 
   /**
@@ -220,13 +180,13 @@ export abstract class McpConnector {
 
       const result = await promise;
 
-      this.#serverInfo = result.serverInfo;
-      this.#serverCapabilities = result.capabilities;
-      this.#protocolVersion = result.protocolVersion;
+      this.#server = result;
       this[status] = 'connected';
 
       // best-effort notification: suppress rejections from post-disconnect transport errors
-      void this.sendNotification('notifications/initialized').catch(() => {});
+      void this.sendNotification('notifications/initialized').catch(
+        () => undefined,
+      );
 
       return result;
     } catch (exception) {
@@ -262,9 +222,7 @@ export abstract class McpConnector {
     await this[disconnect]();
     this.#requestManager.clear();
     this.#requestManager.resetIdCounter();
-    this.#serverInfo = null;
-    this.#serverCapabilities = null;
-    this.#protocolVersion = null;
+    this.#server = null;
     this[status] = 'disconnected';
     this.#log?.('info', `Disconnected ${this.#name} successfully`);
   }
@@ -380,7 +338,7 @@ export abstract class McpConnector {
    * calls a tool on this server
    * @param name name of the tool to invoke
    * @param args optional arguments to pass to the tool
-   * @param task
+   * @param task optional metadata asking the server to run the call as a task
    * @returns tool execution result
    */
   public async callTool(
@@ -388,7 +346,11 @@ export abstract class McpConnector {
     args?: JsonifibleObject,
     task?: TaskMetadata,
   ): Promise<CallToolResult | CreateTaskResult> {
-    return callTool(this.sendRequest.bind(this), name, args, task);
+    return callTool(this.sendRequest.bind(this), {
+      name,
+      arguments: args,
+      ...(task && { task }),
+    });
   }
 
   /**

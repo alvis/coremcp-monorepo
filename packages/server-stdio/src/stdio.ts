@@ -207,13 +207,8 @@ export class McpStdioServerTransport extends ServerTransport {
     this.log?.('debug', 'Sending message to stdout', {
       messageSize: json.length,
       preview:
-        json.slice(
-          0,
-          Math.max(
-            0,
-            PREVIEW_MAX_LENGTH === undefined ? Infinity : PREVIEW_MAX_LENGTH,
-          ),
-        ) + (json.length > PREVIEW_MAX_LENGTH ? '...' : ''),
+        json.slice(0, PREVIEW_MAX_LENGTH) +
+        (json.length > PREVIEW_MAX_LENGTH ? '...' : ''),
     });
 
     // write message followed by newline delimiter

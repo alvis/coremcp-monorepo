@@ -68,8 +68,8 @@ export class RootManager {
   async #notifyRootsChanged(): Promise<void> {
     const promises = Array.from(
       this.#connectionManager.connectors.values(),
-    ).map(async (server) =>
-      server.sendNotification('notifications/roots/list_changed'),
+      async (server) =>
+        server.sendNotification('notifications/roots/list_changed'),
     );
     await Promise.all(promises);
   }

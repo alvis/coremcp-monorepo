@@ -174,15 +174,12 @@ describe('fn:discoverFromChallenge', () => {
 
 describe('fn:createAuthorizationUrl', () => {
   it('should create authorization URL with PKCE', async () => {
-    const result = await createAuthorizationUrl(
-      MOCK_AUTH_SERVER_METADATA,
-      TEST_CONSTANTS.CLIENT_ID,
-      TEST_CONSTANTS.CALLBACK_URL,
-      {
-        scopes: ['files:read', 'files:write'],
-        resource: 'https://mcp.example.com',
-      },
-    );
+    const result = await createAuthorizationUrl(MOCK_AUTH_SERVER_METADATA, {
+      clientId: TEST_CONSTANTS.CLIENT_ID,
+      redirectUri: TEST_CONSTANTS.CALLBACK_URL,
+      scopes: ['files:read', 'files:write'],
+      resource: 'https://mcp.example.com',
+    });
 
     expect(result.authorizationUrl).toContain(
       MOCK_AUTH_SERVER_METADATA.authorization_endpoint,
@@ -195,14 +192,11 @@ describe('fn:createAuthorizationUrl', () => {
   it('should include custom state parameter', async () => {
     const customState = 'custom-state-value';
 
-    const result = await createAuthorizationUrl(
-      MOCK_AUTH_SERVER_METADATA,
-      TEST_CONSTANTS.CLIENT_ID,
-      TEST_CONSTANTS.CALLBACK_URL,
-      {
-        state: customState,
-      },
-    );
+    const result = await createAuthorizationUrl(MOCK_AUTH_SERVER_METADATA, {
+      clientId: TEST_CONSTANTS.CLIENT_ID,
+      redirectUri: TEST_CONSTANTS.CALLBACK_URL,
+      state: customState,
+    });
 
     expect(result.authorizationUrl).toContain(`state=${customState}`);
   });
@@ -210,14 +204,11 @@ describe('fn:createAuthorizationUrl', () => {
   it('should include resource parameter for confused deputy prevention', async () => {
     const resourceUrl = 'https://mcp.example.com';
 
-    const result = await createAuthorizationUrl(
-      MOCK_AUTH_SERVER_METADATA,
-      TEST_CONSTANTS.CLIENT_ID,
-      TEST_CONSTANTS.CALLBACK_URL,
-      {
-        resource: resourceUrl,
-      },
-    );
+    const result = await createAuthorizationUrl(MOCK_AUTH_SERVER_METADATA, {
+      clientId: TEST_CONSTANTS.CLIENT_ID,
+      redirectUri: TEST_CONSTANTS.CALLBACK_URL,
+      resource: resourceUrl,
+    });
 
     expect(result.authorizationUrl).toContain(
       `resource=${encodeURIComponent(resourceUrl)}`,
@@ -240,13 +231,12 @@ describe('fn:exchangeAuthorizationCode', () => {
       method: 'POST',
     });
 
-    const result = await exchangeAuthorizationCode(
-      MOCK_AUTH_SERVER_METADATA,
-      TEST_CONSTANTS.CLIENT_ID,
-      TEST_CONSTANTS.CALLBACK_URL,
+    const result = await exchangeAuthorizationCode(MOCK_AUTH_SERVER_METADATA, {
+      clientId: TEST_CONSTANTS.CLIENT_ID,
+      redirectUri: TEST_CONSTANTS.CALLBACK_URL,
       code,
       codeVerifier,
-    );
+    });
 
     expect(result).toEqual(expectedTokens);
     expect(captureRequest).toHaveBeenCalledWith(
@@ -264,13 +254,12 @@ describe('fn:exchangeAuthorizationCode', () => {
     );
 
     await expect(
-      exchangeAuthorizationCode(
-        MOCK_AUTH_SERVER_METADATA,
-        TEST_CONSTANTS.CLIENT_ID,
-        TEST_CONSTANTS.CALLBACK_URL,
-        'invalid-code',
-        'code-verifier',
-      ),
+      exchangeAuthorizationCode(MOCK_AUTH_SERVER_METADATA, {
+        clientId: TEST_CONSTANTS.CLIENT_ID,
+        redirectUri: TEST_CONSTANTS.CALLBACK_URL,
+        code: 'invalid-code',
+        codeVerifier: 'code-verifier',
+      }),
     ).rejects.toThrow();
   });
 });

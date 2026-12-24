@@ -93,15 +93,12 @@ describe('cl:handleAuthorizationChallenge', () => {
 
     await handleAuthorizationChallenge(wwwAuthHeader, defaultConfig);
 
-    expect(createAuthorizationUrl).toHaveBeenCalledWith(
-      authServerMetadata,
-      'test-client-id',
-      'https://myapp.com/callback',
-      {
-        scopes: ['mcp', 'files:read', 'offline_access'],
-        resource: 'https://mcp.example.com',
-      },
-    );
+    expect(createAuthorizationUrl).toHaveBeenCalledWith(authServerMetadata, {
+      clientId: 'test-client-id',
+      redirectUri: 'https://myapp.com/callback',
+      scopes: ['mcp', 'files:read', 'offline_access'],
+      resource: 'https://mcp.example.com',
+    });
   });
 
   it('should handle resource metadata without scopes', async () => {
@@ -120,15 +117,12 @@ describe('cl:handleAuthorizationChallenge', () => {
 
     await handleAuthorizationChallenge(wwwAuthHeader, defaultConfig);
 
-    expect(createAuthorizationUrl).toHaveBeenCalledWith(
-      authServerMetadata,
-      'test-client-id',
-      'https://myapp.com/callback',
-      {
-        scopes: ['offline_access'], // Only additional scopes
-        resource: 'https://mcp.example.com',
-      },
-    );
+    expect(createAuthorizationUrl).toHaveBeenCalledWith(authServerMetadata, {
+      clientId: 'test-client-id',
+      redirectUri: 'https://myapp.com/callback',
+      scopes: ['offline_access'], // Only additional scopes
+      resource: 'https://mcp.example.com',
+    });
   });
 
   it('should handle config without additional scopes', async () => {
@@ -142,15 +136,12 @@ describe('cl:handleAuthorizationChallenge', () => {
 
     await handleAuthorizationChallenge(wwwAuthHeader, configWithoutScopes);
 
-    expect(createAuthorizationUrl).toHaveBeenCalledWith(
-      authServerMetadata,
-      'test-client-id',
-      'https://myapp.com/callback',
-      {
-        scopes: ['mcp', 'files:read'], // Only resource scopes
-        resource: 'https://mcp.example.com',
-      },
-    );
+    expect(createAuthorizationUrl).toHaveBeenCalledWith(authServerMetadata, {
+      clientId: 'test-client-id',
+      redirectUri: 'https://myapp.com/callback',
+      scopes: ['mcp', 'files:read'], // Only resource scopes
+      resource: 'https://mcp.example.com',
+    });
   });
 
   it('should throw ExternalError when discovery fails', async () => {

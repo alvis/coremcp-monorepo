@@ -148,6 +148,8 @@ export interface OAuthClientConfig {
   additionalScopes?: string[];
 }
 
+/* eslint-disable @typescript-eslint/naming-convention -- RFC 6749 requires snake_case property names for the token response */
+
 /**
  * OAuth 2.0 token response per RFC 6749 Section 5.1
  *
@@ -170,3 +172,5 @@ export interface OAuthTokenResponse {
   /** scope of the access token as space-delimited string */
   scope?: string;
 }
+
+/* eslint-enable @typescript-eslint/naming-convention */

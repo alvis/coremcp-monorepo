@@ -172,19 +172,23 @@ export async function createPARRequest(
 /**
  * performs authorization request and extracts authorization code from redirect
  * @param server test server instance
- * @param clientId OAuth client ID
- * @param redirectUri redirect URI
- * @param requestUri PAR request URI (optional, if using PAR flow)
- * @param pkce PKCE pair (optional, if not using PAR flow)
+ * @param request authorization to ask for
+ * @param request.clientId OAuth client ID
+ * @param request.redirectUri where the server sends the user back
+ * @param request.requestUri PAR request URI (optional, if using PAR flow)
+ * @param request.pkce PKCE pair (optional, if not using PAR flow)
  * @returns authorization code
  */
 export async function authorize(
   server: TestServerInstance,
-  clientId: string,
-  redirectUri: string,
-  requestUri?: string,
-  pkce?: PKCEPair,
+  request: {
+    clientId: string;
+    redirectUri: string;
+    requestUri?: string;
+    pkce?: PKCEPair;
+  },
 ): Promise<string> {
+  const { clientId, redirectUri, requestUri, pkce } = request;
   const params: Record<string, string> = {
     client_id: clientId,
   };
@@ -234,7 +238,7 @@ export async function authorize(
 
 /**
  * exchanges authorization code for access token
- * @param options token exchange options
+ * @param options server, client and authorization code to redeem
  * @returns token response
  */
 export async function exchangeCodeForToken(
@@ -272,20 +276,27 @@ export async function exchangeCodeForToken(
   return response.data;
 }
 
+/** client credentials sent in a request body */
+interface ClientAuthentication {
+  /** OAuth client ID */
+  clientId?: string;
+  /** OAuth client secret (if confidential client) */
+  clientSecret?: string;
+}
+
 /**
  * introspects an access token
  * @param server test server instance
  * @param token access token to introspect
- * @param clientId OAuth client ID (for authentication)
- * @param clientSecret OAuth client secret (for authentication)
+ * @param credentials client to authenticate as, if any
  * @returns introspection response
  */
 export async function introspectToken(
   server: TestServerInstance,
   token: string,
-  clientId?: string,
-  clientSecret?: string,
+  credentials: ClientAuthentication = {},
 ): Promise<{ active: boolean; [key: string]: unknown }> {
+  const { clientId, clientSecret } = credentials;
   const body: Record<string, string> = {
     token,
   };
@@ -321,18 +332,17 @@ export async function introspectToken(
  * revokes an access or refresh token
  * @param server test server instance
  * @param token token to revoke
- * @param tokenTypeHint hint about token type ('access_token' or 'refresh_token')
- * @param clientId OAuth client ID (for authentication)
- * @param clientSecret OAuth client secret (for authentication)
- * @returns response
+ * @param options client to authenticate as and a hint about the token type
+ * @returns raw answer from the revocation endpoint
  */
 export async function revokeToken(
   server: TestServerInstance,
   token: string,
-  tokenTypeHint?: 'access_token' | 'refresh_token',
-  clientId?: string,
-  clientSecret?: string,
+  options: ClientAuthentication & {
+    tokenTypeHint?: 'access_token' | 'refresh_token';
+  } = {},
 ): Promise<RequestResponse> {
+  const { tokenTypeHint, clientId, clientSecret } = options;
   const body: Record<string, string> = {
     token,
   };
@@ -359,17 +369,16 @@ export async function revokeToken(
 /**
  * refreshes an access token using a refresh token
  * @param server test server instance
- * @param refreshToken refresh token
- * @param clientId OAuth client ID
- * @param clientSecret OAuth client secret (if confidential client)
+ * @param refreshToken long-lived token from an earlier exchange
+ * @param credentials client the token was issued to
  * @returns new token response
  */
 export async function refreshAccessToken(
   server: TestServerInstance,
   refreshToken: string,
-  clientId: string,
-  clientSecret?: string,
+  credentials: ClientAuthentication & { clientId: string },
 ): Promise<TokenResponse> {
+  const { clientId, clientSecret } = credentials;
   const body: Record<string, string> = {
     grant_type: 'refresh_token',
     refresh_token: refreshToken,
@@ -426,20 +435,17 @@ export async function completeOAuthFlow(
       pkce,
     });
 
-    code = await authorize(
-      server,
-      client.client_id,
-      client.redirect_uris[0]!,
-      parResponse.request_uri,
-    );
+    code = await authorize(server, {
+      clientId: client.client_id,
+      redirectUri: client.redirect_uris[0]!,
+      requestUri: parResponse.request_uri,
+    });
   } else {
-    code = await authorize(
-      server,
-      client.client_id,
-      client.redirect_uris[0]!,
-      undefined,
+    code = await authorize(server, {
+      clientId: client.client_id,
+      redirectUri: client.redirect_uris[0]!,
       pkce,
-    );
+    });
   }
 
   const tokens = await exchangeCodeForToken({

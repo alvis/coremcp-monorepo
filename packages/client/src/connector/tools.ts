@@ -1,14 +1,13 @@
 import { fetchAllPaginated } from '#connector/pagination';
 
 import type {
+  CallToolRequest,
   CreateTaskResult,
   CallToolResult,
   JsonRpcRequestEnvelope,
-  JsonifibleObject,
   ListToolsResult,
   McpLogLevel,
   PingRequest,
-  TaskMetadata,
   TextContent,
   Tool,
 } from '@coremcp/protocol';
@@ -28,32 +27,27 @@ export async function listTools(sendRequest: SendRequest): Promise<Tool[]> {
     sendRequest,
     'tools/list',
     ({ tools }) => tools,
-    ({ nextCursor }) => nextCursor,
   );
 }
 
 /**
  * calls a tool on the server
  * @param sendRequest function to send a request to the server
- * @param name name of the tool to invoke
- * @param args optional arguments to pass to the tool
- * @param task
+ * @param params tool to invoke, with its arguments and task metadata
  * @returns tool execution result
  * @throws {ToolError} when the server returns a result with isError set to true
  */
 export async function callTool(
   sendRequest: SendRequest,
-  name: string,
-  args?: JsonifibleObject,
-  task?: TaskMetadata,
+  params: CallToolRequest['params'],
 ): Promise<CallToolResult | CreateTaskResult> {
   const result = await sendRequest<CallToolResult | CreateTaskResult>({
     method: 'tools/call',
-    params: task ? { name, arguments: args, task } : { name, arguments: args },
+    params,
   });
 
   if ('isError' in result && result.isError) {
-    const message = extractErrorMessage(result as CallToolResult, name);
+    const message = extractErrorMessage(result as CallToolResult, params.name);
     throw new ToolError(message, result as CallToolResult);
   }
 
@@ -67,7 +61,9 @@ export async function callTool(
  * @returns error message string
  */
 function extractErrorMessage(result: CallToolResult, name: string): string {
-  const textBlock = result.content?.find(
+  // the result comes from a server, which may leave out what the type promises
+  const content = result.content as CallToolResult['content'] | undefined;
+  const textBlock = content?.find(
     (block): block is TextContent => block.type === 'text',
   );
 

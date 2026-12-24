@@ -18,9 +18,9 @@ export interface TestServerOptions {
 export interface TestServerInstance {
   /** http transport instance */
   transport: HTTPTransport;
-  /** mcp server instance */
+  /** running server the tests talk to */
   mcpServer: McpServer;
-  /** server base url */
+  /** origin the server listens on */
   baseUrl: string;
   /** cleanup function to stop server and release resources */
   cleanup: () => Promise<void>;

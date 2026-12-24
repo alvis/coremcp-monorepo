@@ -115,9 +115,11 @@ const normalizeHeaders = (
   }
 
   // handle undici Headers or any Headers-like object with entries()
-  return 'entries' in headers && typeof headers.entries === 'function'
-    ? new Headers(Object.fromEntries(headers.entries()))
-    : new Headers(headers as Record<string, string>);
+  return new Headers(
+    'entries' in headers && typeof headers.entries === 'function'
+      ? Object.fromEntries(headers.entries())
+      : (headers as Record<string, string>),
+  );
 };
 
 /**
@@ -244,32 +246,28 @@ const setupInitializationSuccess = (
 
 /**
  * creates HTTP transport instance with test configuration
- * @param params optional connector parameters to override defaults
  * @returns transport instance with mock dependencies
  */
-const createHttpTransport = (
-  params?: Partial<HttpMcpConnectorParams>,
-): {
+const createHttpTransport = (): {
   transport: HttpMcpConnector;
   mockLog: Mock<Log>;
   url: string;
 } => {
-  const url = params?.url ?? DEFAULT_URL;
-  const mockLog = (params?.log ?? vi.fn<Log>()) as Mock<Log>;
+  const url = DEFAULT_URL;
+  const mockLog = vi.fn<Log>();
 
   const transport = new HttpMcpConnector({
-    name: params?.name ?? 'test-server',
+    name: 'test-server',
     url,
-    oauth: params?.oauth ?? {
+    oauth: {
       onAuth: vi.fn(),
       redirectUri: 'https://myapp.com/callback',
       tokenStore: mockTokenStore,
       clientId: 'test-client-id',
     },
     log: mockLog,
-    clientInfo: params?.clientInfo ?? { name: 'test-client', version: '1.0.0' },
-    capabilities: params?.capabilities ?? {},
-    ...params,
+    clientInfo: { name: 'test-client', version: '1.0.0' },
+    capabilities: {},
   });
 
   return {
@@ -281,21 +279,16 @@ const createHttpTransport = (
 
 /**
  * creates and connects HTTP transport instance for testing
- * @param params optional connector parameters to override defaults
- * @param result initialization result to return
  * @returns connected transport instance with mock dependencies
  */
-const createConnectedTransport = async (
-  params?: Partial<HttpMcpConnectorParams>,
-  result = DEFAULT_INIT_RESULT,
-): Promise<{
+const createConnectedTransport = async (): Promise<{
   transport: HttpMcpConnector;
   mockLog: Mock<Log>;
   url: string;
 }> => {
-  const context = createHttpTransport(params);
+  const context = createHttpTransport();
 
-  setupInitializationSuccess(context.url, result);
+  setupInitializationSuccess(context.url, DEFAULT_INIT_RESULT);
 
   await context.transport.connect();
 

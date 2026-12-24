@@ -66,7 +66,7 @@ function extractAndValidateToken(
     const description = !authHeader
       ? 'No authorization header present. Include "Authorization: Bearer <token>" header.'
       : 'Invalid authorization header format. Use "Authorization: Bearer <token>" format.';
-    sendUnauthorizedResponse(reply, issuer, error, description);
+    sendUnauthorizedResponse(reply, issuer, { error, description });
 
     return null;
   }
@@ -88,19 +88,15 @@ function handleValidationError(
   validation: { error?: string; errorDescription?: string },
 ): void {
   if (validation.error === 'insufficient_scope') {
-    sendForbiddenResponse(
-      reply,
-      issuer,
-      validation.error,
-      validation.errorDescription!,
-    );
+    sendForbiddenResponse(reply, issuer, {
+      error: validation.error,
+      description: validation.errorDescription!,
+    });
   } else {
-    sendUnauthorizedResponse(
-      reply,
-      issuer,
-      validation.error!,
-      validation.errorDescription!,
-    );
+    sendUnauthorizedResponse(reply, issuer, {
+      error: validation.error!,
+      description: validation.errorDescription!,
+    });
   }
 }
 
@@ -134,12 +130,11 @@ export function createRequireAuth(params: {
     try {
       const tokenInfo = await introspect(token);
       if (!tokenInfo.active) {
-        return sendUnauthorizedResponse(
-          reply,
-          issuer,
-          'invalid_token',
-          'The access token is invalid or has been revoked. Obtain a new token from the authorization server.',
-        );
+        return sendUnauthorizedResponse(reply, issuer, {
+          error: 'invalid_token',
+          description:
+            'The access token is invalid or has been revoked. Obtain a new token from the authorization server.',
+        });
       }
 
       const validation = validateTokenClaims(tokenInfo, requiredScopes);
@@ -152,12 +147,11 @@ export function createRequireAuth(params: {
         'Failed to introspect token during OAuth validation',
       );
 
-      return sendUnauthorizedResponse(
-        reply,
-        issuer,
-        'invalid_token',
-        'Token validation failed due to introspection error. Check authorization server connectivity.',
-      );
+      return sendUnauthorizedResponse(reply, issuer, {
+        error: 'invalid_token',
+        description:
+          'Token validation failed due to introspection error. Check authorization server connectivity.',
+      });
     }
   };
 }
@@ -167,14 +161,14 @@ export function createRequireAuth(params: {
  * Following RFC 6750 Bearer Token Usage
  * @param reply fastify reply object
  * @param issuer optional authorization server issuer URL
- * @param error oauth error code
- * @param errorDescription human readable error description
+ * @param failure OAuth error to report
+ * @param failure.error oauth error code
+ * @param failure.description human readable error description
  */
 function sendUnauthorizedResponse(
   reply: FastifyReply,
   issuer: string | undefined,
-  error: string,
-  errorDescription: string,
+  { error, description }: { error: string; description: string },
 ): void {
   // build WWW-Authenticate header parts
   const parts = [`Bearer realm="MCP Server"`];
@@ -183,8 +177,8 @@ function sendUnauthorizedResponse(
     parts.push(`error="${error}"`);
   }
 
-  if (errorDescription) {
-    parts.push(`error_description="${errorDescription}"`);
+  if (description) {
+    parts.push(`error_description="${description}"`);
   }
 
   // add authorization server URL if configured
@@ -197,7 +191,7 @@ function sendUnauthorizedResponse(
     .header('WWW-Authenticate', parts.join(', '))
     .send({
       error: 'unauthorized',
-      error_description: errorDescription,
+      error_description: description,
     });
 }
 
@@ -206,14 +200,14 @@ function sendUnauthorizedResponse(
  * Following RFC 6750 Section 3.1 for insufficient_scope errors
  * @param reply fastify reply object
  * @param issuer optional authorization server issuer URL
- * @param error oauth error code (typically 'insufficient_scope')
- * @param errorDescription human readable error description
+ * @param failure OAuth error to report
+ * @param failure.error oauth error code (typically 'insufficient_scope')
+ * @param failure.description human readable error description
  */
 function sendForbiddenResponse(
   reply: FastifyReply,
   issuer: string | undefined,
-  error: string,
-  errorDescription: string,
+  { error, description }: { error: string; description: string },
 ): void {
   // build WWW-Authenticate header parts
   const parts = [`Bearer realm="MCP Server"`];
@@ -222,8 +216,8 @@ function sendForbiddenResponse(
     parts.push(`error="${error}"`);
   }
 
-  if (errorDescription) {
-    parts.push(`error_description="${errorDescription}"`);
+  if (description) {
+    parts.push(`error_description="${description}"`);
   }
 
   // add authorization server URL if configured
@@ -233,7 +227,7 @@ function sendForbiddenResponse(
 
   reply.code(HTTP_FORBIDDEN).header('WWW-Authenticate', parts.join(', ')).send({
     error: 'forbidden',
-    error_description: errorDescription,
+    error_description: description,
   });
 }
 

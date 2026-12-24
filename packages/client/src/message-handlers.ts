@@ -47,7 +47,7 @@ export interface MessageHandlers {
 export function createMessageHandlers(
   context: MessageHandlerContext,
 ): MessageHandlers {
-  const { requestManager, log, onRequest, onNotification, send } = context;
+  const { requestManager, log, onNotification } = context;
 
   return {
     /**
@@ -84,40 +84,7 @@ export function createMessageHandlers(
       requestManager.resolveRequest(message.id!, message.result);
     },
 
-    /**
-     * handles incoming requests from the server
-     * @param message json-rpc request message from server
-     */
-    async handleRequest(message: JsonRpcMessage): Promise<void> {
-      log?.('info', 'received a request from the server', {
-        request: {
-          id: message.id,
-          method: message.method,
-        },
-      });
-
-      // handle ping at protocol level — always respond with empty result
-      if (message.method === 'ping') {
-        void send({
-          jsonrpc: JSONRPC_VERSION,
-          id: message.id,
-          result: {},
-        });
-
-        return;
-      }
-
-      const result = await onRequest({
-        method: message.method,
-        params: message.params,
-      } as McpServerRequest);
-
-      void send({
-        jsonrpc: JSONRPC_VERSION,
-        id: message.id!,
-        ...result,
-      });
-    },
+    handleRequest: createRequestHandler(context),
 
     /**
      * handles notifications from the server
@@ -136,5 +103,47 @@ export function createMessageHandlers(
         params: message.params,
       } as McpServerNotification);
     },
+  };
+}
+
+/**
+ * creates the handler that answers requests sent by the server
+ * @param context dependencies and callbacks for message handling
+ * @returns handler that replies to each request through the context
+ */
+function createRequestHandler(
+  context: MessageHandlerContext,
+): MessageHandlers['handleRequest'] {
+  const { log, onRequest, send } = context;
+
+  return async (message) => {
+    log?.('info', 'received a request from the server', {
+      request: {
+        id: message.id,
+        method: message.method,
+      },
+    });
+
+    // handle ping at protocol level — always respond with empty result
+    if (message.method === 'ping') {
+      void send({
+        jsonrpc: JSONRPC_VERSION,
+        id: message.id,
+        result: {},
+      });
+
+      return;
+    }
+
+    const result = await onRequest({
+      method: message.method,
+      params: message.params,
+    } as McpServerRequest);
+
+    void send({
+      jsonrpc: JSONRPC_VERSION,
+      id: message.id!,
+      ...result,
+    });
   };
 }

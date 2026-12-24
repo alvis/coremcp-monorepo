@@ -368,25 +368,27 @@ export class FakeProcess extends EventEmitter {
     }
 
     // special behavior for kill error
-    if (has('--kill-error')) {
-      // Prevent graceful exit by preventing stdin close from emitting 'close'
-      this.stdin.removeAllListeners('close');
-
-      // Mock kill to throw error on SIGKILL only (let SIGTERM pass)
-      const originalKill = this.kill.bind(this);
-      this.kill = vi.fn((signal?: NodeJS.Signals | number) => {
-        if (signal === 'SIGTERM') {
-          // Don't exit on SIGTERM - this forces SIGKILL attempt
-          return true;
-        }
-        if (signal === 'SIGKILL') {
-          // Throw error on SIGKILL to test error handling
-          throw new Error('Failed to send SIGKILL: Process already terminated');
-        }
-
-        return originalKill(signal);
-      }) as Partial<typeof this.kill> as typeof this.kill;
+    if (!has('--kill-error')) {
+      return;
     }
+
+    // Prevent graceful exit by preventing stdin close from emitting 'close'
+    this.stdin.removeAllListeners('close');
+
+    // Mock kill to throw error on SIGKILL only (let SIGTERM pass)
+    const originalKill = this.kill.bind(this);
+    this.kill = vi.fn((signal?: NodeJS.Signals | number) => {
+      if (signal === 'SIGTERM') {
+        // Don't exit on SIGTERM - this forces SIGKILL attempt
+        return true;
+      }
+      if (signal === 'SIGKILL') {
+        // Throw error on SIGKILL to test error handling
+        throw new Error('Failed to send SIGKILL: Process already terminated');
+      }
+
+      return originalKill(signal);
+    }) as Partial<typeof this.kill> as typeof this.kill;
   }
 }
 

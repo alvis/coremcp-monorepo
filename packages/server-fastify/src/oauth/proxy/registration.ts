@@ -127,7 +127,7 @@ export function verifyClientSecret(secret: string, hash: string): boolean {
 
   let result = 0;
   for (let i = 0; i < secretHash.length; i++) {
-    result |= secretHash.charCodeAt(i) ^ hash.charCodeAt(i);
+    result |= secretHash.codePointAt(i)! ^ hash.codePointAt(i)!;
   }
 
   return result === 0;
@@ -173,21 +173,21 @@ function validateRedirectUri(uri: string): void {
  * validates array values against supported options.
  * @param values values to validate
  * @param supported list of supported values
- * @param errorCode error code for failures
- * @param fieldName field name for error messages
+ * @param field request field being checked
+ * @param field.name field name for error messages
+ * @param field.errorCode error code for failures
  * @throws {ClientRegistrationError} if any value is unsupported
  */
 function validateSupportedValues(
   values: string[],
   supported: string[],
-  errorCode: string,
-  fieldName: string,
+  { name, errorCode }: { name: string; errorCode: string },
 ): void {
   for (const value of values) {
     if (!supported.includes(value)) {
       throw new ClientRegistrationError(
         errorCode,
-        `unsupported ${fieldName}: ${value}`,
+        `unsupported ${name}: ${value}`,
       );
     }
   }
@@ -218,48 +218,41 @@ export function validateRegistrationRequest(
 
   // validate grant types
   const grantTypes = request.grant_types ?? ['authorization_code'];
-  validateSupportedValues(
-    grantTypes,
-    SUPPORTED_GRANT_TYPES,
-    'invalid_client_metadata',
-    'grant_type',
-  );
+  validateSupportedValues(grantTypes, SUPPORTED_GRANT_TYPES, {
+    name: 'grant_type',
+    errorCode: 'invalid_client_metadata',
+  });
 
   // validate response types
   const responseTypes = request.response_types ?? ['code'];
-  validateSupportedValues(
-    responseTypes,
-    SUPPORTED_RESPONSE_TYPES,
-    'invalid_client_metadata',
-    'response_type',
-  );
+  validateSupportedValues(responseTypes, SUPPORTED_RESPONSE_TYPES, {
+    name: 'response_type',
+    errorCode: 'invalid_client_metadata',
+  });
 
   // validate token endpoint auth method
   const authMethod =
     request.token_endpoint_auth_method ?? 'client_secret_basic';
-  validateSupportedValues(
-    [authMethod],
-    SUPPORTED_AUTH_METHODS,
-    'invalid_client_metadata',
-    'token_endpoint_auth_method',
-  );
+  validateSupportedValues([authMethod], SUPPORTED_AUTH_METHODS, {
+    name: 'token_endpoint_auth_method',
+    errorCode: 'invalid_client_metadata',
+  });
 
   // validate scopes if allowedScopes is provided
-  if (allowedScopes && request.scope) {
-    const requestedScopes = request.scope.split(' ');
-    validateSupportedValues(
-      requestedScopes,
-      allowedScopes,
-      'invalid_scope',
-      'scope',
-    );
+  if (!allowedScopes || !request.scope) {
+    return;
   }
+
+  validateSupportedValues(request.scope.split(' '), allowedScopes, {
+    name: 'scope',
+    errorCode: 'invalid_scope',
+  });
 }
 
 /**
  * handles dynamic client registration.
  * Validates the request, generates credentials, and stores the client.
- * @param request client registration request
+ * @param request metadata the client registers itself with
  * @param storage storage adapter for persisting the client
  * @param allowedScopes optional list of allowed scopes
  * @returns client registration response with generated credentials
@@ -323,7 +316,7 @@ export async function handleClientRegistration(
 /**
  * validates client credentials for authentication.
  * @param clientId client identifier
- * @param clientSecret client secret
+ * @param clientSecret plaintext value to check against the stored hash
  * @param storage storage adapter to lookup client
  * @returns the client if credentials are valid, null otherwise
  */

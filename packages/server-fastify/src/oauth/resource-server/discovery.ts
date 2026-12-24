@@ -12,7 +12,7 @@ import type { ProtectedResourceMetadata } from './types';
  * @param resourceUrl full resource URL exposed by the protected resource server
  * @param options OAuth configuration options
  * @param authServerUrl base URL of the authorization server when this process also serves OAuth endpoints
- * @returns protected resource metadata
+ * @returns document describing the resource per RFC 9728
  */
 export function createProtectedResourceMetadata(
   resourceUrl: string,

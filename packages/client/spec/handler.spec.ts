@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { CacheManager } from '#cache';
-import {
-  createServerNotificationHandler,
-  createServerRequestHandler,
-} from '#handler';
+import { createServerRequestHandler } from '#handler';
+import { createServerNotificationHandler } from '#notification-handler';
 
 import type {
   CreateTaskResult,

@@ -11,16 +11,14 @@ import type { TokenInfo, ExternalAuthServerConfig } from '#oauth/types';
 
 /**
  * creates a mock introspection response for testing
- * @param active whether the token is active
  * @param overrides partial token info properties to override defaults
  * @returns token info object
  */
 function createIntrospectionResponse(
-  active: boolean,
   overrides?: Partial<TokenInfo>,
 ): TokenInfo {
   return {
-    active,
+    active: true,
     scope: 'mcp read',
     client_id: 'test-client',
     exp: Math.floor(Date.now() / 1000) + 3600,
@@ -44,7 +42,7 @@ const clientSecret = 'rs-secret';
 
 describe('fn:createIntrospectionClient', () => {
   it('should successfully introspect an active token', async () => {
-    const activeToken = createIntrospectionResponse(true, {
+    const activeToken = createIntrospectionResponse({
       scope: 'mcp read',
       client_id: 'test-client',
       exp: Math.floor(Date.now() / 1000) + HOUR_IN_SECONDS,
@@ -198,7 +196,7 @@ describe('fn:createIntrospectionClient', () => {
 
 describe('fn:createCachingIntrospectionClient', () => {
   it('should cache successful introspection results', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
 
     // only need one intercept since the second call uses cache
     mockAgent
@@ -281,7 +279,7 @@ describe('fn:createCachingIntrospectionClient', () => {
   });
 
   it('should respect cache TTL', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
 
     // set up two different responses for the same token
     let callCount = 0;
@@ -335,7 +333,7 @@ describe('fn:createCachingIntrospectionClient', () => {
   });
 
   it('should clean up expired cache entries', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
 
     // set up intercepts for token1 and token2
     mockAgent
@@ -403,7 +401,7 @@ describe('fn:createCachingIntrospectionClient', () => {
 
 describe('LRU cache size limits', () => {
   it('should respect configured max size', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
     const maxSize = 3;
 
     // set up mock for 5 tokens
@@ -457,7 +455,7 @@ describe('LRU cache size limits', () => {
   });
 
   it('should use default max size of 10000', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
 
     // no maxSize configured - should use default
     mockAgent
@@ -495,7 +493,7 @@ describe('LRU cache size limits', () => {
   });
 
   it('should never exceed max size', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
     const maxSize = 2;
 
     mockAgent
@@ -547,7 +545,7 @@ describe('LRU cache size limits', () => {
 
 describe('LRU eviction strategy', () => {
   it('should evict least recently used entry when full', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
     const maxSize = 3;
 
     mockAgent
@@ -600,7 +598,7 @@ describe('LRU eviction strategy', () => {
   });
 
   it('should update access time on cache hit', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
     const maxSize = 3;
 
     mockAgent
@@ -656,7 +654,7 @@ describe('LRU eviction strategy', () => {
   });
 
   it('should not evict when below max size', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
     const maxSize = 5;
 
     mockAgent
@@ -703,7 +701,7 @@ describe('LRU eviction strategy', () => {
 
 describe('cache management with TTL integration', () => {
   it('should respect TTL and refetch after expiration', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
     const maxSize = 5;
 
     // should be called twice - once for initial, once after TTL expires
@@ -752,7 +750,7 @@ describe('cache management with TTL integration', () => {
   });
 
   it('should use custom TTL when configured via introspectionCache', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
     const customTtl = 5000; // 5 seconds
 
     // should be called twice
@@ -797,7 +795,7 @@ describe('cache management with TTL integration', () => {
 
 describe('edge cases', () => {
   it('should handle cache with size 1', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
     const maxSize = 1;
 
     // set up mocks for specific tokens
@@ -858,7 +856,7 @@ describe('edge cases', () => {
   });
 
   it('should handle updating existing cache entry', async () => {
-    const activeToken = createIntrospectionResponse(true);
+    const activeToken = createIntrospectionResponse();
     const maxSize = 3;
 
     // set up mocks for each unique token

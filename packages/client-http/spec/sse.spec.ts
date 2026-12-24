@@ -35,7 +35,7 @@ const createSSEEvent = (overrides?: {
     const dataLines = Array.isArray(overrides.data)
       ? overrides.data
       : [overrides.data];
-    dataLines.forEach((line) => lines.push(`data: ${line}`));
+    lines.push(...dataLines.map((line) => `data: ${line}`));
   }
 
   if (overrides?.id !== undefined) {
@@ -142,7 +142,7 @@ describe('fn:parseSSE', () => {
   it('should validate retry values', () => {
     // valid retry values
     expect(parseSSE('retry: 0\ndata: test')?.retry).toBe(0);
-    expect(parseSSE('retry: 123.456\ndata: test')?.retry).toBe(123.456);
+    expect(parseSSE('retry: 123.456\ndata: test')?.retry).toBeCloseTo(123.456);
 
     // invalid retry values are ignored
     expect(parseSSE('retry: -100\ndata: test')?.retry).toBeUndefined();

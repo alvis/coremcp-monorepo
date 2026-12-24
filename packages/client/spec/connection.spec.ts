@@ -18,7 +18,7 @@ import {
 } from './fixtures';
 
 import type { SessionStore } from '@coremcp/core';
-import type { McpLogLevel, McpServerNotification } from '@coremcp/protocol';
+import type { McpServerNotification } from '@coremcp/protocol';
 
 import type { ConnectionManagerParams, CreateConnector } from '#connection';
 import type { McpConnector, McpConnectorParams } from '#connector';

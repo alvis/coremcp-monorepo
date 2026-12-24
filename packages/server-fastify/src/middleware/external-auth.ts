@@ -88,15 +88,15 @@ export function createExternalAuthMiddleware(
       introspect,
     );
 
-    if (!result.valid) {
-      // use the status code from validation result
-      // defaults to 401 unauthorized if not specified
-      const statusCode = result.statusCode ?? HTTP_UNAUTHORIZED;
-      sendTokenError(
-        reply,
-        statusCode,
-        result.error ?? 'Token validation failed',
-      );
+    if (result.valid) {
+      return;
     }
+
+    sendTokenError(
+      reply,
+      // validation may omit the status, in which case the token is unauthorized
+      result.statusCode ?? HTTP_UNAUTHORIZED,
+      result.error ?? 'Token validation failed',
+    );
   };
 }

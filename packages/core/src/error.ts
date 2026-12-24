@@ -1,5 +1,13 @@
 import type { JsonifibleObject, JsonObject } from '@coremcp/protocol';
 
+/** object tags whose content JSON cannot represent */
+const OPAQUE_OBJECT_TAGS = new Set([
+  '[object WeakMap]',
+  '[object WeakSet]',
+  '[object Map]',
+  '[object Set]',
+]);
+
 /**
  * converts any error caught in a try-catch block to a json-compatible format
  * @param error any value that was thrown/caught
@@ -23,28 +31,10 @@ export function jsonifyError(error: unknown): JsonifibleObject {
             error.cause !== undefined && { cause: jsonifyError(error.cause) }),
         };
       }
-      if (error === null) {
-        return { type: 'null', value: error };
-      } else {
-        const toString = Object.prototype.toString.call(error);
-        if (
-          toString === '[object WeakMap]' ||
-          toString === '[object WeakSet]' ||
-          toString === '[object Map]' ||
-          toString === '[object Set]'
-        ) {
-          return { type: 'unknown', toString };
-        }
 
-        const serialized = JSON.parse(
-          JSON.stringify(error, getCircularReplacer()),
-        ) as JsonObject;
-
-        return {
-          type: Array.isArray(error) ? 'array' : 'object',
-          value: serialized,
-        };
-      }
+      return error === null
+        ? { type: 'null', value: error }
+        : jsonifyObject(error);
     case 'boolean':
     case 'number':
     case 'string':
@@ -80,5 +70,24 @@ function getCircularReplacer(): (key: string, value: unknown) => unknown {
     }
 
     return value;
+  };
+}
+
+/**
+ * converts a thrown non-error object to a json-compatible format
+ * @param value object that was thrown in place of an error
+ * @returns a json-serializable representation of the object
+ */
+function jsonifyObject(value: object): JsonifibleObject {
+  const toString = Object.prototype.toString.call(value);
+  if (OPAQUE_OBJECT_TAGS.has(toString)) {
+    return { type: 'unknown', toString };
+  }
+
+  return {
+    type: Array.isArray(value) ? 'array' : 'object',
+    value: JSON.parse(
+      JSON.stringify(value, getCircularReplacer()),
+    ) as JsonObject,
   };
 }

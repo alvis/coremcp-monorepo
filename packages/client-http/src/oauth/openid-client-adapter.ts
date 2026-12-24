@@ -22,12 +22,40 @@ export interface DiscoveryResult {
   resourceMetadata: ProtectedResourceMetadata;
 }
 
+/** client and parameters an authorization URL is built from */
+export interface AuthorizationUrlRequest {
+  /** OAuth client identifier */
+  clientId: string;
+  /** callback URL for authorization response */
+  redirectUri: string;
+  /** OAuth scopes to request */
+  scopes?: string[];
+  /** CSRF protection state parameter */
+  state?: string;
+  /** resource indicator per RFC 8707 */
+  resource?: string;
+}
+
+/** authorization code and what is needed to redeem it */
+export interface AuthorizationCodeGrant {
+  /** OAuth client identifier */
+  clientId: string;
+  /** callback URL matching authorization request */
+  redirectUri: string;
+  /** authorization code from callback */
+  code: string;
+  /** PKCE code verifier from authorization request */
+  codeVerifier: string;
+}
+
 const AUTH_SERVER_METADATA_PATH = '/.well-known/oauth-authorization-server';
 const OPENID_CONFIGURATION_PATH = '/.well-known/openid-configuration';
 
 /**
- * @param issuer
- * @param suffix
+ * builds the well-known URLs a metadata document may live at
+ * @param issuer issuer URL of the authorization server
+ * @param suffix well-known path of the document
+ * @returns path-level URL, and the origin-level one when the issuer has a path
  */
 function buildWellKnownUrl(
   issuer: string,
@@ -42,7 +70,11 @@ function buildWellKnownUrl(
   };
 }
 
-/** @param metadataUrl */
+/**
+ * fetches one authorization server metadata document
+ * @param metadataUrl well-known URL to read
+ * @returns authorization server metadata document
+ */
 async function fetchAuthorizationServerMetadata(
   metadataUrl: string,
 ): Promise<AuthorizationServerMetadata> {
@@ -57,42 +89,53 @@ async function fetchAuthorizationServerMetadata(
   return (await response.json()) as AuthorizationServerMetadata;
 }
 
-/** @param issuer */
+/**
+ * fetches a metadata document, trying the origin-level one when the path-level one is absent
+ * @param primary well-known URL derived from the full issuer
+ * @param fallback well-known URL at the issuer's origin, if it differs
+ * @returns authorization server metadata document
+ */
+async function fetchWithFallback(
+  primary: string,
+  fallback?: string,
+): Promise<AuthorizationServerMetadata> {
+  try {
+    return await fetchAuthorizationServerMetadata(primary);
+  } catch (error) {
+    const isMissing =
+      error instanceof ExternalError &&
+      /Failed to fetch authorization server metadata: 4\d\d /.test(
+        error.message,
+      );
+    if (!fallback || !isMissing) {
+      throw error;
+    }
+
+    return fetchAuthorizationServerMetadata(fallback);
+  }
+}
+
+/**
+ * finds the metadata of an authorization server from its issuer
+ * @param issuer issuer URL of the authorization server
+ * @returns authorization server metadata document
+ */
 async function discoverAuthorizationServerMetadata(
   issuer: string,
 ): Promise<AuthorizationServerMetadata> {
-  const attempts = [
+  const candidates = [
     buildWellKnownUrl(issuer, AUTH_SERVER_METADATA_PATH),
     buildWellKnownUrl(issuer, OPENID_CONFIGURATION_PATH),
   ];
 
-  for (const attempt of attempts) {
+  for (const { primary, fallback } of candidates) {
     try {
-      return await fetchAuthorizationServerMetadata(attempt.primary);
+      return await fetchWithFallback(primary, fallback);
     } catch (error) {
-      if (
-        error instanceof ExternalError &&
-        attempt.fallback &&
-        /Failed to fetch authorization server metadata: 4\d\d /.test(
-          error.message,
-        )
-      ) {
-        try {
-          return await fetchAuthorizationServerMetadata(attempt.fallback);
-        } catch (fallbackError) {
-          if (fallbackError instanceof ExternalError) {
-            continue;
-          }
-
-          throw fallbackError;
-        }
+      // an unreachable document only rules out this candidate
+      if (!(error instanceof ExternalError)) {
+        throw error;
       }
-
-      if (error instanceof ExternalError) {
-        continue;
-      }
-
-      throw error;
     }
   }
 
@@ -172,23 +215,16 @@ export async function discoverFromChallenge(
  * parameters including resource indicator (RFC 8707) for confused deputy
  * attack prevention and PKCE challenge (RFC 7636) for public client security
  * @param authServerMetadata authorization server configuration
- * @param clientId OAuth client identifier
- * @param redirectUri callback URL for authorization response
- * @param options optional parameters for authorization request
- * @param options.scopes OAuth scopes to request
- * @param options.state CSRF protection state parameter
- * @param options.resource resource indicator per RFC 8707
- * @param options.codeChallenge PKCE code challenge
- * @param options.codeChallengeMethod PKCE challenge method (S256 or plain)
+ * @param request client and optional parameters for the authorization request
  * @returns authorization URL and PKCE code verifier
  * @throws {import('#errors').ExternalError} when URL generation fails
  * @example
  * ```typescript
  * const result = await createAuthorizationUrl(
  *   authServerMetadata,
- *   'client-id',
- *   'https://app.example.com/callback',
  *   {
+ *     clientId: 'client-id',
+ *     redirectUri: 'https://app.example.com/callback',
  *     scopes: ['files:read', 'files:write'],
  *     resource: 'https://mcp.example.com',
  *   }
@@ -200,16 +236,10 @@ export async function discoverFromChallenge(
  */
 export async function createAuthorizationUrl(
   authServerMetadata: AuthorizationServerMetadata,
-  clientId: string,
-  redirectUri: string,
-  options?: {
-    scopes?: string[];
-    state?: string;
-    resource?: string;
-    codeChallenge?: string;
-    codeChallengeMethod?: 'S256' | 'plain';
-  },
+  request: AuthorizationUrlRequest,
 ): Promise<{ authorizationUrl: string; codeVerifier: string }> {
+  const { clientId, redirectUri, scopes, state, resource } = request;
+
   try {
     // Import openid-client PKCE utilities
     const { randomPKCECodeVerifier, calculatePKCECodeChallenge } =
@@ -234,20 +264,20 @@ export async function createAuthorizationUrl(
     url.searchParams.set('code_challenge_method', 'S256');
 
     // Add optional parameters
-    if (options?.state) {
-      url.searchParams.set('state', options.state);
+    if (state) {
+      url.searchParams.set('state', state);
     }
 
-    if (options?.scopes && options.scopes.length > 0) {
-      url.searchParams.set('scope', options.scopes.join(' '));
+    if (scopes && scopes.length > 0) {
+      url.searchParams.set('scope', scopes.join(' '));
     }
 
-    if (options?.resource) {
-      url.searchParams.set('resource', options.resource);
+    if (resource) {
+      url.searchParams.set('resource', resource);
     }
 
     return {
-      authorizationUrl: url.toString(),
+      authorizationUrl: url.href,
       codeVerifier,
     };
   } catch (error) {
@@ -267,20 +297,19 @@ export async function createAuthorizationUrl(
  * wraps openid-client token exchange with PKCE code verifier validation
  * following RFC 7636 to complete the authorization code flow
  * @param authServerMetadata authorization server configuration
- * @param clientId OAuth client identifier
- * @param redirectUri callback URL matching authorization request
- * @param code authorization code from callback
- * @param codeVerifier PKCE code verifier from authorization request
+ * @param grant client and authorization code to exchange
  * @returns OAuth token response with access token and optional refresh token
  * @throws {import('#errors').ExternalError} when token exchange fails
  * @example
  * ```typescript
  * const tokens = await exchangeAuthorizationCode(
  *   authServerMetadata,
- *   'client-id',
- *   'https://app.example.com/callback',
- *   'authorization-code',
- *   'code-verifier-from-authorization'
+ *   {
+ *     clientId: 'client-id',
+ *     redirectUri: 'https://app.example.com/callback',
+ *     code: 'authorization-code',
+ *     codeVerifier: 'code-verifier-from-authorization',
+ *   }
  * );
  *
  * console.log(tokens.access_token);
@@ -289,11 +318,10 @@ export async function createAuthorizationUrl(
  */
 export async function exchangeAuthorizationCode(
   authServerMetadata: AuthorizationServerMetadata,
-  clientId: string,
-  redirectUri: string,
-  code: string,
-  codeVerifier: string,
+  grant: AuthorizationCodeGrant,
 ): Promise<OAuthTokenResponse> {
+  const { clientId, redirectUri, code, codeVerifier } = grant;
+
   try {
     // Build token request body
     const body = new URLSearchParams({

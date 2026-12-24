@@ -1,8 +1,8 @@
 /** oauth 2.1 configuration */
 export interface OAuthConfig {
-  /** oauth client id */
+  /** identifies the application at the authorization server */
   clientId: string;
-  /** oauth client secret */
+  /** authenticates the application at the authorization server */
   clientSecret: string;
   /** authorization endpoint url */
   authorizationEndpoint: string;

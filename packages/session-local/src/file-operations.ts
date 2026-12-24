@@ -29,7 +29,7 @@ export async function loadSessionFile(
   const filePath = getSessionFilePath(storeDirectory, sessionId);
 
   try {
-    const data = await readFile(filePath, 'utf-8');
+    const data = await readFile(filePath, 'utf8');
 
     return JSON.parse(data) as RecordedSessionData;
   } catch {
@@ -61,7 +61,7 @@ export async function saveSessionFile(
     2,
   );
 
-  await writeFile(filePath, json, 'utf-8');
+  await writeFile(filePath, json, 'utf8');
 }
 
 /**

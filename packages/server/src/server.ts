@@ -3,23 +3,20 @@ import { jsonifyError, Session } from '@coremcp/core';
 import {
   getVersionedValidators,
   JSONRPC_VERSION,
-  JsonRpcError,
-  MCP_ERROR_CODES,
   SUPPORTED_PROTOCOL_VERSIONS,
   negotiateProtocolVersion,
 } from '@coremcp/protocol';
 
 import { createCapabilities } from '#capability';
 import { DEFAULT_INACTIVITY_TIMEOUT_MS } from '#constants/defaults';
-import { methodToHandlerMap, resolveHandlers } from '#handlers';
+import { resolveHandlers } from '#handlers';
 import {
   broadcastResourceUpdate,
   cleanupInactiveSessions,
   createSessionData,
   generateSessionId,
-  handleMessageError,
   notifySessionInitialized,
-  validateRequest,
+  processRequest,
   processNotification,
   replayUndeliveredEvents,
   streamSessionNotifications,
@@ -35,7 +32,6 @@ import type {
   InitializeRequest,
   JsonRpcMessage,
   JsonRpcNotificationEnvelope,
-  JsonRpcRequestEnvelope,
   Prompt,
   Resource,
   ResourceTemplate,
@@ -43,44 +39,12 @@ import type {
   Tool,
 } from '@coremcp/protocol';
 
-import type { ConnectionContext, ServerRequestHandler } from '#types';
-import type { SubscriptionMap } from '#utilities';
-
-/** configuration options for initializing an mcp server instance */
-export interface McpServerOptions {
-  /** server application information including name and version */
-  serverInfo: Implementation;
-  /** optional session storage backend for persisting session state */
-  sessionStore?: SessionStore;
-  /** logs server operations */
-  log?: Log;
-  /** default set of tools available to all clients */
-  tools?: Tool[];
-  /** default set of prompts available to all clients */
-  prompts?: Prompt[];
-  /** default set of resources available to all clients */
-  resources?: Resource[];
-  /** default set of resource templates available to all clients */
-  resourceTemplates?: ResourceTemplate[];
-  /** optional usage instructions for the server */
-  instructions?: string;
-  /** handles dynamic MCP method processing */
-  handlers?: Partial<ServerRequestHandler>;
-  /**
-   * custom session ID generator function.
-   *
-   * if not provided, uses default Base62 UUID generation.
-   * generator errors fall back to default with warning logs.
-   */
-  sessionIdGenerator?: () => string;
-  /**
-   * lifecycle callback invoked after session successfully initialized.
-   *
-   * receives session ID and user ID (if authenticated). errors in callback
-   * do not affect session creation. async callbacks are fire-and-forget.
-   */
-  onSessionInitialized?: (sessionId: string, userId?: string) => Promise<void>;
-}
+import type {
+  ConnectionContext,
+  McpServerOptions,
+  ServerRequestHandler,
+} from '#types';
+import type { RequestContext, SubscriptionMap } from '#utilities';
 
 const {
   requests: { initialize: validateInitializeRequest },
@@ -375,7 +339,7 @@ export class McpServer {
     });
 
     /* istanbul ignore next */
-    return replayed !== undefined ? replayed : context.waitUntilClosed;
+    return replayed ?? context.waitUntilClosed;
   }
 
   /**
@@ -404,71 +368,17 @@ export class McpServer {
   /**
    * handles incoming json-rpc request messages by routing them to appropriate handlers
    * @param context request context containing message, session, write function, and channel id
-   * @param context.message
-   * @param context.session
-   * @param context.write
-   * @param context.channelId
+   * @param context.message request envelope to answer
+   * @param context.session session the request belongs to
+   * @param context.write sends the response back to the client
+   * @param context.channelId channel the request arrived on
+   * @returns promise that resolves when the response is written
    */
-  public async handleRequestMessage(context: {
-    message: JsonRpcRequestEnvelope;
-    session: Session;
-    write: (msg: JsonRpcMessage) => Promise<void>;
-    channelId: string;
-  }): Promise<void> {
-    const { message, session, write, channelId } = context;
-
-    this.#log?.('debug', `processing JSON-RPC request: ${message.method}`, {
-      messageId: message.id,
-      messageMethod: message.method,
+  public async handleRequestMessage(context: RequestContext): Promise<void> {
+    return processRequest(context, {
+      handlers: this.#handlers,
+      log: this.#log,
     });
-    await session.addEvent({ type: 'client-message', channelId, message });
-
-    const { signal: abort } = session.startRequest(message.id, message);
-
-    try {
-      const validators = await getVersionedValidators(session.protocolVersion);
-      const handle = this.#handlers[methodToHandlerMap[message.method] ?? ''];
-      const verify = validators.requests[message.method];
-
-      if (!(handle && verify)) {
-        throw new JsonRpcError({
-          code: MCP_ERROR_CODES.METHOD_NOT_FOUND,
-          message: `Unknown request: ${message.method}`,
-        });
-      }
-
-      const { params } = validateRequest(verify, message);
-      const result = await handle(params, { abort, session, channelId });
-
-      const responseMessage: JsonRpcMessage = {
-        jsonrpc: JSONRPC_VERSION,
-        id: message.id,
-        result,
-      };
-      await write(responseMessage);
-      await session.addEvent({
-        type: 'server-message',
-        channelId,
-        responseToRequestId: responseMessage.id,
-        message: responseMessage,
-      });
-
-      this.#log?.('debug', `JSON-RPC request completed: ${message.method}`, {
-        messageId: message.id,
-        messageMethod: message.method,
-      });
-    } catch (exception) {
-      await handleMessageError({
-        message,
-        exception,
-        session,
-        log: this.#log,
-        write,
-        channelId,
-      });
-    } finally {
-      session.endRequest(message.id);
-    }
   }
 
   /**
@@ -476,7 +386,7 @@ export class McpServer {
    * @param message json-rpc notification envelope
    * @param session current client session
    * @returns promise that resolves when notification processing is complete
-   * @throws {JsonRpcError} when notification method is unknown
+   * @throws {import('@coremcp/protocol').JsonRpcError} when notification method is unknown
    */
   public async handleNotificationMessage(
     message: JsonRpcNotificationEnvelope,
@@ -537,7 +447,7 @@ export class McpServer {
    * validates that a session exists for the given context
    * @param context connection context containing the session id to validate
    * @returns resolves when validation succeeds
-   * @throws {JsonRpcError} with RESOURCE_NOT_FOUND when session does not exist
+   * @throws {import('@coremcp/protocol').JsonRpcError} with RESOURCE_NOT_FOUND when session does not exist
    */
   public async validateSession(context: ConnectionContext): Promise<void> {
     return validateSessionExists(context, {

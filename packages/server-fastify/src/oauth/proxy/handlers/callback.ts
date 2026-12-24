@@ -6,12 +6,13 @@
 
 import { HTTP_BAD_REQUEST } from '#constants/http';
 
+import { sendErrorRedirect, sendErrorResponse } from '../proxy-crypto';
 import { decodeProxyState, ProxyStateError } from '../state';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { AuthCodeMapping, ProxyStorageAdapter } from '../adapter';
-import type { OAuthProxyConfig } from '../config';
+import type { ProxyHandlerContext } from '../config';
 import type { ProxyState } from '../state';
 
 // CONSTANTS //
@@ -40,62 +41,17 @@ interface CallbackQueryWire {
 // HELPER FUNCTIONS //
 
 /**
- * sends an error redirect to the original client.
- * @param reply fastify reply object
- * @param redirectUri client redirect URI
- * @param error OAuth error code
- * @param errorDescription human readable error description
- * @param state optional client state parameter
- */
-function sendErrorRedirect(
-  reply: FastifyReply,
-  redirectUri: string,
-  error: string,
-  errorDescription: string,
-  state: string | undefined,
-): void {
-  const url = new URL(redirectUri);
-  url.searchParams.set('error', error);
-  url.searchParams.set('error_description', errorDescription);
-
-  if (state) {
-    url.searchParams.set('state', state);
-  }
-
-  void reply.redirect(url.toString());
-}
-
-/**
- * sends an error response as JSON.
- * @param reply fastify reply object
- * @param statusCode HTTP status code
- * @param error OAuth error code
- * @param errorDescription human readable error description
- */
-function sendErrorResponse(
-  reply: FastifyReply,
-  statusCode: number,
-  error: string,
-  errorDescription: string,
-): void {
-  void reply.status(statusCode).send({
-    error,
-    error_description: errorDescription,
-  });
-}
-
-/**
  * stores the auth code mapping and redirects to original client.
  * @param reply fastify reply object
  * @param storage proxy storage adapter
- * @param code authorization code from external AS
- * @param proxyState decoded proxy state containing original client info
+ * @param grant authorization granted by the external AS
+ * @param grant.code authorization code from external AS
+ * @param grant.proxyState decoded proxy state containing original client info
  */
 async function storeAndRedirect(
   reply: FastifyReply,
   storage: ProxyStorageAdapter,
-  code: string,
-  proxyState: ProxyState,
+  { code, proxyState }: { code: string; proxyState: ProxyState },
 ): Promise<void> {
   const now = Date.now();
   const authCodeMapping: AuthCodeMapping = {
@@ -118,7 +74,7 @@ async function storeAndRedirect(
     clientUrl.searchParams.set('state', proxyState.originalState);
   }
 
-  void reply.redirect(clientUrl.toString());
+  void reply.redirect(clientUrl.href);
 }
 
 // CALLBACK HANDLER //
@@ -127,27 +83,25 @@ async function storeAndRedirect(
  * handles GET /oauth/callback - receives auth code from external AS.
  * @param request fastify request with callback query parameters
  * @param reply fastify reply object
- * @param config OAuth proxy configuration
- * @param storage proxy storage adapter
+ * @param context proxy configuration and storage the handler works with
+ * @param context.config OAuth proxy configuration
+ * @param context.storage proxy storage adapter
  */
 export async function handleCallback(
   // eslint-disable-next-line @typescript-eslint/naming-convention -- OAuth wire format uses snake_case parameters per RFC 6749
   request: FastifyRequest<{ Querystring: CallbackQueryWire }>,
   reply: FastifyReply,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
+  { config, storage }: ProxyHandlerContext,
 ): Promise<void> {
   const query = request.query;
   const stateParam = query.state;
 
   // validate state is present
   if (!stateParam) {
-    sendErrorResponse(
-      reply,
-      HTTP_BAD_REQUEST,
-      'invalid_request',
-      'Missing state parameter',
-    );
+    sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+      error: 'invalid_request',
+      description: 'Missing state parameter',
+    });
 
     return;
   }
@@ -159,12 +113,10 @@ export async function handleCallback(
     proxyState = await decodeProxyState(stateParam, config.stateSecret);
   } catch (stateError) {
     if (stateError instanceof ProxyStateError) {
-      sendErrorResponse(
-        reply,
-        HTTP_BAD_REQUEST,
-        'invalid_request',
-        `Invalid state: ${stateError.message}`,
-      );
+      sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+        error: 'invalid_request',
+        description: `Invalid state: ${stateError.message}`,
+      });
 
       return;
     }
@@ -174,30 +126,26 @@ export async function handleCallback(
 
   // if external AS returned an error, forward it to the original client
   if (query.error) {
-    sendErrorRedirect(
-      reply,
-      proxyState.redirectUri,
-      query.error,
-      query.error_description ?? 'Authorization failed',
-      proxyState.originalState,
-    );
+    sendErrorRedirect(reply, proxyState.redirectUri, {
+      error: query.error,
+      description: query.error_description ?? 'Authorization failed',
+      state: proxyState.originalState,
+    });
 
     return;
   }
 
   // validate authorization code is present
   if (!query.code) {
-    sendErrorRedirect(
-      reply,
-      proxyState.redirectUri,
-      'server_error',
-      'Missing authorization code from authorization server',
-      proxyState.originalState,
-    );
+    sendErrorRedirect(reply, proxyState.redirectUri, {
+      error: 'server_error',
+      description: 'Missing authorization code from authorization server',
+      state: proxyState.originalState,
+    });
 
     return;
   }
 
   // store auth code mapping and redirect to original client
-  await storeAndRedirect(reply, storage, query.code, proxyState);
+  await storeAndRedirect(reply, storage, { code: query.code, proxyState });
 }

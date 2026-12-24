@@ -175,15 +175,17 @@ export async function processSSEStream(params: {
         const rawEvent = buffer.slice(0, boundary);
         buffer = buffer.slice(boundary + 2);
         const reply = parseSSE(rawEvent);
-        if (reply) {
-          const result = handleSSEEvent({
-            event: reply,
-            metadata: currentMetadata,
-            onMessage,
-            log,
-          });
-          currentMetadata = result.metadata;
+        if (!reply) {
+          continue;
         }
+
+        const result = handleSSEEvent({
+          event: reply,
+          metadata: currentMetadata,
+          onMessage,
+          log,
+        });
+        currentMetadata = result.metadata;
       }
     }
   } catch (error) {

@@ -162,11 +162,11 @@ export function createInvalidMetadataMockFetch(
  * @param url authorization URL to verify
  * @param expectedParams expected OAuth parameter values
  * @param expectedParams.clientId expected client identifier
- * @param expectedParams.redirectUri expected redirect URI
+ * @param expectedParams.redirectUri where the server must send the user back
  * @param expectedParams.scope expected scope string
  * @param expectedParams.state expected state parameter
  * @param expectedParams.hasCodeChallenge whether code challenge should be present
- * @param expectedParams.codeChallengeMethod expected code challenge method
+ * @param expectedParams.codeChallengeMethod how the challenge must be derived, e.g. S256
  */
 export function verifyOAuthUrl(
   url: string,

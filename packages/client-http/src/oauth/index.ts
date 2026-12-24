@@ -19,7 +19,11 @@ export type {
   AuthorizationFlowConfig,
   AuthorizationFlowResult,
 } from './authorization-flow';
-export type { DiscoveryResult } from './openid-client-adapter';
+export type {
+  AuthorizationCodeGrant,
+  AuthorizationUrlRequest,
+  DiscoveryResult,
+} from './openid-client-adapter';
 export type { RefreshFunction } from './token-refresh-manager';
 export type { TokenExchangeResult } from './token-exchange-flow';
 

@@ -62,9 +62,8 @@ export interface GetTaskPayloadRequest extends JsonRpcRequestData {
 }
 
 /** payload associated with a completed task */
-export interface GetTaskPayloadResult extends JsonRpcResultData {
-  [key: string]: JsonifibleValue;
-}
+export type GetTaskPayloadResult = JsonRpcResultData &
+  Record<string, JsonifibleValue>;
 
 /** request to cancel a task */
 export interface CancelTaskRequest extends JsonRpcRequestData {

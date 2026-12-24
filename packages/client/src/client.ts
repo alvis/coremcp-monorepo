@@ -1,11 +1,8 @@
-import { jsonifyError } from '@coremcp/core';
-
 import { CacheManager } from '#cache';
 import { ConnectionManager } from '#connection';
-import {
-  createServerNotificationHandler,
-  createServerRequestHandler,
-} from '#handler';
+import { createServerRequestHandler } from '#handler';
+import { createListRefresher } from '#list-refresher';
+import { createServerNotificationHandler } from '#notification-handler';
 import { PromptManager } from '#prompt';
 import { ResourceManager } from '#resource';
 import { RootManager } from '#roots';
@@ -26,14 +23,12 @@ import type {
   GetTaskResult,
   Implementation,
   InitializeResult,
-  JsonifibleObject,
   ListTasksResult,
   McpLogLevel,
   ReadResourceResult,
   Resource,
   ResourceTemplate,
   Root,
-  TaskMetadata,
   Tool,
 } from '@coremcp/protocol';
 
@@ -93,7 +88,7 @@ export interface McpClientOptions {
 
 /** manages multiple mcp server connections */
 export class McpClient {
-  #cacheManager?: CacheManager;
+  #cacheManager: CacheManager;
   #promptManager: PromptManager;
   #resourceManager: ResourceManager;
   #toolManager: ToolManager;
@@ -101,7 +96,6 @@ export class McpClient {
   #connectionManager: ConnectionManager;
   #onElicitation?: ElicitationCallback;
   #onSampling?: SamplingCallback;
-  #log?: Log;
 
   /**
    * creates a new mcp client instance
@@ -113,27 +107,13 @@ export class McpClient {
       version: options.version,
     };
     const roots = options.roots ?? [];
-    const capabilities: ClientCapabilities = {
-      elicitation: options.onElicitation ? { form: {}, url: {} } : undefined,
-      roots: { listChanged: true },
-      sampling: options.onSampling ? { context: {}, tools: {} } : undefined,
-      tasks: {
-        cancel: {},
-        list: {},
-        requests: {
-          elicitation: options.onElicitation ? { create: {} } : undefined,
-          sampling: options.onSampling ? { createMessage: {} } : undefined,
-        },
-      },
-    };
     this.#onElicitation = options.onElicitation;
     this.#onSampling = options.onSampling;
-    this.#log = options.log;
     this.#cacheManager = new CacheManager(options.cache);
 
     const serverRequestHandler = createServerRequestHandler({
-      onElicitation: this.#onElicitation,
-      onSampling: this.#onSampling,
+      onElicitation: options.onElicitation,
+      onSampling: options.onSampling,
       roots,
       log: options.log,
     });
@@ -147,11 +127,17 @@ export class McpClient {
       onTaskStatus: options.onTaskStatus,
       log: options.log,
       cacheManager: this.#cacheManager,
-      refreshList: this.#refreshList.bind(this),
+      // resolved per call since the connection manager needs this handler first
+      refreshList: async (...args) =>
+        createListRefresher({
+          connectionManager: this.#connectionManager,
+          cacheManager: this.#cacheManager,
+          log: options.log,
+        })(...args),
     });
     this.#connectionManager = new ConnectionManager({
       info,
-      capabilities,
+      capabilities: createClientCapabilities(options),
       sessionStore: options.sessionStore,
       log: options.log,
       onRequest: serverRequestHandler,
@@ -170,56 +156,6 @@ export class McpClient {
       this.#cacheManager,
     );
     this.#rootManager = new RootManager(roots, this.#connectionManager);
-  }
-
-  /**
-   * refreshes list cache from server after list change notification
-   * @param server the name of the server to refresh cache for
-   * @param listType the type of list to refresh
-   */
-  async #refreshList(
-    server: string,
-    listType: 'prompts' | 'tools' | 'resources',
-  ): Promise<void> {
-    const connector = this.#connectionManager.connectors.get(server);
-    if (!connector) {
-      return;
-    }
-
-    try {
-      switch (listType) {
-        case 'prompts':
-          this.#cacheManager?.set(
-            server,
-            'prompts',
-            await connector.listPrompts(),
-          );
-          break;
-        case 'tools':
-          this.#cacheManager?.set(server, 'tools', await connector.listTools());
-          break;
-        case 'resources':
-          this.#cacheManager?.set(
-            server,
-            'resources',
-            await connector.listResources(),
-          );
-          this.#cacheManager?.set(
-            server,
-            'resourceTemplates',
-            await connector.listResourceTemplates(),
-          );
-          break;
-        default:
-          throw new Error(`Unknown list type: ${listType}`);
-      }
-    } catch (error) {
-      this.#log?.('error', 'Failed to refresh list cache', {
-        serverName: server,
-        listType,
-        error: jsonifyError(error),
-      });
-    }
   }
 
   /** gets the current list of root directories exposed to servers */
@@ -245,7 +181,7 @@ export class McpClient {
    * @param server the name of the server hosting the prompt
    * @param promptName the name of the prompt to complete
    * @param argument the argument to complete with name and value
-   * @param argument.name the name of the argument
+   * @param argument.name which prompt argument is being typed
    * @param argument.value the partial value to complete
    * @returns completion suggestions for the argument
    */
@@ -322,7 +258,7 @@ export class McpClient {
    * @param server the name of the server hosting the template
    * @param uriTemplate the uri template to complete
    * @param argument the argument to complete with name and value
-   * @param argument.name the name of the argument
+   * @param argument.name which template variable is being typed
    * @param argument.value the partial value to complete
    * @returns completion suggestions for the argument
    */
@@ -350,7 +286,7 @@ export class McpClient {
   /**
    * subscribes to notifications when a resource changes
    * @param server the name of the server hosting the resource
-   * @param uri the uri of the resource to subscribe to
+   * @param uri identifies the resource whose updates are wanted
    * @returns promise that resolves when subscription is established
    */
   public async subscribeToResource(server: string, uri: string): Promise<void> {
@@ -373,18 +309,14 @@ export class McpClient {
   /**
    * calls a tool on a specific server with provided arguments
    * @param server the name of the server hosting the tool
-   * @param toolName the name of the tool to call
-   * @param args optional arguments to pass to the tool
-   * @param task
+   * @param call tool name, optional arguments and optional task metadata, in that order
    * @returns the result of the tool invocation
    */
   public async callTool(
     server: string,
-    toolName: string,
-    args?: JsonifibleObject,
-    task?: TaskMetadata,
+    ...call: Parameters<McpConnector['callTool']>
   ): Promise<CallToolResult | CreateTaskResult> {
-    return this.#toolManager.callTool(server, toolName, args, task);
+    return this.#toolManager.callTool(server, ...call);
   }
 
   /**
@@ -394,12 +326,7 @@ export class McpClient {
    * @returns the current task state
    */
   public async getTask(server: string, taskId: string): Promise<GetTaskResult> {
-    const connector = this.#connectionManager.connectors.get(server);
-    if (!connector) {
-      throw new Error(`Server ${server} not found`);
-    }
-
-    return connector.getTask(taskId);
+    return this.#getConnector(server).getTask(taskId);
   }
 
   /**
@@ -412,12 +339,7 @@ export class McpClient {
     server: string,
     taskId: string,
   ): Promise<GetTaskPayloadResult> {
-    const connector = this.#connectionManager.connectors.get(server);
-    if (!connector) {
-      throw new Error(`Server ${server} not found`);
-    }
-
-    return connector.getTaskResult(taskId);
+    return this.#getConnector(server).getTaskResult(taskId);
   }
 
   /**
@@ -426,12 +348,7 @@ export class McpClient {
    * @returns paginated task list
    */
   public async listTasks(server: string): Promise<ListTasksResult> {
-    const connector = this.#connectionManager.connectors.get(server);
-    if (!connector) {
-      throw new Error(`Server ${server} not found`);
-    }
-
-    return connector.listTasks();
+    return this.#getConnector(server).listTasks();
   }
 
   /**
@@ -444,12 +361,7 @@ export class McpClient {
     server: string,
     taskId: string,
   ): Promise<CancelTaskResult> {
-    const connector = this.#connectionManager.connectors.get(server);
-    if (!connector) {
-      throw new Error(`Server ${server} not found`);
-    }
-
-    return connector.cancelTask(taskId);
+    return this.#getConnector(server).cancelTask(taskId);
   }
 
   /**
@@ -583,4 +495,44 @@ export class McpClient {
 
     return this.#onSampling(params);
   }
+
+  /**
+   * looks up the connector of a connected server
+   * @param server the name of the server to look up
+   * @returns connector for the server
+   * @throws {Error} when no server is connected under that name
+   */
+  #getConnector(server: string): McpConnector {
+    const connector = this.#connectionManager.connectors.get(server);
+    if (!connector) {
+      throw new Error(`Server ${server} not found`);
+    }
+
+    return connector;
+  }
+}
+
+/**
+ * declares the capabilities the configured callbacks can honour
+ * @param options client configuration
+ * @returns capabilities advertised to every server
+ */
+function createClientCapabilities(
+  options: McpClientOptions,
+): ClientCapabilities {
+  const { onElicitation, onSampling } = options;
+
+  return {
+    elicitation: onElicitation ? { form: {}, url: {} } : undefined,
+    roots: { listChanged: true },
+    sampling: onSampling ? { context: {}, tools: {} } : undefined,
+    tasks: {
+      cancel: {},
+      list: {},
+      requests: {
+        elicitation: onElicitation ? { create: {} } : undefined,
+        sampling: onSampling ? { createMessage: {} } : undefined,
+      },
+    },
+  };
 }

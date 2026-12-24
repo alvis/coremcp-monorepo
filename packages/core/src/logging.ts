@@ -28,7 +28,6 @@ export function mapMcpLogLevel(level: McpLogLevel): LogLevel {
     case 'notice':
     case 'info':
       return 'info';
-    case 'debug':
     default:
       return 'debug';
   }
