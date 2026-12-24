@@ -4,7 +4,7 @@ import {
   McpConnector,
   connect,
   disconnect,
-  initializeRequest,
+  onClose,
   onMessage,
   send,
   status,
@@ -83,14 +83,23 @@ export class StdioConnector extends McpConnector {
 
     const jsonl = JSON.stringify(message) + '\n';
 
+    const serverProcess = this.#serverProcess;
+
+    if (!serverProcess?.stdin) {
+      throw new Error('MCP server process is not running');
+    }
+
+    const { stdin } = serverProcess;
+
     return new Promise<void>((resolve, reject) => {
-      this.#serverProcess!.stdin?.write(jsonl, (error) => {
+      stdin.write(jsonl, (error) => {
         if (error) {
           this.info.log?.(
             'error',
             'Failed to write message to child process stdin',
             jsonifyError(error),
           );
+          this.#lose(serverProcess, error);
           reject(error);
         } else {
           this.info.log?.('debug', 'Message sent to child process stdin');
@@ -101,30 +110,43 @@ export class StdioConnector extends McpConnector {
   }
 
   /**
-   * establishes connection by spawning child process and sending initialization request
+   * establishes connection by spawning child process
    * @internal
-   * @returns Promise that resolves when the server responds to initialization
-   * @throws {Error} when the command fails to spawn or initialization times out
+   * @returns Promise that resolves when the process has been spawned
    * This method:
    * 1. Spawns the configured command as a child process with piped stdin/stdout
    * 2. Sets up message handling for line-delimited JSON from stdout
    * 3. Sets up error and close event handlers
-   * 4. Sends the MCP initialization request
-   * 5. Waits for the initialization response (handled by base class)
+   *
+   * The base class agrees on a protocol version with the server afterwards.
    *
    * The spawned process will inherit stderr for debugging output.
    */
   public async [connect](): Promise<void> {
-    this.#serverProcess = spawn(this.#command, this.#args, {
+    const serverProcess: ChildProcess = spawn(this.#command, this.#args, {
       stdio: ['pipe', 'pipe', 'inherit'],
       env: this.#env ?? process.env,
+    });
+    this.#serverProcess = serverProcess;
+
+    // comes first, since a process that could not be started has nothing else
+    serverProcess.on('error', (error) => {
+      this.info.log?.(
+        'error',
+        'Failed to communicate with the child process',
+        jsonifyError(error),
+      );
+
+      if (serverProcess.pid === undefined) {
+        this.#lose(serverProcess, error);
+      }
     });
 
     /** buffer for accumulating partial json messages */
     let buffer = '';
 
-    this.#serverProcess.stdout?.setEncoding('utf8');
-    this.#serverProcess.stdout?.on('data', async (chunk: string) => {
+    serverProcess.stdout?.setEncoding('utf8');
+    serverProcess.stdout?.on('data', async (chunk: string) => {
       buffer += chunk;
       const lines = buffer.split('\n');
       buffer = lines.pop() ?? ''; // keep incomplete line in buffer
@@ -137,24 +159,37 @@ export class StdioConnector extends McpConnector {
       }
     });
 
-    this.#serverProcess.on('error', (error) => {
-      this.info.log?.(
-        'error',
-        'Failed to communicate with the child process',
-        jsonifyError(error),
-      );
-    });
+    // each write reports its own failure, without a listener it would be thrown
+    serverProcess.stdin?.on('error', () => undefined);
 
-    this.#serverProcess.on('close', (code) => {
-      this[status] = 'disconnected';
+    serverProcess.on('close', (code) => {
+      if (this.#serverProcess !== serverProcess) {
+        return; // given up before
+      }
+
+      this.#serverProcess = undefined;
+      this[onClose](
+        new Error(`MCP server process exited with code ${code ?? 'unknown'}`),
+      );
       this.info.log?.('info', 'MCP server process terminated', {
         exitCode: code,
       });
     });
+  }
 
-    // send the initialize message
+  /**
+   * gives up on a process that can't be talked to any more
+   * @param serverProcess process that failed
+   * @param error how it failed
+   */
+  #lose(serverProcess: ChildProcess, error: Error): void {
+    if (this.#serverProcess !== serverProcess) {
+      return; // given up before
+    }
 
-    await this[send](this[initializeRequest]);
+    this.#serverProcess = undefined;
+    this[onClose](error);
+    void this.#terminate(serverProcess).catch(() => undefined); // logged there
   }
 
   /**
@@ -190,7 +225,11 @@ export class StdioConnector extends McpConnector {
     timeoutMs: number,
   ): Promise<boolean> {
     return new Promise<boolean>((resolve) => {
-      if (serverProcess.exitCode !== null) {
+      if (
+        serverProcess.exitCode !== null ||
+        serverProcess.signalCode ||
+        serverProcess.pid === undefined
+      ) {
         resolve(true);
 
         return;
@@ -291,16 +330,25 @@ export class StdioConnector extends McpConnector {
       return; // already disconnected
     }
 
-    // stop processing events BEFORE clearing process reference
-    // this prevents race conditions where buffered stdout data triggers
-    // message handling after #serverProcess is cleared
-    serverProcess.stdout?.removeAllListeners('data');
-    serverProcess.removeAllListeners('close');
-    serverProcess.removeAllListeners('error');
-
     // clear reference to prevent double disconnect attempts
     this.#serverProcess = undefined;
     this[status] = 'disconnecting';
+
+    try {
+      await this.#terminate(serverProcess);
+    } finally {
+      this[status] = 'disconnected';
+    }
+  }
+
+  /**
+   * ends a process, asking nicely first
+   * @param serverProcess process to end
+   * @throws {Error} when even force killing it fails
+   */
+  async #terminate(serverProcess: ChildProcess): Promise<void> {
+    // buffered output must not reach the client any more
+    serverProcess.stdout?.removeAllListeners('data');
 
     // stage 1: close stdin to signal graceful shutdown
     const gracefulExitPromise = this.#waitForProcessExit(
@@ -311,7 +359,6 @@ export class StdioConnector extends McpConnector {
 
     if (await gracefulExitPromise) {
       this.info.log?.('debug', 'Process exited gracefully after stdin close');
-      this[status] = 'disconnected';
 
       return;
     }
@@ -325,7 +372,6 @@ export class StdioConnector extends McpConnector {
 
     if (await sigtermExitPromise) {
       this.info.log?.('debug', 'Process exited after SIGTERM');
-      this[status] = 'disconnected';
 
       return;
     }
@@ -337,7 +383,5 @@ export class StdioConnector extends McpConnector {
     // parent's event loop is not kept alive by orphaned pipes
     serverProcess.stdout?.destroy();
     serverProcess.stderr?.destroy();
-
-    this[status] = 'disconnected';
   }
 }

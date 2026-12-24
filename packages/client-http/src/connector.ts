@@ -14,7 +14,6 @@ import { McpConnector } from '@coremcp/client';
 import {
   connect,
   disconnect,
-  initializeRequest,
   onMessage,
   send,
 } from '@coremcp/client/connector';
@@ -130,6 +129,8 @@ export class HttpMcpConnector extends McpConnector {
   constructor(params: HttpMcpConnectorParams) {
     super({
       ...params,
+      // requests don't carry the headers that servers expect without a session
+      protocol: 'session',
       onConnect: () => {
         // connect to the SSE stream after initialization
         void this.#onInitialized();
@@ -215,13 +216,10 @@ export class HttpMcpConnector extends McpConnector {
     };
   }
 
-  /** initializes session and connects to SSE channel */
+  /** prepares for opening streams, the base class introduces the client afterwards */
   protected async [connect](): Promise<void> {
     // create abort controller for managing all streams in this connection
     this.#abortController = new AbortController();
-
-    // POST the initialize message to the server
-    await this[send](this[initializeRequest]);
   }
 
   /** closes HTTP transport, sends session termination, and cleans up SSE resources */

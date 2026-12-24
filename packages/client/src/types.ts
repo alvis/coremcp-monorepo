@@ -16,6 +16,15 @@ import type {
 
 import type { McpConnector } from '#connector';
 
+/**
+ * generation of the protocol a connector speaks
+ *
+ * - `auto`: without a session when the server supports it, otherwise with one
+ * - `stateless`: without a session, as of 2026-07-28, failing on older servers
+ * - `session`: with a session, as up to 2025-11-25
+ */
+export type ProtocolMode = 'auto' | 'session' | 'stateless';
+
 /** configuration parameters for creating an mcp connector */
 export interface McpConnectorParams {
   /** unique identifier for this connector */
@@ -24,6 +33,10 @@ export interface McpConnectorParams {
   clientInfo: Implementation;
   /** capabilities supported by the client */
   capabilities: ClientCapabilities;
+  /** generation of the protocol to speak (default: `auto`) */
+  protocol?: ProtocolMode;
+  /** milliseconds to wait for an answer before taking a server for an older one, in `auto` mode (default: 10 seconds) */
+  discoveryTimeout?: number;
   /** optional session store for persistence */
   sessionStore?: SessionStore;
   /** optional logger for debugging */
@@ -40,9 +53,9 @@ export interface McpConnectorParams {
 export interface ConnectorInfo {
   /** label identifying the server in logs and lookups */
   name: string;
-  /** server implementation details received during initialization */
+  /** server implementation details received when connecting */
   serverInfo: Implementation | null;
-  /** server capabilities received during initialization */
+  /** server capabilities received when connecting */
   capabilities: ServerCapabilities | null;
   /** negotiated protocol version */
   protocolVersion: string | null;

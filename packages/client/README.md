@@ -231,6 +231,25 @@ const client = new McpClient({
 await client.setLogLevel('debug');
 ```
 
+### Protocol Versions
+
+Since 2026-07-28, MCP needs no session: every request says which version it is written for and what the client can do. A connector asks each server whether it supports that and otherwise opens a session the way older versions do, so the same code talks to both.
+
+| `protocol` option  | Behavior                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `auto` _(default)_ | Goes without a session when the server supports it, otherwise opens one               |
+| `stateless`        | Never opens a session, and fails on servers that need one                             |
+| `session`          | Always opens a session, for servers that misbehave when asked for anything else first |
+
+A server that ignores the question delays `auto` by `discoveryTimeout`, 10 seconds unless set otherwise. `connector.info.protocolVersion` tells which version is in use.
+
+Callbacks and methods stay the same without a session, with these differences underneath:
+
+- **Questions from the server** (`onElicitation`, `onSampling`, roots) arrive as an unfinished result. The connector answers them and repeats the request until the server is done.
+- **Changes** to lists and subscribed resources arrive on one stream, which is reopened when it is lost. Everything watched is then reported as changed, since updates may have been missed.
+- **Log messages** are only sent after `setLogLevel()`, along with the requests they belong to.
+- **Tasks** are not available, since they need a session.
+
 ---
 
 ## 🧩 API Reference
@@ -418,6 +437,8 @@ Both are excellent choices depending on your specific architecture and complexit
 npm i @coremcp/client-stdio
 npm i @coremcp/client-http
 ```
+
+A connector for another transport extends `McpConnector` from `@coremcp/client/connector`. It implements `[connect]` to open the transport, `[send]` to deliver a message and `[disconnect]` to close the transport. It passes what it receives to `[onMessage]` and calls `[onClose]` when the transport closes by itself. Introducing the client to the server is up to `McpConnector`, once `[connect]` has resolved.
 
 ---
 

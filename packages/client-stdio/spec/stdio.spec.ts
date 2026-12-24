@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { GRACEFUL_TIMEOUT_MS, SIGTERM_TIMEOUT_MS } from '#constants';
@@ -453,22 +455,27 @@ describe('cl:StdioConnector', () => {
       ).rejects.toThrow('Timeout');
     });
 
+    it('should report a process the system has no room for', async () => {
+      const serverProcess = new EventEmitter();
+      spawn.mockReturnValueOnce(serverProcess as FakeProcess);
+      const connector = new StdioConnector(createTestParams());
+
+      const connected = expect(connector.connect()).rejects.toThrow(
+        'spawn EMFILE',
+      );
+      serverProcess.emit('error', new Error('spawn EMFILE'));
+
+      await connected;
+      expect(connector.info.isConnected).toBe(false);
+    });
+
     it('should handle process crash before initialization', async () => {
       const connector = new StdioConnector(
         createTestParams({ args: ['--crash-before-init'] }),
       );
 
-      const connectPromise = connector.connect();
-
-      // should timeout or reject
-      await expect(
-        Promise.race([
-          connectPromise,
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Process crashed')), 100),
-          ),
-        ]),
-      ).rejects.toThrow();
+      await expect(connector.connect()).rejects.toThrow('exited with code 1');
+      expect(connector.info.isConnected).toBe(false);
     });
 
     it('should handle process crash after connection', async () => {
@@ -505,17 +512,15 @@ describe('cl:StdioConnector', () => {
 
       await connector.connect();
 
-      // send request but don't respond
-      void connector.sendRequest({
-        method: 'tools/list',
-        params: {},
-      });
+      // send a request that gets no response
+      const request = expect(
+        connector.sendRequest({ method: 'sampling/none', params: {} }),
+      ).rejects.toThrow('Disconnected');
 
       // disconnect while request is pending
       await connector.disconnect();
 
-      // request should be rejected (though this depends on implementation)
-      // for now, just verify disconnect completed
+      await request;
       expect(connector.info.isConnected).toBe(false);
     });
 

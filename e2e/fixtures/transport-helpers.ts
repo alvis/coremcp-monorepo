@@ -22,7 +22,7 @@ import { EVERYTHING_SERVER_PATH } from './server-spawner';
 
 import type { ChildProcess } from 'node:child_process';
 
-import type { OnNotification, OnRequest } from '@coremcp/client';
+import type { OnNotification, OnRequest, ProtocolMode } from '@coremcp/client';
 import type { ClientCapabilities } from '@coremcp/protocol';
 
 // TYPES //
@@ -93,6 +93,8 @@ export interface ServerStdioClientContextOptions {
   onRequest?: OnRequest;
   /** handler for server notifications */
   onNotification?: OnNotification;
+  /** generation of the protocol to speak, with a session unless stated otherwise */
+  protocol?: ProtocolMode;
 }
 
 /** options for creating client HTTP or stdio test contexts */
@@ -325,6 +327,7 @@ export function createServerStdioClientContext(
     capabilities = { roots: { listChanged: true } },
     onRequest,
     onNotification,
+    protocol = 'session',
   } = options;
 
   const config = getStdioServerConfig();
@@ -337,6 +340,7 @@ export function createServerStdioClientContext(
     capabilities,
     onRequest,
     onNotification,
+    protocol,
   });
 
   const teardown = async (): Promise<void> => {
