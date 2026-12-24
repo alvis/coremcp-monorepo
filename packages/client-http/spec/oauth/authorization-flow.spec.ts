@@ -40,6 +40,7 @@ vi.mock('#oauth/openid-client-adapter', () => ({
 }));
 
 const defaultConfig: AuthorizationFlowConfig = {
+  serverUrl: 'https://mcp.example.com/mcp',
   clientId: 'test-client-id',
   redirectUri: 'https://myapp.com/callback',
   additionalScopes: ['offline_access'],
@@ -71,6 +72,8 @@ describe('cl:handleAuthorizationChallenge', () => {
       authorizationUrl:
         'https://auth.example.com/oauth/authorize?client_id=test-client-id',
       codeVerifier: 'test-code-verifier',
+      state: expect.any(String),
+      scopes: ['mcp', 'files:read', 'offline_access'],
       issuer: 'https://auth.example.com',
       authServerMetadata,
       resourceMetadata,
@@ -83,7 +86,10 @@ describe('cl:handleAuthorizationChallenge', () => {
 
     await handleAuthorizationChallenge(wwwAuthHeader, defaultConfig);
 
-    expect(discoverFromChallenge).toHaveBeenCalledWith(wwwAuthHeader);
+    expect(discoverFromChallenge).toHaveBeenCalledWith(wwwAuthHeader, {
+      serverUrl: 'https://mcp.example.com/mcp',
+      issuer: undefined,
+    });
     expect(discoverFromChallenge).toHaveBeenCalledTimes(1);
   });
 
@@ -97,6 +103,7 @@ describe('cl:handleAuthorizationChallenge', () => {
       clientId: 'test-client-id',
       redirectUri: 'https://myapp.com/callback',
       scopes: ['mcp', 'files:read', 'offline_access'],
+      state: expect.any(String),
       resource: 'https://mcp.example.com',
     });
   });
@@ -121,6 +128,7 @@ describe('cl:handleAuthorizationChallenge', () => {
       clientId: 'test-client-id',
       redirectUri: 'https://myapp.com/callback',
       scopes: ['offline_access'], // Only additional scopes
+      state: expect.any(String),
       resource: 'https://mcp.example.com',
     });
   });
@@ -130,6 +138,7 @@ describe('cl:handleAuthorizationChallenge', () => {
       'Bearer resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource"';
 
     const configWithoutScopes: AuthorizationFlowConfig = {
+      serverUrl: 'https://mcp.example.com/mcp',
       clientId: 'test-client-id',
       redirectUri: 'https://myapp.com/callback',
     };
@@ -140,8 +149,24 @@ describe('cl:handleAuthorizationChallenge', () => {
       clientId: 'test-client-id',
       redirectUri: 'https://myapp.com/callback',
       scopes: ['mcp', 'files:read'], // Only resource scopes
+      state: expect.any(String),
       resource: 'https://mcp.example.com',
     });
+  });
+
+  it('should prefer the scopes of the challenge over the ones of the resource', async () => {
+    discoverFromChallenge.mockResolvedValueOnce({
+      authServerMetadata,
+      resourceMetadata,
+      challengedScopes: ['files:write'],
+    });
+
+    const { scopes } = await handleAuthorizationChallenge(
+      'Bearer scope="files:write"',
+      { ...defaultConfig, previousScopes: ['mcp', 'files:write'] },
+    );
+
+    expect(scopes).toEqual(['mcp', 'files:write', 'offline_access']);
   });
 
   it('should throw ExternalError when discovery fails', async () => {
@@ -260,6 +285,8 @@ describe('cl:handleAuthorizationChallenge', () => {
       authServerMetadata,
       resourceMetadata,
       issuer: 'https://auth.example.com',
+      state: expect.any(String),
+      scopes: ['mcp', 'files:read', 'offline_access'],
       codeVerifier: 'test-code-verifier',
       authorizationUrl: 'https://auth.example.com/oauth/authorize',
     });

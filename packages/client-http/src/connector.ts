@@ -31,12 +31,7 @@ import {
   HTTP_STATUS_METHOD_NOT_ALLOWED,
   HTTP_STATUS_UNAUTHORIZED,
 } from '#constants/http';
-import { ExternalError } from '#errors';
-import {
-  exchangeCodeForTokens,
-  handleAuthorizationChallenge,
-  refreshAccessToken,
-} from '#oauth';
+import { OAuthSession } from '#oauth';
 import { terminateSession } from '#session-termination';
 
 import { handleStream } from '#sse';
@@ -49,12 +44,7 @@ import type {
   RequestId,
 } from '@coremcp/protocol';
 
-import type {
-  AuthorizationServerMetadata,
-  OAuthClientConfig,
-  TokenStore,
-  TokenRefreshManager,
-} from '#oauth';
+import type { OAuthClientConfig, OAuthTokens, TokenStore } from '#oauth';
 
 /** callback function for handling OAuth authorization flow with generated authorization URL */
 export type OnAuth = (url: string) => Promise<void>;
@@ -125,18 +115,8 @@ export class HttpMcpConnector extends McpConnector {
   #fetch: typeof globalThis.fetch;
   /** HTTP headers to include with requests */
   #headers: Record<string, string | undefined>;
-  /** Callback for OAuth authorization flow */
-  #onAuth: OnAuth;
-  /** OAuth configuration for authorization flow */
-  #oauth?: OAuthClientConfig & { tokenStore: TokenStore };
-  /** Current OAuth issuer for token operations */
-  #issuer?: string;
-  /** Authorization server metadata for token operations */
-  #authServerMetadata?: AuthorizationServerMetadata;
-  /** PKCE code verifier for token exchange (stored during authorization) */
-  #codeVerifier?: string;
-  /** OAuth token manager for token lifecycle operations */
-  #tokenManager?: TokenRefreshManager;
+  /** authorization the user has given so far */
+  readonly #oauth: OAuthSession;
   /** Abort controller for managing SSE stream lifecycle */
   #abortController?: AbortController;
   /** MCP session ID assigned by server during initialization */
@@ -145,8 +125,6 @@ export class HttpMcpConnector extends McpConnector {
   #streamHandlers: Array<Promise<void>> = [];
   /** exchanges requests with servers that need no session */
   readonly #exchange: StatelessExchange;
-  /** settles once the user has been asked to authorize */
-  #authorizing?: Promise<void>;
 
   /**
    * creates new HTTP MCP connector instance
@@ -168,13 +146,12 @@ export class HttpMcpConnector extends McpConnector {
     this.#url = params.url;
     this.#fetch = params.fetch ?? fetch;
     this.#headers = { ...params.headers };
-    this.#onAuth = params.oauth.onAuth;
-    this.#oauth = {
-      clientId: params.oauth.clientId,
-      redirectUri: params.oauth.redirectUri,
-      additionalScopes: params.oauth.additionalScopes,
-      tokenStore: params.oauth.tokenStore,
-    };
+    this.#oauth = new OAuthSession({
+      serverUrl: params.url,
+      client: params.oauth,
+      onAuth: params.oauth.onAuth,
+      log: params.log,
+    });
     this.#exchange = new StatelessExchange({
       post: async (message, { headers, signal }) =>
         this.#checkAuthorization(
@@ -223,69 +200,18 @@ export class HttpMcpConnector extends McpConnector {
   }
 
   /**
-   * submits authorization code to exchange for access tokens
-   * @param code authorization code from OAuth callback
-   * @param callbackUri redirect URI from OAuth callback
+   * hands over the answer of the authorization server
+   *
+   * the whole URL is needed, since it tells which request the answer belongs to and who sent it.
+   * @param responseUrl URL the user was redirected to after authorizing
    * @returns access and refresh tokens
-   * @throws {ExternalError} when metadata, code verifier, or OAuth config missing
+   * @throws {import('#errors').ExternalError} when the answer cannot be trusted or the user did not authorize
    */
-  public async submitAuthCode(
-    code: string,
-    callbackUri: string,
-  ): Promise<{ accessToken: string; refreshToken?: string }> {
-    if (!this.#authServerMetadata) {
-      throw new ExternalError(
-        'Cannot exchange code: authorization server metadata not available. Must receive OAuth challenge first.',
-      );
-    }
-
-    if (!this.#codeVerifier) {
-      throw new ExternalError(
-        'Cannot exchange code: code verifier not found. Must complete authorization flow first.',
-      );
-    }
-
-    if (!this.#oauth) {
-      throw new ExternalError(
-        'Cannot exchange code: OAuth configuration missing',
-      );
-    }
-
-    if (!this.#oauth.clientId) {
-      throw new ExternalError(
-        'Cannot exchange code: OAuth client ID not configured',
-      );
-    }
-
-    // Store references for use in closure (helps TypeScript type narrowing)
-    const authServerMetadata = this.#authServerMetadata;
-    const clientId = this.#oauth.clientId;
-
-    // Exchange authorization code for tokens using flow coordinator
-    const result = await exchangeCodeForTokens(
-      authServerMetadata,
-      {
-        clientId,
-        redirectUri: callbackUri,
-        code,
-        codeVerifier: this.#codeVerifier,
-      },
-      async () =>
-        refreshAccessToken(
-          authServerMetadata,
-          clientId,
-          result.refreshToken ?? '',
-        ),
-    );
-
-    // Store token manager for automatic refresh
-    this.#tokenManager = result.tokenManager;
+  public async submitAuthResponse(responseUrl: string): Promise<OAuthTokens> {
+    const tokens = await this.#oauth.submitResponse(responseUrl);
     this[resume]();
 
-    return {
-      accessToken: result.accessToken,
-      refreshToken: result.refreshToken,
-    };
+    return tokens;
   }
 
   /** prepares for opening streams, the base class introduces the client afterwards */
@@ -314,6 +240,7 @@ export class HttpMcpConnector extends McpConnector {
       await terminateSession({
         sessionId: this.#sessionId,
         serverUrl: this.#url,
+        token: await this.#oauth.getToken(),
         reason: 'graceful',
         sendNotification: true,
         fetch: this.#fetch,
@@ -416,51 +343,7 @@ export class HttpMcpConnector extends McpConnector {
   }
 
   /**
-   * handles 401 by refreshing token and retrying request
-   * @param message
-   * @param options
-   */
-  async #handle401Response(
-    message: JsonRpcMessage,
-    options: HttpRequestOptions,
-  ): Promise<Response | null> {
-    if (!this.#tokenManager) {
-      return null;
-    }
-
-    this.info.log?.(
-      'debug',
-      'Received 401 response, attempting token refresh',
-      {
-        issuer: this.#issuer,
-      },
-    );
-
-    try {
-      // TokenRefreshManager.getValidToken() automatically refreshes if needed
-      const newToken = await this.#tokenManager.getValidToken();
-
-      this.info.log?.('info', 'Token refreshed, retrying request', {
-        issuer: this.#issuer,
-      });
-
-      return await this.#fetch(this.#url, {
-        method: 'POST',
-        headers: options.headers(newToken),
-        body: JSON.stringify(message),
-        signal: options.signal,
-      });
-    } catch (error) {
-      this.info.log?.('error', 'Token refresh failed', {
-        error: error instanceof Error ? error.message : String(error),
-      });
-
-      return null;
-    }
-  }
-
-  /**
-   * makes HTTP POST request with proper headers and handles 401 responses
+   * makes HTTP POST request with proper headers
    * @param message
    * @param options
    */
@@ -468,25 +351,25 @@ export class HttpMcpConnector extends McpConnector {
     message: JsonRpcMessage,
     options: HttpRequestOptions,
   ): Promise<Response> {
-    const token = this.#tokenManager
-      ? await this.#tokenManager.getValidToken()
-      : null;
-    const response = await this.#fetch(this.#url, {
-      method: 'POST',
-      headers: options.headers(token ?? undefined),
-      body: JSON.stringify(message),
-      signal: options.signal,
-    });
+    const post = async (token?: string): Promise<Response> =>
+      this.#fetch(this.#url, {
+        method: 'POST',
+        headers: options.headers(token),
+        body: JSON.stringify(message),
+        signal: options.signal,
+      });
 
-    // handle 401 responses by attempting token refresh once and retrying
-    if (response.status === HTTP_STATUS_UNAUTHORIZED) {
-      const retryResponse = await this.#handle401Response(message, options);
-      if (retryResponse) {
-        return retryResponse;
-      }
+    const token = await this.#oauth.getToken();
+    const response = await post(token);
+
+    if (response.status !== HTTP_STATUS_UNAUTHORIZED) {
+      return response;
     }
 
-    return response;
+    // the token may have been replaced while the request was on its way
+    const newToken = await this.#oauth.getToken();
+
+    return newToken && newToken !== token ? post(newToken) : response;
   }
 
   /**
@@ -495,23 +378,22 @@ export class HttpMcpConnector extends McpConnector {
    * @throws {AuthorizationRequiredError} when the user has to authorize before the request can succeed
    */
   async #checkAuthorization(response: Response): Promise<Response> {
-    const authHeader = response.headers.get('WWW-Authenticate');
+    // a server may leave its metadata to be found at the well-known location
+    const authHeader =
+      response.headers.get('WWW-Authenticate') ??
+      (response.status === HTTP_STATUS_UNAUTHORIZED ? 'Bearer' : undefined);
 
     if (response.ok || !authHeader) {
       return response;
     }
 
     try {
-      // a second question would invalidate the answer to the first one
-      this.#authorizing ??= this.#handleOAuthChallenge(authHeader);
-      await this.#authorizing;
+      await this.#oauth.handleChallenge(authHeader);
     } catch (error) {
       throw new AuthorizationRequiredError(
-        error instanceof Error ? error.message : String(error),
+        `${this.info.name} requires authorization: ${error instanceof Error ? error.message : String(error)}`,
         { cause: error },
       );
-    } finally {
-      this.#authorizing = undefined;
     }
 
     throw new AuthorizationRequiredError(
@@ -571,10 +453,12 @@ export class HttpMcpConnector extends McpConnector {
   private async connectToStream(
     lastEventId?: string,
   ): Promise<ReadableStream | null> {
+    const token = await this.#oauth.getToken();
     const response = await this.#fetch(this.#url, {
       method: 'GET',
       headers: {
         Accept: 'text/event-stream',
+        ...(token && { Authorization: `Bearer ${token}` }),
         // Include MCP-Protocol-Version header after initialization per REQUIREMENTS.md:16
         ...(this.info.protocolVersion && {
           'MCP-Protocol-Version': this.info.protocolVersion,
@@ -592,7 +476,8 @@ export class HttpMcpConnector extends McpConnector {
 
     const authHeader = response.headers.get('WWW-Authenticate');
     if (authHeader) {
-      void this.#handleOAuthChallenge(authHeader);
+      // a failure has been logged, and there is no request to report it to
+      void this.#oauth.handleChallenge(authHeader).catch(() => undefined);
     } else if (response.status === HTTP_STATUS_METHOD_NOT_ALLOWED) {
       // server doesn't support GET for streaming
       this.info.log?.(
@@ -614,61 +499,6 @@ export class HttpMcpConnector extends McpConnector {
     }
 
     return null;
-  }
-
-  /**
-   * handles OAuth authentication challenge from server by generating authorization URL
-   * @param authHeader the WWW-Authenticate header value from server response
-   * @throws {ExternalError} when OAuth configuration missing or metadata discovery fails
-   */
-  async #handleOAuthChallenge(authHeader: string): Promise<void> {
-    if (!this.#oauth) {
-      this.info.log?.(
-        'error',
-        'OAuth challenge received but no OAuth configuration provided',
-        { authHeader },
-      );
-      throw new ExternalError(
-        'OAuth authentication required but no OAuth configuration provided',
-      );
-    }
-    if (!this.#oauth.clientId) {
-      throw new ExternalError(
-        'OAuth client ID not configured for authorization flow',
-      );
-    }
-
-    try {
-      // Use flow coordinator to handle authorization challenge
-      const result = await handleAuthorizationChallenge(authHeader, {
-        clientId: this.#oauth.clientId,
-        redirectUri: this.#oauth.redirectUri,
-        additionalScopes: this.#oauth.additionalScopes,
-      });
-
-      // Store flow state for token exchange
-      this.#issuer = result.issuer;
-      this.#authServerMetadata = result.authServerMetadata;
-      this.#codeVerifier = result.codeVerifier;
-
-      this.info.log?.(
-        'debug',
-        'Discovered OAuth configuration from challenge',
-        {
-          issuer: this.#issuer,
-          scopes: result.resourceMetadata.scopes_supported,
-        },
-      );
-
-      // Trigger user authorization
-      await this.#onAuth(result.authorizationUrl);
-    } catch (error) {
-      this.info.log?.('error', 'Failed to handle OAuth challenge', {
-        error: error instanceof Error ? error.message : String(error),
-        authHeader,
-      });
-      throw error;
-    }
   }
 
   /** sets up event stream after connection established */

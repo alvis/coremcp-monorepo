@@ -12,18 +12,9 @@ import type { JsonRpcRequestEnvelope } from '@coremcp/protocol';
 
 import type { HttpMcpConnectorParams } from '#connector';
 
-const { exchangeCodeForTokens, handleAuthorizationChallenge } = vi.hoisted(
-  () => ({
-    exchangeCodeForTokens: vi.fn(),
-    handleAuthorizationChallenge: vi.fn(),
-  }),
-);
+const handleAuthorizationChallenge = vi.hoisted(() => vi.fn());
 
-vi.mock('#oauth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#oauth')>()),
-  exchangeCodeForTokens,
-  handleAuthorizationChallenge,
-}));
+vi.mock('#oauth/authorization-flow', () => ({ handleAuthorizationChallenge }));
 
 const URL = 'https://api.example.com/mcp';
 
@@ -226,11 +217,7 @@ describe('cl:HttpMcpConnector (without a session)', () => {
       const authorization = Promise.withResolvers<undefined>();
       handleAuthorizationChallenge.mockResolvedValue({ authorizationUrl: URL });
       const { connector, onAuth } = setup({
-        'tools/list': () =>
-          new Response(null, {
-            status: 401,
-            headers: { 'WWW-Authenticate': 'Bearer' },
-          }),
+        'tools/list': () => new Response(null, { status: 401 }), // a challenge without details
       });
       onAuth.mockReturnValue(authorization.promise);
       await connector.connect();
@@ -252,19 +239,155 @@ describe('cl:HttpMcpConnector (without a session)', () => {
     });
   });
 
+  describe('mt:submitAuthResponse', () => {
+    it.each<[string, Partial<HttpMcpConnectorParams>, string[]]>([
+      ['without a session', {}, ['POST']],
+      ['with a session', { protocol: 'session' }, ['POST', 'GET', 'DELETE']],
+    ])(
+      'should send the token along with every request %s',
+      async (_, overrides, methods) => {
+        handleAuthorizationChallenge.mockResolvedValue({
+          authorizationUrl: 'https://auth.example.com/authorize',
+          state: 'state',
+          codeVerifier: 'verifier',
+          issuer: 'https://auth.example.com',
+          scopes: [],
+          authServerMetadata: {
+            issuer: 'https://auth.example.com',
+            token_endpoint: 'https://auth.example.com/token',
+          },
+          resourceMetadata: { resource: URL },
+        });
+        vi.stubGlobal('fetch', async () =>
+          Response.json({ access_token: 'token' }),
+        );
+        const accepted = new Set<string>();
+        const fetch = vi.fn<typeof globalThis.fetch>(async (__, init) => {
+          const headers = new Headers(init?.headers);
+
+          if (headers.get('Authorization') !== 'Bearer token') {
+            return new Response(null, {
+              status: 401,
+              headers: { 'WWW-Authenticate': 'Bearer' },
+            });
+          }
+
+          accepted.add(init!.method!);
+
+          if (init?.method !== 'POST') {
+            return new Response(null, { status: 405 });
+          }
+
+          const { id, method } = JSON.parse(
+            init.body as string,
+          ) as JsonRpcRequestEnvelope;
+          const result =
+            method === 'server/discover'
+              ? discovery
+              : {
+                  protocolVersion: '2025-11-25',
+                  capabilities: {},
+                  serverInfo: { name: 'server', version: '1.0.0' },
+                };
+
+          return Response.json(
+            { jsonrpc: '2.0', id, result },
+            { headers: { 'Mcp-Session-Id': 'session' } },
+          );
+        });
+        const { connector, onAuth } = setup({}, { ...overrides, fetch });
+        await expect(connector.connect()).rejects.toThrow(
+          AuthorizationRequiredError,
+        );
+
+        await connector.submitAuthResponse(
+          'https://myapp.com/callback?code=code&state=state',
+        );
+        await connector.connect();
+        await vi.waitFor(() => {
+          expect(accepted).toContain(methods.at(1) ?? 'POST');
+        });
+        await connector.disconnect();
+
+        expect([...accepted]).toEqual(methods);
+        expect(onAuth).toHaveBeenCalledOnce();
+      },
+    );
+  });
+
+  describe('replaced tokens', () => {
+    it('should repeat a request whose token was replaced on the way', async () => {
+      const challenge = {
+        authorizationUrl: 'https://auth.example.com/authorize',
+        codeVerifier: 'verifier',
+        issuer: 'https://auth.example.com',
+        scopes: [],
+        authServerMetadata: {
+          issuer: 'https://auth.example.com',
+          token_endpoint: 'https://auth.example.com/token',
+        },
+        resourceMetadata: { resource: URL },
+      };
+      handleAuthorizationChallenge
+        .mockResolvedValueOnce({ ...challenge, state: 'first' })
+        .mockResolvedValueOnce({ ...challenge, state: 'second' });
+      const tokens = ['old', 'new'];
+      vi.stubGlobal('fetch', async () =>
+        Response.json({ access_token: tokens.shift() }),
+      );
+      const refuse = () =>
+        new Response(null, {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Bearer' },
+        });
+      const submit = async (state: string) =>
+        connector.submitAuthResponse(
+          `https://myapp.com/callback?code=code&state=${state}`,
+        );
+      const { connector, onAuth, received } = setup({
+        'resources/list': refuse,
+        'tools/list': async (request) => {
+          if (request.headers.get('Authorization') === 'Bearer new') {
+            return respond(request, { tools: [] });
+          }
+
+          await submit('second');
+
+          return refuse();
+        },
+      });
+      await connector.connect();
+      await expect(connector.listResources()).rejects.toThrow();
+      await submit('first');
+      await expect(connector.listResources()).rejects.toThrow();
+
+      await expect(connector.listTools()).resolves.toEqual([]);
+
+      expect(listMethods(received).slice(-2)).toEqual([
+        'tools/list',
+        'tools/list',
+      ]);
+      expect(onAuth).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('change notifications', () => {
     it('should listen once the user has authorized', async () => {
-      const metadata = { token_endpoint: 'https://auth.example.com/token' };
       handleAuthorizationChallenge.mockResolvedValue({
-        authorizationUrl: URL,
+        authorizationUrl: 'https://auth.example.com/authorize',
+        state: 'state',
         codeVerifier: 'verifier',
-        authServerMetadata: metadata,
-        resourceMetadata: {},
+        issuer: 'https://auth.example.com',
+        scopes: [],
+        authServerMetadata: {
+          issuer: 'https://auth.example.com',
+          token_endpoint: 'https://auth.example.com/token',
+        },
+        resourceMetadata: { resource: URL },
       });
-      exchangeCodeForTokens.mockResolvedValue({
-        accessToken: 'token',
-        tokenManager: { getValidToken: async () => 'token' },
-      });
+      vi.stubGlobal('fetch', async () =>
+        Response.json({ access_token: 'token' }),
+      );
       const log = vi.fn();
       const { connector, onAuth, received } = setup(
         {
@@ -288,7 +411,9 @@ describe('cl:HttpMcpConnector (without a session)', () => {
       await connector.connect();
       await vi.waitFor(() => expect(onAuth).toHaveBeenCalledOnce());
 
-      await connector.submitAuthCode('code', 'https://myapp.com/callback');
+      await connector.submitAuthResponse(
+        'https://myapp.com/callback?code=code&state=state',
+      );
 
       await vi.waitFor(() => {
         expect(listMethods(received)).toEqual([

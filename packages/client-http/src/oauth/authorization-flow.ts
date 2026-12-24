@@ -27,12 +27,18 @@ import type {
  * and state management during authorization flow
  */
 export interface AuthorizationFlowConfig {
+  /** address of the MCP server that sent the challenge */
+  serverUrl: string;
   /** OAuth client identifier for authorization requests */
   clientId: string;
   /** callback URL for authorization response */
   redirectUri: string;
   /** additional OAuth scopes beyond resource-required scopes */
   additionalScopes?: string[];
+  /** scopes requested before, which a new token has to keep */
+  previousScopes?: string[];
+  /** issuer the client is registered with */
+  issuer?: string;
 }
 
 /**
@@ -46,6 +52,10 @@ export interface AuthorizationFlowResult {
   authorizationUrl: string;
   /** PKCE code verifier for token exchange */
   codeVerifier: string;
+  /** value that ties the authorization response to this request */
+  state: string;
+  /** scopes being requested */
+  scopes: string[];
   /** OAuth issuer identifier for token operations */
   issuer: string;
   /** authorization server metadata for token exchange */
@@ -82,6 +92,7 @@ export interface AuthorizationFlowResult {
  * const result = await handleAuthorizationChallenge(
  *   'Bearer resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource"',
  *   {
+ *     serverUrl: 'https://mcp.example.com/mcp',
  *     clientId: 'client-id',
  *     redirectUri: 'https://myapp.com/callback',
  *     additionalScopes: ['offline_access']
@@ -98,22 +109,30 @@ export async function handleAuthorizationChallenge(
 ): Promise<AuthorizationFlowResult> {
   try {
     // Step 1: Discover OAuth configuration from WWW-Authenticate header
-    const { authServerMetadata, resourceMetadata } =
-      await discoverFromChallenge(wwwAuthHeader);
+    const { authServerMetadata, resourceMetadata, challengedScopes } =
+      await discoverFromChallenge(wwwAuthHeader, {
+        serverUrl: config.serverUrl,
+        issuer: config.issuer,
+      });
 
-    // Step 2: Combine resource scopes with additional scopes
+    // Step 2: The challenge knows best what is needed, the metadata is a guess
     const scopes = [
-      ...(resourceMetadata.scopes_supported ?? []),
-      ...(config.additionalScopes ?? []),
+      ...new Set([
+        ...(config.previousScopes ?? []),
+        ...(challengedScopes ?? resourceMetadata.scopes_supported ?? []),
+        ...(config.additionalScopes ?? []),
+      ]),
     ];
 
     // Step 3: Generate authorization URL with PKCE
+    const state = crypto.randomUUID();
     const { authorizationUrl, codeVerifier } = await createAuthorizationUrl(
       authServerMetadata,
       {
         clientId: config.clientId,
         redirectUri: config.redirectUri,
         scopes,
+        state,
         resource: resourceMetadata.resource,
       },
     );
@@ -122,6 +141,8 @@ export async function handleAuthorizationChallenge(
     return {
       authorizationUrl,
       codeVerifier,
+      state,
+      scopes,
       issuer: authServerMetadata.issuer,
       authServerMetadata,
       resourceMetadata,

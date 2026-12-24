@@ -21,6 +21,8 @@ import {
 
 import type { OAuthTokenResponse } from '#oauth/types';
 
+const TARGET = { serverUrl: 'https://mcp.example.com/mcp' };
+
 describe('fn:discoverFromChallenge', () => {
   afterEach(() => {
     captureRequest.mockClear();
@@ -38,6 +40,7 @@ describe('fn:discoverFromChallenge', () => {
 
     const result = await discoverFromChallenge(
       SAMPLE_AUTH_HEADERS.BASIC_BEARER,
+      TARGET,
     );
 
     expect(result.resourceMetadata).toEqual(MOCK_RESOURCE_METADATA);
@@ -52,7 +55,7 @@ describe('fn:discoverFromChallenge', () => {
     );
 
     await expect(
-      discoverFromChallenge(SAMPLE_AUTH_HEADERS.BASIC_BEARER),
+      discoverFromChallenge(SAMPLE_AUTH_HEADERS.BASIC_BEARER, TARGET),
     ).rejects.toThrow();
   });
 
@@ -67,7 +70,7 @@ describe('fn:discoverFromChallenge', () => {
     );
 
     await expect(
-      discoverFromChallenge(SAMPLE_AUTH_HEADERS.BASIC_BEARER),
+      discoverFromChallenge(SAMPLE_AUTH_HEADERS.BASIC_BEARER, TARGET),
     ).rejects.toThrow();
   });
 
@@ -94,7 +97,7 @@ describe('fn:discoverFromChallenge', () => {
       );
     vi.stubGlobal('fetch', fetchMock);
 
-    const result = await discoverFromChallenge(challenge);
+    const result = await discoverFromChallenge(challenge, TARGET);
 
     expect(result.resourceMetadata.resource).toBe(
       'https://mcp.example.com/mcp',
@@ -154,6 +157,7 @@ describe('fn:discoverFromChallenge', () => {
 
     const result = await discoverFromChallenge(
       SAMPLE_AUTH_HEADERS.BASIC_BEARER,
+      TARGET,
     );
 
     expect(result.authServerMetadata).toEqual(authServerMetadata);
@@ -163,12 +167,37 @@ describe('fn:discoverFromChallenge', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'https://auth.example.com/.well-known/oauth-authorization-server',
+      'https://auth.example.com/.well-known/openid-configuration/issuer',
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       4,
-      'https://auth.example.com/.well-known/openid-configuration/issuer',
+      'https://auth.example.com/issuer/.well-known/openid-configuration',
     );
+  });
+
+  it('should skip a web page where metadata was expected', async () => {
+    const documents = new Map<string, object>([
+      [TEST_CONSTANTS.RESOURCE_METADATA_URL, MOCK_RESOURCE_METADATA],
+      [
+        `${TEST_CONSTANTS.AUTH_SERVER_URL}/.well-known/openid-configuration`,
+        MOCK_AUTH_SERVER_METADATA,
+      ],
+    ]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        documents.has(url)
+          ? Response.json(documents.get(url))
+          : new Response('<html></html>'),
+      ),
+    );
+
+    const { authServerMetadata } = await discoverFromChallenge(
+      SAMPLE_AUTH_HEADERS.BASIC_BEARER,
+      TARGET,
+    );
+
+    expect(authServerMetadata).toEqual(MOCK_AUTH_SERVER_METADATA);
   });
 });
 
@@ -236,6 +265,7 @@ describe('fn:exchangeAuthorizationCode', () => {
       redirectUri: TEST_CONSTANTS.CALLBACK_URL,
       code,
       codeVerifier,
+      resource: MOCK_RESOURCE_METADATA.resource,
     });
 
     expect(result).toEqual(expectedTokens);
@@ -259,6 +289,7 @@ describe('fn:exchangeAuthorizationCode', () => {
         redirectUri: TEST_CONSTANTS.CALLBACK_URL,
         code: 'invalid-code',
         codeVerifier: 'code-verifier',
+        resource: MOCK_RESOURCE_METADATA.resource,
       }),
     ).rejects.toThrow();
   });
@@ -281,11 +312,11 @@ describe('fn:refreshAccessToken', () => {
       method: 'POST',
     });
 
-    const result = await refreshAccessToken(
-      MOCK_AUTH_SERVER_METADATA,
-      TEST_CONSTANTS.CLIENT_ID,
+    const result = await refreshAccessToken(MOCK_AUTH_SERVER_METADATA, {
+      clientId: TEST_CONSTANTS.CLIENT_ID,
       refreshToken,
-    );
+      resource: MOCK_RESOURCE_METADATA.resource,
+    });
 
     expect(result).toEqual(expectedTokens);
     expect(captureRequest).toHaveBeenCalledWith(
@@ -303,11 +334,11 @@ describe('fn:refreshAccessToken', () => {
     );
 
     await expect(
-      refreshAccessToken(
-        MOCK_AUTH_SERVER_METADATA,
-        TEST_CONSTANTS.CLIENT_ID,
-        'invalid-refresh-token',
-      ),
+      refreshAccessToken(MOCK_AUTH_SERVER_METADATA, {
+        clientId: TEST_CONSTANTS.CLIENT_ID,
+        refreshToken: 'invalid-refresh-token',
+        resource: MOCK_RESOURCE_METADATA.resource,
+      }),
     ).rejects.toThrow();
   });
 });

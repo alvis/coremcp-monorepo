@@ -64,8 +64,9 @@ export interface TokenExchangeResult {
  *     redirectUri: 'https://myapp.com/callback',
  *     code: 'authorization-code',
  *     codeVerifier: 'pkce-code-verifier',
+ *     resource: 'https://mcp.example.com',
  *   },
- *   async () => refreshAccessToken(authServerMetadata, 'client-id', refreshToken)
+ *   async () => refreshAccessToken(authServerMetadata, { clientId, refreshToken, resource })
  * );
  *
  * // Use result.accessToken for requests

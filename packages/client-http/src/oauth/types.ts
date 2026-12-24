@@ -39,6 +39,9 @@ export interface AuthorizationServerMetadata {
   /** JSON array of PKCE code challenge methods supported */
   code_challenge_methods_supported?: string[];
 
+  /** whether authorization responses name their issuer in `iss` per RFC 9207 */
+  authorization_response_iss_parameter_supported?: boolean;
+
   /** whether the server supports client ID metadata documents for public clients */
   client_id_metadata_document_supported?: boolean;
 
@@ -140,6 +143,13 @@ export interface WWWAuthenticateInfo {
 export interface OAuthClientConfig {
   /** OAuth 2.0 client identifier registered with authorization server */
   clientId?: string;
+
+  /**
+   * issuer of the authorization server the client ID was registered with
+   *
+   * defaults to the first one the MCP server names, and never changes after that
+   */
+  issuer?: string;
 
   /** redirect URI for OAuth callback matching registered client configuration */
   redirectUri: string;

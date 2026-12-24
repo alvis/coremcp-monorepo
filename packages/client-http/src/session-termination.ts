@@ -16,6 +16,9 @@ export interface TerminateSessionParams {
   /** MCP server URL for sending termination notification */
   serverUrl: string;
 
+  /** access token, when the server requires authorization */
+  token?: string;
+
   /** reason for session termination (default: 'graceful') */
   reason?: TerminationReason;
 
@@ -67,6 +70,7 @@ export async function terminateSession(
       method: 'DELETE',
       headers: {
         'Mcp-Session-Id': params.sessionId,
+        ...(params.token && { Authorization: `Bearer ${params.token}` }),
       },
     });
   } catch {
