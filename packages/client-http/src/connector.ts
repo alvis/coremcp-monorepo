@@ -17,6 +17,7 @@ import {
   connect,
   disconnect,
   onMessage,
+  resume,
   send,
 } from '@coremcp/client/connector';
 
@@ -207,7 +208,10 @@ export class HttpMcpConnector extends McpConnector {
    * @throws {import('#errors').ExternalError} when the answer cannot be trusted or the user did not authorize
    */
   public async submitAuthResponse(responseUrl: string): Promise<OAuthTokens> {
-    return this.#oauth.submitResponse(responseUrl);
+    const tokens = await this.#oauth.submitResponse(responseUrl);
+    this[resume]();
+
+    return tokens;
   }
 
   /** prepares for opening streams, the base class introduces the client afterwards */

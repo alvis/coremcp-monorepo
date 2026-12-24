@@ -7,6 +7,8 @@
 import { jsonifyError } from '@coremcp/core';
 import { JsonRpcError, META_KEYS } from '@coremcp/protocol';
 
+import { AuthorizationRequiredError } from '#connector/error';
+
 import type { Log } from '@coremcp/core';
 import type {
   McpServerNotification,
@@ -19,6 +21,9 @@ export const REOPEN_DELAY = 1000;
 
 /** longest pause between attempts to reopen a lost stream, in milliseconds */
 export const MAX_REOPEN_DELAY = 30_000;
+
+/** milliseconds a stream has to last for the pauses to start over */
+export const STABLE_AFTER = 10_000;
 
 /** request in flight */
 export interface PendingExchange<T> {
@@ -74,9 +79,15 @@ export class SubscriptionStream {
   #current?: Stream;
   /** settles when every change asked for so far has been applied */
   #changes: Promise<unknown> = Promise.resolve();
-  /** attempts to reopen a lost stream since it last worked */
+  /** attempts to reopen a lost stream since one last stayed open */
   #attempts = 0;
+  /** time the stream in use was opened */
+  #openedAt = 0;
   #reopenTimer?: ReturnType<typeof setTimeout>;
+  /** whether the stream has to wait until the user authorizes */
+  #needsAuthorization = false;
+  /** whether the user has authorized since the server was last asked for a stream */
+  #isAuthorized = false;
   #isClosed = false;
 
   /**
@@ -91,6 +102,7 @@ export class SubscriptionStream {
    * changes what the stream carries
    * @param revise returns the notifications wanted, given those wanted so far
    * @returns notifications the server agreed to send
+   * @throws {AuthorizationRequiredError} when the change only applies once the user has authorized
    * @throws {Error} when the server refuses the stream, leaving the previous wish in place
    */
   public async update(
@@ -103,6 +115,12 @@ export class SubscriptionStream {
       try {
         return await this.#replace();
       } catch (error) {
+        if (error instanceof AuthorizationRequiredError) {
+          this.#awaitAuthorization();
+
+          throw error;
+        }
+
         this.#filter = previous;
 
         if (!this.#current && !isEmpty(previous)) {
@@ -145,6 +163,16 @@ export class SubscriptionStream {
     }
 
     return !stream; // drop what arrives late on a stream already given up
+  }
+
+  /** opens the stream that had to wait until the user authorized */
+  public async resume(): Promise<void> {
+    this.#isAuthorized = true;
+    await this.#enqueue(async () => {
+      if (this.#needsAuthorization && !this.#isClosed) {
+        await this.#restore();
+      }
+    });
   }
 
   /** stops listening for good */
@@ -200,6 +228,8 @@ export class SubscriptionStream {
    * @returns notifications the server agreed to send
    */
   async #open(): Promise<SubscriptionFilter> {
+    this.#isAuthorized = false;
+
     const { id, result } = this.#context.listen(this.#filter);
     const stream: Stream = { id, acknowledged: Promise.withResolvers() };
     this.#streams.set(id, stream);
@@ -216,7 +246,8 @@ export class SubscriptionStream {
     }
 
     this.#current = stream;
-    this.#attempts = 0;
+    this.#openedAt = Date.now();
+    this.#needsAuthorization = false;
 
     return accepted;
   }
@@ -239,6 +270,12 @@ export class SubscriptionStream {
     }
 
     this.#current = undefined;
+
+    // a server ending every stream right away must not be asked in a loop
+    if (Date.now() - this.#openedAt >= STABLE_AFTER) {
+      this.#attempts = 0;
+    }
+
     this.#scheduleReopen(reason);
   }
 
@@ -250,6 +287,13 @@ export class SubscriptionStream {
     const { log } = this.#context;
 
     if (this.#isClosed) {
+      return;
+    }
+
+    if (reason instanceof AuthorizationRequiredError) {
+      // asking again would send the user to the sign-in page every time
+      this.#awaitAuthorization();
+
       return;
     }
 
@@ -272,20 +316,33 @@ export class SubscriptionStream {
     }, delay);
   }
 
-  /** gets a lost stream back, trying again later when that fails */
+  /** leaves the stream closed until the user authorizes */
+  #awaitAuthorization(): void {
+    this.#needsAuthorization = true;
+
+    // the user may be done before the request that asked for it has failed
+    if (this.#isAuthorized) {
+      void this.resume();
+    }
+  }
+
+  /** gets a lost stream back unless a change of the wanted notifications did */
   async #reopen(): Promise<void> {
     await this.#enqueue(async () => {
-      if (this.#current || this.#isClosed) {
-        return; // a change of the wanted notifications got there first
-      }
-
-      try {
-        await this.#replace();
-        this.#context.onReopen(this.#filter);
-      } catch (error) {
-        this.#scheduleReopen(error);
+      if (!this.#current && !this.#isClosed) {
+        await this.#restore();
       }
     });
+  }
+
+  /** opens the wanted stream, trying again later when that fails */
+  async #restore(): Promise<void> {
+    try {
+      await this.#replace();
+      this.#context.onReopen(this.#filter);
+    } catch (error) {
+      this.#scheduleReopen(error);
+    }
   }
 }
 

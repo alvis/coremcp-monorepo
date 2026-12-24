@@ -496,17 +496,15 @@ describe('cl:StdioConnector', () => {
 
       await connector.connect();
 
-      // send request but don't respond
-      void connector.sendRequest({
-        method: 'tools/list',
-        params: {},
-      });
+      // send a request that gets no response
+      const request = expect(
+        connector.sendRequest({ method: 'sampling/none', params: {} }),
+      ).rejects.toThrow('Disconnected');
 
       // disconnect while request is pending
       await connector.disconnect();
 
-      // request should be rejected (though this depends on implementation)
-      // for now, just verify disconnect completed
+      await request;
       expect(connector.info.isConnected).toBe(false);
     });
 

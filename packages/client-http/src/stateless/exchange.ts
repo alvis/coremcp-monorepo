@@ -141,7 +141,7 @@ export class StatelessExchange {
     response: Response,
     signal: AbortSignal,
   ): Promise<void> {
-    const progress = { isAnswered: false };
+    const progress = { isAnswered: false, delivery: Promise.resolve() };
 
     const deliver = async (message: JsonRpcMessage): Promise<void> => {
       progress.isAnswered ||=
@@ -159,7 +159,12 @@ export class StatelessExchange {
       await processSSEStream({
         stream: response.body,
         metadata: { eventCount: 0 },
-        onMessage: (message) => void deliver(message),
+        onMessage: (message) => {
+          const { delivery } = progress;
+          progress.delivery = delivery.then(async () => deliver(message));
+          // the request fails with it below, once the stream has ended
+          progress.delivery.catch(() => undefined);
+        },
         log: (...entry) => {
           // hanging up on purpose is no reason to warn anybody
           if (!signal.aborted) {
@@ -167,6 +172,7 @@ export class StatelessExchange {
           }
         },
       });
+      await progress.delivery;
     } else if (contentType.includes('application/json')) {
       await deliver((await response.json()) as JsonRpcMessage);
     }

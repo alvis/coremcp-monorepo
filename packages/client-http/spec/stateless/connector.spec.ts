@@ -315,6 +315,66 @@ describe('cl:HttpMcpConnector (without a session)', () => {
     );
   });
 
+  describe('change notifications', () => {
+    it('should listen once the user has authorized', async () => {
+      handleAuthorizationChallenge.mockResolvedValue({
+        authorizationUrl: 'https://auth.example.com/authorize',
+        state: 'state',
+        codeVerifier: 'verifier',
+        issuer: 'https://auth.example.com',
+        scopes: [],
+        authServerMetadata: {
+          issuer: 'https://auth.example.com',
+          token_endpoint: 'https://auth.example.com/token',
+        },
+        resourceMetadata: { resource: URL },
+      });
+      vi.stubGlobal('fetch', async () =>
+        Response.json({ access_token: 'token' }),
+      );
+      const log = vi.fn();
+      const { connector, onAuth, received } = setup(
+        {
+          'server/discover': (request) =>
+            respond(request, {
+              ...discovery,
+              capabilities: { tools: { listChanged: true } },
+            }),
+          'subscriptions/listen': ({ headers }) =>
+            headers.has('Authorization')
+              ? new Response(new ReadableStream(), {
+                  headers: { 'Content-Type': 'text/event-stream' },
+                })
+              : new Response(null, {
+                  status: 401,
+                  headers: { 'WWW-Authenticate': 'Bearer' },
+                }),
+        },
+        { onNotification: vi.fn(), log },
+      );
+      await connector.connect();
+      await vi.waitFor(() => expect(onAuth).toHaveBeenCalledOnce());
+
+      await connector.submitAuthResponse(
+        'https://myapp.com/callback?code=code&state=state',
+      );
+
+      await vi.waitFor(() => {
+        expect(listMethods(received)).toEqual([
+          'server/discover',
+          'subscriptions/listen',
+          'subscriptions/listen',
+        ]);
+      });
+      expect(onAuth).toHaveBeenCalledOnce();
+      expect(log).not.toHaveBeenCalledWith(
+        'warn',
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+  });
+
   describe('request headers', () => {
     it('should repeat version, method and name of a request', async () => {
       const { connector, received } = setup(
@@ -355,6 +415,22 @@ describe('cl:HttpMcpConnector (without a session)', () => {
 
       expect(received[2]!.headers.get('Mcp-Param-Region')).toBe('eu-west');
       expect(received[3]!.headers.has('Mcp-Param-Region')).toBe(false);
+    });
+
+    it.each([
+      ['json', respond],
+      [
+        'a stream',
+        ({ body }: ReceivedRequest, result: Record<string, unknown>) =>
+          stream({ jsonrpc: '2.0', id: body.id, result }),
+      ],
+    ])('should reject a malformed list of tools in %s', async (_, answer) => {
+      const { connector } = setup({
+        'tools/list': (request) => answer(request, { tools: null }),
+      });
+      await connector.connect();
+
+      await expect(connector.listTools()).rejects.toThrow(TypeError);
     });
 
     it('should learn the headers of a tool when the server misses them', async () => {
