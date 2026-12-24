@@ -7,7 +7,10 @@
  * @see /e2e/interactions/01-lifecycle.md for interaction specifications
  */
 
-import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import {
@@ -241,7 +244,7 @@ describe('server-transport-http / 01-lifecycle', () => {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
@@ -303,7 +306,7 @@ describe('server-transport-http / 01-lifecycle', () => {
         headers: {
           'Content-Type': 'application/json',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
@@ -390,7 +393,7 @@ describe('server-transport-http / 01-lifecycle', () => {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/event-stream',
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
           'Mcp-Session-Id': 'fabricated-nonexistent-session-id-12345',
         },
         body: JSON.stringify({

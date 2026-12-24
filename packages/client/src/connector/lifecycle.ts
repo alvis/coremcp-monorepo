@@ -1,7 +1,7 @@
 import {
   JSONRPC_VERSION,
   MCP_ERROR_CODES,
-  SUPPORTED_PROTOCOL_VERSIONS,
+  SESSION_PROTOCOL_VERSIONS,
 } from '@coremcp/protocol';
 
 import type {
@@ -24,7 +24,7 @@ export function createInitializeRequest(
     jsonrpc: JSONRPC_VERSION,
     id: 0, // reserved for the handshake, so later requests count from 1
     method: 'initialize',
-    params: { protocolVersion: SUPPORTED_PROTOCOL_VERSIONS[0], ...client },
+    params: { protocolVersion: SESSION_PROTOCOL_VERSIONS[0], ...client },
   };
 }
 

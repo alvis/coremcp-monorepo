@@ -70,6 +70,8 @@ export type Annotations = {
 
 /** features and functionality supported by an mcp client _(since 2024-11-05)_ */
 export type ClientCapabilities = {
+  /** optional protocol extensions with their settings, keyed by extension identifier _(since 2026-07-28)_ */
+  extensions?: Record<string, JsonifibleObject>;
   /** support for requesting additional user input _(since 2025-06-18)_ */
   elicitation?: {
     /** support for in-client form based elicitation */
@@ -111,6 +113,8 @@ export type ClientCapabilities = {
 export type ServerCapabilities = {
   /** support for argument autocompletion suggestions _(since 2025-03-26)_ */
   completions?: JsonifibleObject;
+  /** optional protocol extensions with their settings, keyed by extension identifier _(since 2026-07-28)_ */
+  extensions?: Record<string, JsonifibleObject>;
   /** non-standard capabilities specific to this server implementation */
   experimental?: Record<string, JsonifibleObject>;
   /** support for sending log messages to the client */
@@ -183,6 +187,12 @@ export const MCP_ERROR_CODES = {
   SESSION_INVALID: -32_004,
   /** rate limit exceeded */
   RATE_LIMITED: -32_005,
+  /** http headers do not match the request body _(since 2026-07-28)_ */
+  HEADER_MISMATCH: -32_020,
+  /** request needs a capability the client did not declare _(since 2026-07-28)_ */
+  MISSING_CLIENT_CAPABILITY: -32_021,
+  /** protocol version of the request is not supported _(since 2026-07-28)_ */
+  UNSUPPORTED_PROTOCOL_VERSION: -32_022,
 } as const;
 
 /** type for mcp error code values _(custom extension)_ */

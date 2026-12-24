@@ -17,7 +17,11 @@ import type { ServerRequestHandler } from '#types';
 
 /** mapping of mcp method names to their corresponding handler method names */
 export const methodToHandlerMap: Record<
-  Exclude<McpClientRequest['method'], 'ping'>,
+  // these three are answered by the server itself
+  Exclude<
+    McpClientRequest['method'],
+    'ping' | 'server/discover' | 'subscriptions/listen'
+  >,
   keyof ServerRequestHandler
 > &
   Record<string, string | undefined> = {

@@ -3,7 +3,7 @@
  * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/content
  */
 
-import type { JsonifibleObject } from '#json';
+import type { JsonifibleObject, JsonifibleValue } from '#json';
 import type { Annotations, Role } from '#primitives';
 import type { BlobResourceContents, TextResourceContents } from '#resources';
 
@@ -104,7 +104,7 @@ export type ToolResultContent = {
   /** unstructured result content */
   content: ContentBlock[];
   /** structured tool output */
-  structuredContent?: JsonifibleObject;
+  structuredContent?: JsonifibleValue;
   /** whether the tool use resulted in an error */
   isError?: boolean;
   /** protocol metadata for preserving provider details */

@@ -3,7 +3,9 @@
  * @see https://modelcontextprotocol.io/specification/2025-11-25/server/prompts
  */
 
+import type { CacheHint } from '#caching';
 import type { ContentBlock } from '#content';
+import type { InputResponseParams } from '#input-required';
 import type { JsonifibleObject } from '#json';
 import type { JsonRpcRequestData, JsonRpcResultData } from '#jsonrpc';
 import type { Cursor, Icon, Role } from '#primitives';
@@ -72,7 +74,8 @@ export interface ListPromptsRequest extends JsonRpcRequestData {
  * server response containing available prompt templates and optional pagination continuation _(since 2024-11-05)_
  * @see https://modelcontextprotocol.io/specification/2025-11-25/server/prompts#listing-prompts
  */
-export interface ListPromptsResult extends JsonRpcResultData {
+export interface ListPromptsResult
+  extends JsonRpcResultData, Partial<CacheHint> {
   /** cursor for fetching additional results if more are available */
   nextCursor?: Cursor;
   /** array of prompt templates available from this server */
@@ -87,7 +90,7 @@ export interface GetPromptRequest extends JsonRpcRequestData {
   /** JSON-RPC method name for getting prompts */
   method: 'prompts/get';
   /** parameters specifying which prompt to retrieve */
-  params: {
+  params: InputResponseParams & {
     /** key-value pairs for prompt argument substitution */
     arguments?: Record<string, string>;
     /** programmatic identifier of the prompt to retrieve */

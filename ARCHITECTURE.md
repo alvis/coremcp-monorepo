@@ -195,16 +195,24 @@ The system supports multiple MCP protocol versions with automatic negotiation:
 
 - **2024-11-05**: Initial MCP specification
 - **2025-03-26**: Enhanced features and capabilities
-- **2025-06-18**: Latest specification with improved streaming support
+- **2025-06-18**: Improved streaming support
 - **2025-11-25**: Tasks, richer metadata, and Streamable HTTP refinements
+- **2026-07-28**: Stateless requests without a handshake, discovery, and caching hints
 
 ```typescript
 // From packages/protocol/src/constants.ts
-export const SUPPORTED_PROTOCOL_VERSIONS = [
-  '2024-11-05',
-  '2025-03-26',
-  '2025-06-18',
+export const STATELESS_PROTOCOL_VERSIONS = ['2026-07-28'];
+
+export const SESSION_PROTOCOL_VERSIONS = [
   '2025-11-25',
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+];
+
+export const SUPPORTED_PROTOCOL_VERSIONS = [
+  ...STATELESS_PROTOCOL_VERSIONS,
+  ...SESSION_PROTOCOL_VERSIONS,
 ];
 ```
 
@@ -214,8 +222,8 @@ All protocol messages undergo runtime validation using Zod schemas:
 
 ```typescript
 // Versioned validators ensure compatibility
-const validator = await getVersionedValidators(session.protocolVersion);
-const validatedMessage = validator.validateCallToolRequest(message);
+const { requests } = await getVersionedValidators(session.protocolVersion);
+const validatedMessage = requests['tools/call'](message);
 ```
 
 #### Type Safety Throughout
@@ -243,19 +251,22 @@ packages/protocol/src/schemas/
 ├── 2025-06-18/
 │   ├── schema.json
 │   └── schema.ts
-└── 2025-11-25/
+├── 2025-11-25/
+│   ├── schema.json
+│   └── schema.ts
+└── 2026-07-28/
     ├── schema.json
     └── schema.ts
 ```
 
 #### Protocol Negotiation
 
-The system automatically negotiates the highest mutually supported protocol version:
+Session versions agree on the highest mutually supported protocol version when the session opens:
 
 ```typescript
 const negotiatedVersion = negotiateProtocolVersion(
   params.protocolVersion,
-  SUPPORTED_PROTOCOL_VERSIONS,
+  SESSION_PROTOCOL_VERSIONS,
 );
 ```
 

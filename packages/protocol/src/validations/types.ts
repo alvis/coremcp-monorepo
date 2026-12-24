@@ -1,6 +1,8 @@
 import type { CompleteRequest, CompleteResult } from '#completions';
 import type { InitializeRequest, InitializeResult, PingRequest } from '#core';
+import type { DiscoverRequest, DiscoverResult } from '#discovery';
 import type { ElicitRequest, ElicitResult } from '#elicitation';
+import type { InputRequiredResult } from '#input-required';
 import type {
   JsonRpcMessage,
   JsonRpcNotificationData,
@@ -39,6 +41,11 @@ import type {
 } from '#resources';
 import type { ListRootsRequest, ListRootsResult } from '#roots';
 import type { CreateMessageRequest, CreateMessageResult } from '#sampling';
+import type {
+  SubscriptionsAcknowledgedNotification,
+  SubscriptionsListenRequest,
+  SubscriptionsListenResult,
+} from '#subscriptions';
 import type {
   CancelTaskRequest,
   CancelTaskResult,
@@ -82,27 +89,31 @@ export interface RequestValidator {
   'tasks/result': MessageValidator<GetTaskPayloadRequest>;
   'tasks/list': MessageValidator<ListTasksRequest>;
   'tasks/cancel': MessageValidator<CancelTaskRequest>;
+  'server/discover': MessageValidator<DiscoverRequest>;
+  'subscriptions/listen': MessageValidator<SubscriptionsListenRequest>;
   [method: string]: MessageValidator<JsonRpcRequestData> | undefined;
 }
 
 /** validation functions for all mcp result types */
 export interface ResultValidator {
-  'tools/call': MessageValidator<CallToolResult>;
+  'tools/call': MessageValidator<CallToolResult | InputRequiredResult>;
   'completion/complete': MessageValidator<CompleteResult>;
   'sampling/createMessage': MessageValidator<CreateMessageResult>;
   'elicitation/create': MessageValidator<ElicitResult>;
-  'prompts/get': MessageValidator<GetPromptResult>;
+  'prompts/get': MessageValidator<GetPromptResult | InputRequiredResult>;
   'initialize': MessageValidator<InitializeResult>;
   'prompts/list': MessageValidator<ListPromptsResult>;
   'resources/templates/list': MessageValidator<ListResourceTemplatesResult>;
   'resources/list': MessageValidator<ListResourcesResult>;
   'roots/list': MessageValidator<ListRootsResult>;
   'tools/list': MessageValidator<ListToolsResult>;
-  'resources/read': MessageValidator<ReadResourceResult>;
+  'resources/read': MessageValidator<ReadResourceResult | InputRequiredResult>;
   'tasks/get': MessageValidator<GetTaskResult>;
   'tasks/result': MessageValidator<GetTaskPayloadResult>;
   'tasks/list': MessageValidator<ListTasksResult>;
   'tasks/cancel': MessageValidator<CancelTaskResult>;
+  'server/discover': MessageValidator<DiscoverResult>;
+  'subscriptions/listen': MessageValidator<SubscriptionsListenResult>;
   [method: string]: MessageValidator<JsonRpcResultData> | undefined;
 }
 
@@ -119,6 +130,7 @@ export interface NotificationValidator {
   'notifications/tools/list_changed': MessageValidator<ToolListChangedNotification>;
   'notifications/elicitation/complete': MessageValidator<ElicitationCompleteNotification>;
   'notifications/tasks/status': MessageValidator<TaskStatusNotification>;
+  'notifications/subscriptions/acknowledged': MessageValidator<SubscriptionsAcknowledgedNotification>;
 
   [method: string]:
     | MessageValidator<{

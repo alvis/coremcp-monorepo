@@ -1,7 +1,4 @@
-import {
-  MCP_ERROR_CODES,
-  SUPPORTED_PROTOCOL_VERSIONS,
-} from '@coremcp/protocol';
+import { MCP_ERROR_CODES, SESSION_PROTOCOL_VERSIONS } from '@coremcp/protocol';
 
 import {
   HTTP_BAD_REQUEST,
@@ -21,14 +18,14 @@ import type { FastifyRequest } from 'fastify';
  */
 export function validateProtocolVersion(protocolVersion?: string): void {
   if (
-    (
-      SUPPORTED_PROTOCOL_VERSIONS as Readonly<Array<string | undefined>>
-    ).includes(protocolVersion)
+    (SESSION_PROTOCOL_VERSIONS as Readonly<Array<string | undefined>>).includes(
+      protocolVersion,
+    )
   ) {
     return;
   }
 
-  const supportedVersions = SUPPORTED_PROTOCOL_VERSIONS.join(', ');
+  const supportedVersions = SESSION_PROTOCOL_VERSIONS.join(', ');
 
   throw new HTTPError({
     code: HTTP_BAD_REQUEST,

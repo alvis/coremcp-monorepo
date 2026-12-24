@@ -8,7 +8,10 @@
 
 import { spawn } from 'node:child_process';
 
-import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 
 import { CLIENT_INFO, getStdioServerConfig } from './index';
 
@@ -494,7 +497,7 @@ export async function createRawStdioSession(): Promise<RawStdioSession> {
 
   // perform initialization handshake
   await send('initialize', {
-    protocolVersion: LATEST_PROTOCOL_VERSION,
+    protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
     capabilities: { roots: { listChanged: true }, sampling: { context: {}, tools: {} } },
     clientInfo: CLIENT_INFO,
   });

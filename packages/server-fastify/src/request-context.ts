@@ -1,4 +1,4 @@
-import { SUPPORTED_PROTOCOL_VERSIONS } from '@coremcp/protocol';
+import { SESSION_PROTOCOL_VERSIONS } from '@coremcp/protocol';
 
 import { DEFAULT_HTTPS_PORT, DEFAULT_HTTP_PORT } from '#constants/defaults';
 
@@ -59,7 +59,7 @@ export async function extractConnectionContext(
   const protocolVersion =
     lastHeader(request.headers, 'mcp-protocol-version') ??
     // fallback to the default version if not specified
-    SUPPORTED_PROTOCOL_VERSIONS[0];
+    SESSION_PROTOCOL_VERSIONS[0];
   const lastEventId = lastHeader(request.headers, 'last-event-id');
 
   const abortController = new AbortController();

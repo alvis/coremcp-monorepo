@@ -5,7 +5,10 @@
  * against the coremcp test server.
  */
 
-import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 import { expect } from 'vitest';
 
 import { serverHttpTest } from '../fixtures/http-test-fixtures';
@@ -89,14 +92,14 @@ serverHttpTest(
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json, text/event-stream',
-        'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+        'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
       },
       body: JSON.stringify({
         jsonrpc: JSONRPC_VERSION,
         id: 1,
         method: 'initialize',
         params: {
-          protocolVersion: LATEST_PROTOCOL_VERSION,
+          protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
           capabilities: {},
           clientInfo: CLIENT_INFO,
         },
@@ -113,7 +116,7 @@ serverHttpTest(
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json, text/event-stream',
-        'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+        'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         'Mcp-Session-Id': sessionId!,
       },
       body: JSON.stringify({

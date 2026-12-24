@@ -7,7 +7,10 @@
  * @see /e2e/interactions/02-transport.md for interaction specifications
  */
 
-import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 import { describe, it, expect } from 'vitest';
 
 import { serverHttpTest } from '../fixtures/http-test-fixtures';
@@ -255,7 +258,7 @@ describe('SSE via POST', () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
@@ -358,7 +361,7 @@ describe('DELETE session', () => {
         headers: {
           'Content-Type': 'application/json',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
@@ -394,7 +397,7 @@ describe('MCP-Protocol-Version header', () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
@@ -468,7 +471,7 @@ describe('Origin validation', () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
           'Origin': 'http://evil.com',
         },
         body: JSON.stringify({
@@ -509,7 +512,7 @@ describe('notification POST response', () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
-          'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+          'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         },
         body: JSON.stringify({
           jsonrpc: JSONRPC_VERSION,

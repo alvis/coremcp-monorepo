@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { SUPPORTED_PROTOCOL_VERSIONS } from '#constants';
+import {
+  SESSION_PROTOCOL_VERSIONS,
+  SUPPORTED_PROTOCOL_VERSIONS,
+} from '#constants';
 
 import { getVersionedValidators, validateJsonRpcMessage } from '#validations';
 
@@ -566,7 +569,7 @@ describe('fn:getVersionedValidators', () => {
       ).not.toThrow();
     });
 
-    it('should validate across all supported protocol versions', async () => {
+    it('should validate a ping across all session protocol versions', async () => {
       const message: JsonRpcMessage = {
         jsonrpc: '2.0',
         id: 1,
@@ -574,7 +577,7 @@ describe('fn:getVersionedValidators', () => {
         params: {},
       };
 
-      for (const version of SUPPORTED_PROTOCOL_VERSIONS) {
+      for (const version of SESSION_PROTOCOL_VERSIONS) {
         const validators = await getVersionedValidators(version);
         expect(() => validators.requests.ping(message)).not.toThrow();
       }
