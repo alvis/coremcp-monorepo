@@ -31,8 +31,10 @@ import {
   HTTP_STATUS_METHOD_NOT_ALLOWED,
   HTTP_STATUS_UNAUTHORIZED,
 } from '#constants/http';
+import { READY_TIMEOUT_MS } from '#constants/time';
 import { OAuthSession } from '#oauth';
 import { terminateSession } from '#session-termination';
+import { settleWithin } from '#settling';
 
 import { handleStream } from '#sse';
 import { isStatelessRequest, StatelessExchange } from '#stateless/exchange';
@@ -123,6 +125,10 @@ export class HttpMcpConnector extends McpConnector {
   #sessionId?: string;
   /** tracked stream handler promises for coordinated shutdown */
   #streamHandlers: Array<Promise<void>> = [];
+  /** settles once the first attempt to open the event stream is over */
+  #streamOpened: Promise<void> = Promise.resolve();
+  /** settles once the server is ready for requests, or is unlikely to be */
+  #ready?: Promise<void>;
   /** exchanges requests with servers that need no session */
   readonly #exchange: StatelessExchange;
 
@@ -247,8 +253,9 @@ export class HttpMcpConnector extends McpConnector {
       });
     }
 
-    // 4. clear session ID after termination
+    // 4. forget the session
     this.#sessionId = undefined;
+    this.#ready = undefined;
   }
 
   /**
@@ -262,6 +269,29 @@ export class HttpMcpConnector extends McpConnector {
       return;
     }
 
+    if ('method' in message && message.id !== undefined) {
+      // requests travel on connections of their own, so one sent right away
+      // could arrive before the server knows the client is initialized, or
+      // before it can send notifications and requests of its own
+      await this.#ready;
+    }
+
+    const delivery = this.#deliver(message);
+    if ('method' in message && message.method === 'notifications/initialized') {
+      this.#ready = settleWithin(
+        [this.#streamOpened, delivery],
+        READY_TIMEOUT_MS,
+      );
+    }
+
+    await delivery;
+  }
+
+  /**
+   * sends a message within the session and handles what the server answers
+   * @param message message to send
+   */
+  async #deliver(message: JsonRpcMessage): Promise<void> {
     const response = await this.#checkAuthorization(
       await this.#makeHttpRequest(message, {
         headers: (token) => this.#buildRequestHeaders(token),
@@ -437,8 +467,10 @@ export class HttpMcpConnector extends McpConnector {
       await this[onMessage]((await response.json()) as JsonRpcMessage);
     } else if (contentType?.includes('text/event-stream')) {
       const streamPromise = handleStream({
-        getStream: async ({ attempt, lastEventId }) =>
-          attempt ? this.connectToStream(lastEventId) : response.body!,
+        getStream: async ({ attempt, lastEventId, abortSignal }) =>
+          attempt
+            ? this.connectToStream(lastEventId, abortSignal)
+            : response.body!,
         onMessage: this[onMessage].bind(this),
         abortSignal: this.#abortController?.signal,
       });
@@ -448,14 +480,17 @@ export class HttpMcpConnector extends McpConnector {
 
   /**
    * establishes SSE connection for receiving messages
-   * @param lastEventId
+   * @param lastEventId event to resume after
+   * @param signal closes the connection once aborted
    */
   private async connectToStream(
-    lastEventId?: string,
+    lastEventId: string | undefined,
+    signal: AbortSignal,
   ): Promise<ReadableStream | null> {
     const token = await this.#oauth.getToken();
     const response = await this.#fetch(this.#url, {
       method: 'GET',
+      signal,
       headers: {
         Accept: 'text/event-stream',
         ...(token && { Authorization: `Bearer ${token}` }),
@@ -503,12 +538,22 @@ export class HttpMcpConnector extends McpConnector {
 
   /** sets up event stream after connection established */
   async #onInitialized(): Promise<void> {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.#streamOpened = promise;
+
     // establish event stream for server messages
     const streamPromise = handleStream({
-      getStream: async ({ lastEventId }) => this.connectToStream(lastEventId),
+      getStream: async ({ lastEventId, abortSignal }) => {
+        try {
+          return await this.connectToStream(lastEventId, abortSignal);
+        } finally {
+          resolve();
+        }
+      },
       onMessage: this[onMessage].bind(this),
       abortSignal: this.#abortController?.signal,
     });
+    void streamPromise.then(resolve, resolve);
     this.#streamHandlers.push(streamPromise);
   }
 }

@@ -12,6 +12,8 @@ export type GetStream = (params: {
   attempt: number;
   /** optional last event ID for resuming streams */
   lastEventId?: string;
+  /** aborted once the stream is no longer wanted */
+  abortSignal: AbortSignal;
 }) => Promise<ReadableStream | null>;
 
 /** parsed Server-Sent Events data structure */
@@ -94,14 +96,20 @@ export async function handleStream(params: {
       }
 
       // Try to get a new stream
-      const stream = await getStream({ attempt, lastEventId });
+      const stream = await getStream({ attempt, lastEventId, abortSignal });
 
       if (!stream) {
         throw new NonRetryableError('Stop reconnect as null stream returned');
       }
 
       // Process the new stream &  Update current metadata for next iteration
-      metadata = await processSSEStream({ stream, metadata, onMessage, log });
+      metadata = await processSSEStream({
+        stream,
+        metadata,
+        onMessage,
+        abortSignal,
+        log,
+      });
     },
     {
       name: 'SSE Stream',
@@ -138,6 +146,7 @@ export async function handleStream(params: {
  * @param params.stream the ReadableStream to process
  * @param params.metadata current stream metadata
  * @param params.onMessage callback for processed messages
+ * @param params.abortSignal closes the stream once aborted
  * @param params.log optional logger
  * @returns final metadata when stream ends or errors
  */
@@ -145,15 +154,19 @@ export async function processSSEStream(params: {
   stream: ReadableStream;
   metadata: StreamMetadata;
   onMessage: OnMessage;
+  abortSignal?: AbortSignal;
   log?: Log;
 }): Promise<StreamMetadata> {
-  const { stream, metadata, onMessage, log } = params;
+  const { stream, metadata, onMessage, abortSignal, log } = params;
 
   log?.('debug', 'Processing SSE stream', {
     hasLastEventId: !!metadata.lastEventId,
   });
 
-  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  // without the signal, the connection would stay open after a disconnect
+  const reader = stream
+    .pipeThrough(new TextDecoderStream(), { signal: abortSignal })
+    .getReader();
 
   let buffer = '';
   let currentMetadata = { ...metadata };
@@ -189,8 +202,8 @@ export async function processSSEStream(params: {
       }
     }
   } catch (error) {
-    // handle network or reader errors
-    log?.('warn', 'Stream read error', {
+    // handle network or reader errors, or a stream closed on purpose
+    log?.(abortSignal?.aborted ? 'debug' : 'warn', 'Stream read error', {
       error: error instanceof Error ? error.message : String(error),
       eventCount: currentMetadata.eventCount,
       lastEventId: currentMetadata.lastEventId,

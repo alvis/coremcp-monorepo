@@ -589,6 +589,26 @@ describe('fn:handleStream', () => {
     await handlerPromise;
   });
 
+  it('should close the stream when aborted', async () => {
+    const cancel = vi.fn();
+    const abortController = new AbortController();
+    const getStream = vi.fn<GetStream>(
+      async () => new ReadableStream({ cancel }),
+    );
+
+    const handler = handleStream({
+      getStream,
+      onMessage: vi.fn(),
+      abortSignal: abortController.signal,
+    });
+    await vi.waitFor(() => expect(getStream).toHaveBeenCalledOnce());
+    abortController.abort();
+    await handler;
+
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalledOnce());
+    expect(getStream).toHaveBeenCalledOnce();
+  });
+
   it('should handle getStream returning null to stop reconnection', async () => {
     const onMessage = vi.fn();
     const failingStream = new ReadableStream({
