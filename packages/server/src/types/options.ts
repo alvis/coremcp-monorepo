@@ -1,5 +1,6 @@
 import type { Log, SessionStore } from '@coremcp/core';
 import type {
+  CacheHint,
   Implementation,
   Prompt,
   Resource,
@@ -27,6 +28,14 @@ export interface McpServerOptions {
   resourceTemplates?: ResourceTemplate[];
   /** optional usage instructions for the server */
   instructions?: string;
+  /**
+   * how long clients may reuse what the server says about itself.
+   *
+   * covers discovery and the tool, prompt and resource lists since protocol
+   * version 2026-07-28. a handler can give its own hint in its result.
+   * by default nothing is cached.
+   */
+  cacheHint?: CacheHint;
   /** handles dynamic MCP method processing */
   handlers?: Partial<ServerRequestHandler>;
   /**

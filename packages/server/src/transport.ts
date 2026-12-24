@@ -148,6 +148,8 @@ export abstract class ServerTransport {
 
     this.#log?.('info', 'initiating transport server shutdown sequence');
 
+    // streams end with a response, which needs the connection still open
+    await this.#server.close();
     await this[stop]();
     this.#isServerStarted = false;
 

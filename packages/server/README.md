@@ -326,6 +326,48 @@ const server = new McpServer<User>({
 });
 ```
 
+### Clients Without a Session
+
+Since protocol version 2026-07-28 a client needs no handshake: every request carries its own version and capabilities. One `McpServer` serves these clients and older ones at the same time, with the same handlers. Three things are different for them.
+
+**Asking for input.** A tool, prompt or resource handler returns what it needs, and the client repeats the request with the answers. Nothing has to be kept on the server in between.
+
+```typescript
+const server = new McpServer({
+  serverInfo: { name: 'Deployer', version: '1.0.0' },
+  tools: [deployTool],
+  // discovery and lists may be reused by clients for a minute
+  cacheHint: { ttlMs: 60_000, cacheScope: 'public' },
+  handlers: {
+    callTool: async ({ inputResponses }) => {
+      if (!inputResponses?.confirm) {
+        return {
+          resultType: 'input_required',
+          inputRequests: {
+            confirm: {
+              method: 'elicitation/create',
+              params: {
+                mode: 'form',
+                message: 'Deploy to production?',
+                requestedSchema: { type: 'object', properties: {} },
+              },
+            },
+          },
+        };
+      }
+
+      return { content: [{ type: 'text', text: 'Deployed' }] };
+    },
+  },
+});
+```
+
+`requestState` can be returned along with the questions and comes back unchanged. It passes through the client, so sign it if a handler relies on it. A client with a session gets an error when a handler returns `input_required`, as its protocol version has no such result.
+
+**Announcing changes.** Call `server.notifyListChanged('tools')` or `server.notifyResourceUpdate(uri)`. Both reach clients with a session and clients listening on a `subscriptions/listen` stream. `session.notify()` reaches only the client of that session, and without one it can only report progress.
+
+**Logging.** `session.sendLog()` is sent only when the request asked for logs, and only from the level it asked for.
+
 ### Session Storage
 
 ```typescript
@@ -363,6 +405,8 @@ const server = new McpServer({
 | `new McpServer(options)`    | Create server with configuration  |
 | `handleMessage(msg, ctx)`   | Process incoming JSON-RPC message |
 | `initializeSession(params)` | Initialize new client session     |
+| `notifyListChanged(list)`   | Announce a changed list           |
+| `notifyResourceUpdate(uri)` | Announce a changed resource       |
 
 ### Handler Interface
 
@@ -386,6 +430,7 @@ const server = new McpServer({
 | `prompts`        | `Prompt[]`       | Static prompt definitions    |
 | `resources`      | `Resource[]`     | Static resource definitions  |
 | `handlers`       | `ServerHandler`  | Dynamic method handlers      |
+| `cacheHint`      | `CacheHint`      | Reuse of lists by clients    |
 | `sessionStorage` | `SessionStorage` | Session persistence backend  |
 | `resolveUserId`  | `ResolveUser`    | User authentication function |
 
@@ -400,9 +445,7 @@ import { McpServer } from '@coremcp/server';
 import { StdioTransport } from '@coremcp/server-stdio';
 import { HttpTransport } from '@coremcp/server-fastify';
 
-const server = new McpServer({
-  /* config */
-});
+const server = new McpServer({/* config */});
 
 // STDIO transport for process communication
 const stdioTransport = new StdioTransport({ server });

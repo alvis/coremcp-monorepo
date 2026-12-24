@@ -1,4 +1,4 @@
-import { Ajv } from 'ajv';
+import { compileSchema } from '#schema';
 
 import type {
   JsonSchema,
@@ -9,7 +9,7 @@ import type {
 
 /** supported MCP specification versions */
 export type SupportedVersion =
-  '2024-11-05' | '2025-03-26' | '2025-06-18' | '2025-11-25';
+  '2024-11-05' | '2025-03-26' | '2025-06-18' | '2025-11-25' | '2026-07-28';
 
 /** executable tool implementation with version-specific spec generation */
 export class ServerTool<Input, Output> implements Tool {
@@ -49,8 +49,7 @@ export class ServerTool<Input, Output> implements Tool {
     this.#annotations = params.annotations;
     this.#execute = params.execute;
 
-    const ajv = new Ajv();
-    const verifyInput = ajv.compile(params.inputSchema);
+    const verifyInput = compileSchema(params.inputSchema);
 
     this.#verifyInput = (data: unknown) => {
       if (verifyInput(data)) {
@@ -140,6 +139,14 @@ export class ServerTool<Input, Output> implements Tool {
           ...base,
           // annotations added in 2025-03-26
           annotations: this.annotations,
+        };
+      case '2026-07-28':
+        return {
+          ...base,
+          annotations: this.annotations,
+          title: this.title,
+          // execution left with tasks, which are an extension since 2026-07-28
+          outputSchema: this.outputSchema,
         };
       default:
         // 2025-06-18 and later share the same shape; also return latest spec for unknown versions

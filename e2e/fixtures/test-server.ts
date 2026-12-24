@@ -9,6 +9,8 @@ import { JsonRpcError, MCP_ERROR_CODES } from '@coremcp/protocol';
 
 import { McpServer } from '@coremcp/server';
 
+import { withStatelessTools } from './stateless-tools';
+
 import type { Log, Session } from '@coremcp/core';
 import type {
   Prompt,
@@ -2048,7 +2050,7 @@ const listPrompts: ListPrompts = async (params, { session }) => {
  * @returns configured MCP server with tools, prompts, resources, and handlers
  */
 export function createTestMcpServer(log?: Log): McpServer {
-  return new McpServer({
+  const server: McpServer = new McpServer({
     serverInfo: TEST_SERVER_INFO,
     log,
     instructions:
@@ -2058,7 +2060,7 @@ export function createTestMcpServer(log?: Log): McpServer {
     resources,
     resourceTemplates,
     handlers: {
-      callTool,
+      callTool: withStatelessTools(callTool, () => server),
       getPrompt,
       readResource,
       subscribe,
@@ -2073,4 +2075,6 @@ export function createTestMcpServer(log?: Log): McpServer {
       cancelTask,
     },
   });
+
+  return server;
 }

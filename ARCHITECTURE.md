@@ -284,6 +284,10 @@ const negotiatedVersion = negotiateProtocolVersion(
   - `handleMessage()`: Routes incoming JSON-RPC requests with validation
   - `initializeSession()`: Handles session creation and protocol negotiation
   - Capability-specific handlers for tools, resources, and prompts
+- **Requests without a session** (`packages/server/src/stateless/`):
+  - `StatelessDispatcher` answers requests that carry their own protocol version and capabilities, which 2026-07-28 introduced
+  - Each request gets a `Session` that lasts until its response, so handlers are the same for both kinds of client
+  - `SubscriptionHub` keeps the `subscriptions/listen` streams and publishes changes on them
 
 ### 2. Transport Layer Architecture
 

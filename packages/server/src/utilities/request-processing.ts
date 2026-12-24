@@ -6,6 +6,7 @@ import {
 } from '@coremcp/protocol';
 
 import { methodToHandlerMap } from '#handlers';
+import { isInputRequired } from '#stateless/result';
 
 import { handleMessageError, validateRequest } from './error-handler';
 
@@ -66,6 +67,13 @@ export async function processRequest(
 
     const { params } = validateRequest(verify, message);
     const result = await handle(params, { abort, session, channelId });
+
+    if (isInputRequired(result)) {
+      throw new JsonRpcError({
+        code: MCP_ERROR_CODES.INTERNAL_ERROR,
+        message: `${message.method} needs input from the client, which takes a protocol version newer than ${session.protocolVersion}`,
+      });
+    }
 
     const responseMessage: JsonRpcMessage = {
       jsonrpc: JSONRPC_VERSION,

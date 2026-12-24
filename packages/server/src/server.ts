@@ -10,7 +10,9 @@ import {
 import { createCapabilities } from '#capability';
 import { DEFAULT_INACTIVITY_TIMEOUT_MS } from '#constants/defaults';
 import { resolveHandlers } from '#handlers';
+import { StatelessDispatcher } from '#stateless';
 import {
+  broadcastListChanged,
   broadcastResourceUpdate,
   cleanupInactiveSessions,
   createSessionData,
@@ -28,17 +30,13 @@ import {
 
 import type { Log, SessionStore } from '@coremcp/core';
 import type {
-  Implementation,
   InitializeRequest,
   JsonRpcMessage,
   JsonRpcNotificationEnvelope,
-  Prompt,
-  Resource,
-  ResourceTemplate,
   ServerCapabilities,
-  Tool,
 } from '@coremcp/protocol';
 
+import type { ListName, ServerProfile } from '#stateless';
 import type {
   ConnectionContext,
   McpServerOptions,
@@ -54,22 +52,12 @@ const {
 export class McpServer {
   // private fields //
 
-  /** default set of tools available to all clients */
-  #tools: Tool[];
-  /** default set of prompts available to all clients */
-  #prompts: Prompt[];
-  /** default set of resources available to all clients */
-  #resources: Resource[];
-  /** default set of resource templates available to all clients */
-  #resourceTemplates: ResourceTemplate[];
-  /** server capabilities declaration */
-  #capabilities: ServerCapabilities;
+  /** what the server offers to all clients */
+  #profile: ServerProfile;
   /** optional session storage backend for persisting session state */
   #sessionStorage?: SessionStore;
   /** resolved handler functions */
   #handlers: ServerRequestHandler;
-  /** server application information including name and version */
-  #serverInfo: Implementation;
   /** logs server operations */
   #log?: Log;
   /** subscription management - maps resource uri to set of subscribed session ids */
@@ -78,8 +66,8 @@ export class McpServer {
   #activeSessions = new Map<string, Session>();
   /** custom session ID generator function */
   #sessionIdGenerator?: () => string;
-  /** optional usage instructions for the server */
-  #instructions?: string;
+  /** answers requests that belong to no session */
+  #stateless: StatelessDispatcher;
   /** lifecycle callback invoked after session initialized */
   #onSessionInitialized?: (sessionId: string, userId?: string) => Promise<void>;
 
@@ -90,19 +78,26 @@ export class McpServer {
    * @param params configuration options for the mcp server
    */
   constructor(params: McpServerOptions) {
-    this.#prompts = params.prompts ?? [];
-    this.#resources = params.resources ?? [];
-    this.#resourceTemplates = params.resourceTemplates ?? [];
-    this.#tools = params.tools ?? [];
-    this.#serverInfo = params.serverInfo;
     this.#log = params.log;
     this.#sessionStorage = params.sessionStore;
     this.#sessionIdGenerator = params.sessionIdGenerator;
     this.#onSessionInitialized = params.onSessionInitialized;
-    this.#instructions = params.instructions;
-
     this.#handlers = resolveHandlers(params.handlers);
-    this.#capabilities = createCapabilities(params);
+    this.#profile = {
+      serverInfo: params.serverInfo,
+      capabilities: createCapabilities(params),
+      instructions: params.instructions,
+      tools: params.tools ?? [],
+      prompts: params.prompts ?? [],
+      resources: params.resources ?? [],
+      resourceTemplates: params.resourceTemplates ?? [],
+    };
+    this.#stateless = new StatelessDispatcher({
+      profile: this.#profile,
+      handlers: this.#handlers,
+      cacheHint: params.cacheHint,
+      log: this.#log,
+    });
   }
 
   // public getters //
@@ -112,7 +107,7 @@ export class McpServer {
    * @returns frozen server capabilities object
    */
   public get capabilities(): ServerCapabilities {
-    return this.#capabilities;
+    return this.#profile.capabilities;
   }
 
   /**
@@ -123,7 +118,7 @@ export class McpServer {
     return {
       pendingRequests: [...this.#activeSessions.values()].reduce(
         (total, session) => total + session.activeRequests.size,
-        0,
+        this.#stateless.pendingRequests,
       ),
       totalSessions: this.#activeSessions.size,
     };
@@ -155,19 +150,15 @@ export class McpServer {
       log: this.#log,
     });
 
+    const { capabilities, ...offering } = this.#profile;
     const data = createSessionData({
+      ...offering,
       sessionId,
       protocolVersion: negotiatedVersion,
       userId: context.userId,
       clientInfo: params.clientInfo,
-      serverInfo: this.#serverInfo,
       clientCapabilities: params.capabilities,
-      serverCapabilities: this.#capabilities,
-      instructions: this.#instructions,
-      tools: this.#tools,
-      prompts: this.#prompts,
-      resources: this.#resources,
-      resourceTemplates: this.#resourceTemplates,
+      serverCapabilities: capabilities,
     });
 
     // store the new session to the store
@@ -235,6 +226,11 @@ export class McpServer {
     // IMPORTANT NOTE: handleMessage will not disconnect the channel at the end; it only write to the channel in response to any incoming requests
 
     try {
+      // REQUESTS WITHOUT A SESSION //
+      if (await this.#stateless.accept(message, context)) {
+        return;
+      }
+
       // FIRST REQUEST //
       if (message.method === 'initialize' && 'params' in message) {
         // validate initialization-specific parameters
@@ -396,16 +392,37 @@ export class McpServer {
   }
 
   /**
-   * broadcasts resource update notification to all subscribed sessions
+   * tells every client subscribed to a resource that it changed
    * @param uri resource uri that was updated
-   * @returns promise that resolves when all notifications are sent
    */
   public async notifyResourceUpdate(uri: string): Promise<void> {
-    return broadcastResourceUpdate(
-      this.#subscriptions,
-      this.#activeSessions,
-      uri,
-    );
+    await Promise.all([
+      broadcastResourceUpdate(this.#subscriptions, this.#activeSessions, uri),
+      this.#stateless.subscriptions.notifyResourceUpdate(uri),
+    ]);
+  }
+
+  /**
+   * tells clients that a list has new content
+   *
+   * clients with a session always hear about it, others when they opened a
+   * stream asking for it.
+   * @param list list that changed
+   */
+  public async notifyListChanged(list: ListName): Promise<void> {
+    if (!this.#profile.capabilities[list]?.listChanged) {
+      return;
+    }
+
+    await Promise.all([
+      broadcastListChanged(this.#activeSessions, list),
+      this.#stateless.subscriptions.notifyListChanged(list),
+    ]);
+  }
+
+  /** ends open streams and waits until their clients have been told */
+  public async close(): Promise<void> {
+    await this.#stateless.close();
   }
 
   /**

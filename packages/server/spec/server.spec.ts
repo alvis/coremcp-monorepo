@@ -372,6 +372,38 @@ describe('cl:McpServer', () => {
   });
 
   describe('mt:handleRequestMessage', () => {
+    it('should not pass a request for input on to a session', async () => {
+      const write =
+        vi.fn<
+          (msg: import('@coremcp/protocol').JsonRpcMessage) => Promise<void>
+        >();
+      callTool.mockResolvedValueOnce({
+        resultType: 'input_required',
+        requestState: 'step-1',
+      });
+
+      await baseServer.handleRequestMessage({
+        message: {
+          jsonrpc: JSONRPC_VERSION,
+          id: 'needs-input',
+          method: 'tools/call',
+          params: { name: 'test-tool' },
+        },
+        session,
+        write,
+        channelId: 'test-channel',
+      });
+
+      expect(write).toHaveBeenCalledExactlyOnceWith({
+        jsonrpc: JSONRPC_VERSION,
+        id: 'needs-input',
+        error: expect.objectContaining({
+          code: -32_603,
+          message: expect.stringContaining('needs input from the client'),
+        }),
+      });
+    });
+
     it('should route error response for unknown request method', async () => {
       const writeSpy =
         vi.fn<
@@ -515,6 +547,22 @@ describe('cl:McpServer', () => {
       );
 
       notifySpy.mockRestore();
+    });
+  });
+
+  describe('mt:notifyListChanged', () => {
+    it('should notify every session of a changed list', async () => {
+      const current = await baseServer.initializeSession(
+        basicInitParams,
+        connectionContext,
+      );
+      const notifySpy = vi.spyOn(current, 'notify');
+
+      await baseServer.notifyListChanged('tools');
+
+      expect(notifySpy).toHaveBeenCalledExactlyOnceWith({
+        method: 'notifications/tools/list_changed',
+      });
     });
   });
 
