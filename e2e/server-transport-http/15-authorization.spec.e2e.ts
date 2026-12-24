@@ -47,7 +47,7 @@ interface ClientRegistrationResponse {
   token_endpoint_auth_method: string;
 }
 
-/** OAuth token response */
+/** answer to a successful token request, as defined by RFC 6749 */
 interface TokenResponse {
   access_token: string;
   token_type: string;
@@ -56,7 +56,7 @@ interface TokenResponse {
   scope: string;
 }
 
-/** OAuth error response */
+/** answer to a refused request, as defined by RFC 6749 */
 interface OAuthErrorResponse {
   error: string;
   error_description: string;
@@ -82,7 +82,9 @@ describe('server-transport-http / 15-authorization', () => {
   beforeAll(async () => {
     const authServerPort = await startAuthServer();
     state.oauthBaseUrl = `http://localhost:${authServerPort}`;
-    const { process: proc, port } = await spawnAuthHttpTestServer({ authServerPort });
+    const { process: proc, port } = await spawnAuthHttpTestServer({
+      authServerPort,
+    });
     state.serverProcess = proc;
     state.baseUrl = `http://localhost:${port}`;
     state.mcpEndpoint = `${state.baseUrl}/mcp`;
@@ -357,9 +359,7 @@ describe('server-transport-http / 15-authorization', () => {
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/auth/errors.ts#L74 (OAuthErrorCode.MethodNotAllowed)
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/client/src/client/auth.ts#L1510-L1540 (registerClient uses POST)
        */
-      const response = await fetch(`${state.oauthBaseUrl}/register`, {
-        method: 'GET',
-      });
+      const response = await fetch(`${state.oauthBaseUrl}/register`);
 
       expect(response.status).toBe(405);
     });
@@ -420,7 +420,7 @@ describe('server-transport-http / 15-authorization', () => {
       authorizeUrl.searchParams.set('resource', mcpResource);
 
       // the mock auth server auto-approves and redirects
-      const authResponse = await fetch(authorizeUrl.toString(), {
+      const authResponse = await fetch(authorizeUrl.href, {
         redirect: 'manual',
       });
 
@@ -502,7 +502,7 @@ describe('server-transport-http / 15-authorization', () => {
       authorizeUrl.searchParams.set('scope', 'mcp:read');
       authorizeUrl.searchParams.set('state', 'test-no-pkce');
 
-      const authResponse = await fetch(authorizeUrl.toString(), {
+      const authResponse = await fetch(authorizeUrl.href, {
         redirect: 'manual',
       });
 
@@ -556,7 +556,7 @@ describe('server-transport-http / 15-authorization', () => {
       authorizeUrl.searchParams.set('code_challenge_method', 'S256');
       authorizeUrl.searchParams.set('scope', 'mcp:read');
 
-      const authResponse = await fetch(authorizeUrl.toString(), {
+      const authResponse = await fetch(authorizeUrl.href, {
         redirect: 'manual',
       });
       const callbackUrl = new URL(authResponse.headers.get('location')!);
@@ -632,7 +632,7 @@ describe('server-transport-http / 15-authorization', () => {
       authorizeUrl.searchParams.set('scope', 'mcp:read mcp:write');
       authorizeUrl.searchParams.set('resource', mcpResource);
 
-      const authResponse = await fetch(authorizeUrl.toString(), {
+      const authResponse = await fetch(authorizeUrl.href, {
         redirect: 'manual',
       });
       const callbackUrl = new URL(authResponse.headers.get('location')!);
@@ -730,7 +730,7 @@ describe('server-transport-http / 15-authorization', () => {
       authorizeUrl.searchParams.set('code_challenge_method', 'S256');
       authorizeUrl.searchParams.set('scope', 'mcp:read');
 
-      const authResponse = await fetch(authorizeUrl.toString(), {
+      const authResponse = await fetch(authorizeUrl.href, {
         redirect: 'manual',
       });
       const callbackUrl = new URL(authResponse.headers.get('location')!);
@@ -829,7 +829,7 @@ describe('server-transport-http / 15-authorization', () => {
       authorizeUrl.searchParams.set('code_challenge_method', 'S256');
       authorizeUrl.searchParams.set('scope', 'mcp:read');
 
-      const authResponse = await fetch(authorizeUrl.toString(), {
+      const authResponse = await fetch(authorizeUrl.href, {
         redirect: 'manual',
       });
       const callbackUrl = new URL(authResponse.headers.get('location')!);
@@ -906,7 +906,7 @@ describe('server-transport-http / 15-authorization', () => {
       authorizeUrl.searchParams.set('code_challenge_method', 'S256');
       authorizeUrl.searchParams.set('scope', 'mcp:read');
 
-      const authResponse = await fetch(authorizeUrl.toString(), {
+      const authResponse = await fetch(authorizeUrl.href, {
         redirect: 'manual',
       });
       const callbackUrl = new URL(authResponse.headers.get('location')!);
@@ -1018,7 +1018,7 @@ describe('server-transport-http / 15-authorization', () => {
       authorizeUrl.searchParams.set('state', 'full-flow-state');
       authorizeUrl.searchParams.set('resource', mcpResource);
 
-      const authResponse = await fetch(authorizeUrl.toString(), {
+      const authResponse = await fetch(authorizeUrl.href, {
         redirect: 'manual',
       });
 

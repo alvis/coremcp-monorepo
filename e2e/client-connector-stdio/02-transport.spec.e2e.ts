@@ -10,9 +10,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
-import {
-  createClientStdioContext,
-} from '../fixtures/index';
+import { createClientStdioContext } from '../fixtures/index';
 
 import type { TextContent, Tool, Prompt } from '@coremcp/protocol';
 
@@ -147,8 +145,8 @@ describe('client-connector-stdio / 02-transport', () => {
         ]);
 
       // verify all requests completed successfully
-      expect((tools).length).toBeGreaterThan(0);
-      expect((prompts).length).toBeGreaterThan(0);
+      expect(tools.length).toBeGreaterThan(0);
+      expect(prompts.length).toBeGreaterThan(0);
       expect((resources as Array<{ uri: string }>).length).toBeGreaterThan(0);
 
       expect(echoResult1.isError).toBeFalsy();
@@ -248,7 +246,9 @@ describe('client-connector-stdio / 02-transport', () => {
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle#stdio
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/client/src/client/stdio.ts (StdioClientTransport close/disconnect path)
        */
-      const testCtx = createClientStdioContext({ name: 'disconnect-transport' });
+      const testCtx = createClientStdioContext({
+        name: 'disconnect-transport',
+      });
       await testCtx.connector.connect();
 
       expect(testCtx.connector.info.isConnected).toBe(true);

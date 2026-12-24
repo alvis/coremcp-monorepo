@@ -16,7 +16,7 @@ describe('client-connector-http / 14-tasks', () => {
     it.todo(
       'should create an async task via tools/call with task parameter [TASK-001]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing client handling of a task-augmented tools/call response.
          * per spec, the peer must advertise capabilities.tasks.requests.tools.call and the
@@ -38,7 +38,7 @@ describe('client-connector-http / 14-tasks', () => {
 
   describe('task polling', () => {
     it.todo('should poll task status via tasks/get [TASK-002]', async () => {
-      // SPEC ALIGNMENT: TODO
+      // SPEC ALIGNMENT: PENDING
       /**
        * placeholder for testing polling of a previously-created task via tasks/get.
        * per spec, clients may poll task status until the task reaches a terminal state,
@@ -50,9 +50,8 @@ describe('client-connector-http / 14-tasks', () => {
        * 3. verify the response contains taskId, status, createdAt, and lastUpdatedAt
        * 4. repeat polling until status transitions from working to a terminal state
        * 5. verify the client respects any pollInterval hint exposed by the server
-       *
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
-       * @ ee https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/stores/inMemory.ts#L95 (getTask)
+       * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/stores/inMemory.ts#L95 (getTask)
        */
     });
   });
@@ -61,7 +60,7 @@ describe('client-connector-http / 14-tasks', () => {
     it.todo(
       'should retrieve task result after completion [TASK-003]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing retrieval of the final payload via tasks/result.
          * per spec, tasks/result returns the original method payload once the task reaches
@@ -73,9 +72,8 @@ describe('client-connector-http / 14-tasks', () => {
          * 3. call tasks/result with the taskId
          * 4. verify the result payload matches the original method shape (for example CallToolResult)
          * 5. verify _meta includes io.modelcontextprotocol/related-task with the same taskId
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
-         * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0 @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/stores/inMemory.ts#L134-L135 (getTaskResult)
+         * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/stores/inMemory.ts#L134-L135 (getTaskResult)
          */
       },
     );
@@ -83,7 +81,7 @@ describe('client-connector-http / 14-tasks', () => {
 
   describe('task listing', () => {
     it.todo('should list tasks via tasks/list [TASK-004]', async () => {
-      // SPEC ALIGNMENT: TODO
+      // SPEC ALIGNMENT: PENDING
       /**
        * placeholder for testing tasks/list against a peer that advertises task listing.
        * per spec, tasks/list is session-scoped and may support cursor-based pagination,
@@ -95,7 +93,6 @@ describe('client-connector-http / 14-tasks', () => {
        * 3. verify the returned tasks array includes the created task ids and status fields
        * 4. if nextCursor is present, request the next page and verify pagination is non-overlapping
        * 5. verify tasks from other sessions are not visible
-       *
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/stores/inMemory.ts#L185-L186 (listTasks)
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/interfaces.ts#L229 (listTasks interface)
@@ -107,7 +104,7 @@ describe('client-connector-http / 14-tasks', () => {
     it.todo(
       'should cancel a working task via tasks/cancel [TASK-005]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing task lifecycle cancellation via tasks/cancel.
          * per spec, tasks/cancel is a request that transitions the task to cancelled
@@ -119,7 +116,6 @@ describe('client-connector-http / 14-tasks', () => {
          * 3. verify the response reports status:'cancelled' and an updated timestamp
          * 4. verify any pending tasks/result request fails with a cancellation error
          * 5. verify repeated cancellation of a terminal task returns invalid params
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts#L1949-L1964 (CancelTaskRequest and CancelTaskResult)
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/interfaces.ts#L220 (updateTaskStatus)
@@ -132,7 +128,7 @@ describe('client-connector-http / 14-tasks', () => {
     it.todo(
       'should handle task that transitions to failed status [TASK-011]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing a task that reaches failed status and surfaces an error.
          * per spec, failed tasks are terminal and tasks/result should surface a JSON-RPC
@@ -144,7 +140,6 @@ describe('client-connector-http / 14-tasks', () => {
          * 3. verify statusMessage describes the failure
          * 4. call tasks/result and verify it fails with an internal-error style response
          * 5. verify the task remains terminal and cannot transition back to working
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts#L1781-L1786 (TaskStatus including 'failed')
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/interfaces.ts#L240-L241 (isTerminal)

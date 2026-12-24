@@ -2,13 +2,13 @@
 
 ## 7.1 Set Logging Level
 
-| Field | Value |
-|-------|-------|
-| **ID** | `LOGGING-001` |
-| **Since** | 2024-11-05 |
-| **Transport** | both |
-| **Direction** | Client -> Server |
-| **Capabilities** | Server must declare `capabilities.logging` |
+| Field                 | Value                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **ID**                | `LOGGING-001`                                                                                                                                                                              |
+| **Since**             | 2024-11-05                                                                                                                                                                                 |
+| **Transport**         | both                                                                                                                                                                                       |
+| **Direction**         | Client -> Server                                                                                                                                                                           |
+| **Capabilities**      | Server must declare `capabilities.logging`                                                                                                                                                 |
 | **Existing Coverage** | `client.spec.e2e.ts:436` `client-connector-http.spec.e2e.ts:332` `client-connector-stdio.spec.e2e.ts:412` `server-transport-stdio.spec.e2e.ts:414` `server-transport-http.spec.e2e.ts:429` |
 
 **Preconditions:** Client and server have completed the initialization handshake. Server advertises `capabilities.logging`.
@@ -16,6 +16,7 @@
 **Message Sequence:**
 
 1. **Client -> Server**: `logging/setLevel`
+
    ```json
    {
      "jsonrpc": "2.0",
@@ -39,6 +40,7 @@
 **Valid LoggingLevel Values:** `emergency`, `alert`, `critical`, `error`, `warning`, `notice`, `info`, `debug`
 
 **Error Cases:**
+
 - Invalid logging level value -> Server SHOULD return JSON-RPC invalid params error
   ```json
   {
@@ -63,6 +65,7 @@
   ```
 
 **Edge Cases:**
+
 - Setting the same level multiple times should be idempotent
 - Setting level to `debug` then `error` should filter out debug/info/warning/notice messages
 - Server MAY ignore the level and continue to send all messages
@@ -71,13 +74,13 @@
 
 ## 7.2 Server Log Message Notification
 
-| Field | Value |
-|-------|-------|
-| **ID** | `LOGGING-002` |
-| **Since** | 2024-11-05 |
-| **Transport** | both |
-| **Direction** | Server -> Client |
-| **Capabilities** | Server must declare `capabilities.logging` |
+| Field                 | Value                                                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **ID**                | `LOGGING-002`                                                                                              |
+| **Since**             | 2024-11-05                                                                                                 |
+| **Transport**         | both                                                                                                       |
+| **Direction**         | Server -> Client                                                                                           |
+| **Capabilities**      | Server must declare `capabilities.logging`                                                                 |
 | **Existing Coverage** | ✅ `server-transport-http/07-logging.spec.e2e.ts:60` ✅ `server-transport-stdio/07-logging.spec.e2e.ts:49` |
 
 **Preconditions:** Client and server have completed the initialization handshake. Server advertises `capabilities.logging`. Note: Server MAY also send log messages during initialization (before the client sends the `notifications/initialized` notification).
@@ -98,6 +101,7 @@
    ```
 
 **Params Schema:**
+
 - `level` (LoggingLevel, required): Severity level of the log message
 - `data` (any, required): Log data - can be a string, object, array, or any JSON value
 - `logger` (string, optional): Name of the logger that produced this message
@@ -105,6 +109,7 @@
 **Examples with different data types:**
 
 String data:
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -117,6 +122,7 @@ String data:
 ```
 
 Structured data:
+
 ```json
 {
   "jsonrpc": "2.0",
@@ -135,9 +141,11 @@ Structured data:
 ```
 
 **Error Cases:**
+
 - Not applicable (notifications have no response and cannot produce errors)
 
 **Edge Cases:**
+
 - Server may send log messages before `notifications/initialized` (during init phase)
 - Client should handle `data` of any JSON type (string, number, boolean, object, array, null)
 - Server SHOULD respect the logging level set by `logging/setLevel` but is not required to

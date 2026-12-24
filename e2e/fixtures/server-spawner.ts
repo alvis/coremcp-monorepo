@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 
+import { HTTP_STATUS } from './http-status';
+
 import type { ChildProcess } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 
@@ -22,9 +24,8 @@ const TSX_LOADER_PATH = require.resolve('tsx');
  * the tests run it with node directly, as a signal sent to an npx wrapper
  * never reaches the server and would leave it running
  */
-export const EVERYTHING_SERVER_PATH = require.resolve(
-  '@modelcontextprotocol/server-everything/dist/index.js',
-);
+export const EVERYTHING_SERVER_PATH =
+  require.resolve('@modelcontextprotocol/server-everything/dist/index.js');
 
 /** absolute path to the entry point of a server-everything that needs no session */
 export const STATELESS_EVERYTHING_SERVER_PATH = require.resolve(
@@ -40,7 +41,7 @@ const DEFAULT_WAIT_TIMEOUT = 60_000;
 const DEFAULT_POLL_INTERVAL = 500;
 
 /** timeout for graceful server shutdown (5 seconds) */
-const GRACEFUL_SHUTDOWN_TIMEOUT = 5_000;
+const GRACEFUL_SHUTDOWN_TIMEOUT = 5000;
 
 // TYPES //
 
@@ -88,10 +89,14 @@ export async function spawnHttpTestServer(): Promise<{
   const port = await getAvailablePort();
   const serverPath = resolve(E2E_ROOT, 'bin', 'test-server-http.ts');
 
-  const serverProcess = spawn(process.execPath, ['--import', TSX_LOADER_PATH, serverPath], {
-    stdio: ['pipe', 'pipe', 'inherit'], // inherit stderr to surface errors
-    env: { ...process.env, PORT: String(port) },
-  });
+  const serverProcess = spawn(
+    process.execPath,
+    ['--import', TSX_LOADER_PATH, serverPath],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'], // inherit stderr to surface errors
+      env: { ...process.env, PORT: String(port) },
+    },
+  );
 
   return { process: serverProcess, port };
 }
@@ -132,13 +137,18 @@ export async function waitForHttpTestServer(
 
   while (Date.now() - startTime < timeout) {
     try {
-      const response = await fetch(url, { method: 'GET' });
+      const response = await fetch(url);
 
       // 400 is valid - streamableHttp returns 400 when no session ID provided
       // 401 is valid - auth-protected server returns 401 for unauthenticated requests
       // 404 is valid - health endpoint might not exist but server is running
       // any of these prove the server is running and accepting connections
-      if (response.ok || response.status === 400 || response.status === 401 || response.status === 404) {
+      if (
+        response.ok ||
+        response.status === HTTP_STATUS.BAD_REQUEST ||
+        response.status === HTTP_STATUS.UNAUTHORIZED ||
+        response.status === HTTP_STATUS.NOT_FOUND
+      ) {
         return;
       }
     } catch {
@@ -192,6 +202,7 @@ export async function killTestServer(process: ChildProcess): Promise<void> {
  *
  * the mock auth server must be started separately via auth-server.ts
  * before spawning this server.
+ * @param options where to find the authorization server
  * @param options.authServerPort port of the running auth server for issuer URL
  * @returns child process handle and the allocated port number
  */
@@ -205,15 +216,19 @@ export async function spawnAuthHttpTestServer(options: {
   const serverPath = resolve(E2E_ROOT, 'bin', 'test-server-http.ts');
   const authIssuer = `http://localhost:${options.authServerPort}`;
 
-  const serverProcess = spawn(process.execPath, ['--import', TSX_LOADER_PATH, serverPath], {
-    stdio: ['pipe', 'pipe', 'inherit'],
-    env: {
-      ...process.env,
-      PORT: String(port),
-      AUTH_MODE: 'external',
-      AUTH_ISSUER: authIssuer,
+  const serverProcess = spawn(
+    process.execPath,
+    ['--import', TSX_LOADER_PATH, serverPath],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      env: {
+        ...process.env,
+        PORT: String(port),
+        AUTH_MODE: 'external',
+        AUTH_ISSUER: authIssuer,
+      },
     },
-  });
+  );
 
   return { process: serverProcess, port };
 }

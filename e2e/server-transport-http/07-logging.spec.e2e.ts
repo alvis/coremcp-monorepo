@@ -11,11 +11,7 @@ import { describe, expect, inject } from 'vitest';
 import { serverHttpTest } from '../fixtures/http-test-fixtures';
 import { createServerHttpClientContext } from '../fixtures/index';
 
-import type {
-  LoggingMessageNotification,
-  McpLogLevel,
-  McpServerNotification,
-} from '@coremcp/protocol';
+import type { McpLogLevel, McpServerNotification } from '@coremcp/protocol';
 
 // TYPES //
 
@@ -199,15 +195,13 @@ describe('log level filtering [LOGGING-001]', () => {
 
         // verify the error-level notification is present
         const errorNotifications = logNotifications.filter(
-          (n) =>
-            n.method === 'notifications/message' &&
-            (n as LoggingMessageNotification).params.level === 'error',
+          (n) => n.params.level === 'error',
         );
         expect(errorNotifications.length).toBeGreaterThanOrEqual(1);
 
         // verify lower-priority levels (below warning) are filtered out
         const infoNotifications = logNotifications.filter(
-          (n) => (n as LoggingMessageNotification).params.level === 'info',
+          (n) => n.params.level === 'info',
         );
         expect(infoNotifications).toHaveLength(0);
       } finally {
@@ -258,8 +252,7 @@ describe('log notification payload [LOGGING-002]', () => {
         expect(logNotifications.length).toBeGreaterThanOrEqual(1);
 
         // verify the notification payload structure
-        const logNotification =
-          logNotifications[0] as LoggingMessageNotification;
+        const logNotification = logNotifications[0]!;
         expect(logNotification.params).toBeDefined();
         expect(logNotification.params.level).toBe('info');
         expect(logNotification.params.data).toBe('payload test message');
@@ -290,7 +283,7 @@ describe('all 8 standard log levels [LOGGING-003]', () => {
         'notice',
         'warning',
         'error',
-       
+
         'alert',
         'emergency',
       ];
@@ -321,7 +314,7 @@ describe('all 8 standard log levels [LOGGING-003]', () => {
 
         const logNotifications = notifications.filter(
           (n) => n.method === 'notifications/message',
-        ) as LoggingMessageNotification[];
+        );
 
         const receivedLevels = logNotifications.map((n) => n.params.level);
 

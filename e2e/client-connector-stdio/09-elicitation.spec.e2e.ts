@@ -134,7 +134,7 @@ describe('client-connector-stdio / 09-elicitation', () => {
     it.todo(
       'should handle URL mode elicitation/create request [ELICITATION-002] - server-everything does not support URL mode elicitation',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing URL-mode elicitation once a fixture can emit elicitation/create
          * with mode:"url". per spec, clients must declare capabilities.elicitation.url and
@@ -146,7 +146,6 @@ describe('client-connector-stdio / 09-elicitation', () => {
          * 3. invoke a fixture tool that sends URL-mode elicitation with mode, url, and elicitationId
          * 4. verify captured params include mode:'url', a valid url, and a unique elicitationId
          * 5. return accept/cancel and verify the originating tool call completes cleanly
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation#url-mode-elicitation-requests
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/server.ts#L567-L573 (URL mode branch in elicitInput)
          */
@@ -158,7 +157,7 @@ describe('client-connector-stdio / 09-elicitation', () => {
     it.todo(
       'should handle notifications/elicitation/complete [ELICITATION-003] - requires URL mode elicitation flow to be initiated first',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing notifications/elicitation/complete after a URL-mode flow.
          * per spec, the notification must carry the original elicitationId from the URL-mode
@@ -170,7 +169,6 @@ describe('client-connector-stdio / 09-elicitation', () => {
          * 3. wait for notifications/elicitation/complete after the out-of-band flow finishes
          * 4. verify the notification includes the expected elicitationId
          * 5. verify duplicate or unknown completion notifications are ignored gracefully
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation#completion-notifications-for-url-mode-elicitation
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/server.ts#L623-L640
          */
@@ -274,7 +272,7 @@ describe('client-connector-stdio / 09-elicitation', () => {
     it.todo(
       'should handle task-augmented elicitation [ELICITATION-005] - requires task support in elicitation handler',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing client-side async elicitation where the client returns a
          * CreateTaskResult instead of an immediate ElicitResult. per spec, the client must
@@ -286,7 +284,6 @@ describe('client-connector-stdio / 09-elicitation', () => {
          * 3. trigger elicitation/create from a task-capable fixture server
          * 4. verify the server receives task metadata instead of an immediate accept/decline/cancel payload
          * 5. verify tasks/get or tasks/result can later resolve the final elicitation outcome
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation#elicitation-requests
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts#L1819-L1867 (Task and CreateTaskResult)
