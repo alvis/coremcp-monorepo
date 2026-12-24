@@ -19,12 +19,12 @@ export type ListName = 'tools' | 'prompts' | 'resources';
 export interface ListenParams {
   /** id of the request, which also identifies its notifications */
   id: RequestId;
-  /** notifications the client asked for */
+  /** notifications the server agreed to send */
   filter: SubscriptionFilter;
-  /** capabilities deciding which of them the server sends */
-  capabilities: ServerCapabilities;
   /** aborted when the client cancels the request or disconnects */
   signal: AbortSignal;
+  /** aborted when the server ends the stream */
+  closing: AbortSignal;
   /** sends a message on the stream */
   write: (message: JsonRpcMessage) => Promise<void>;
 }
@@ -38,8 +38,6 @@ interface Subscription {
     method: `notifications/${string}`,
     params?: Record<string, string>,
   ) => Promise<void>;
-  /** ends the stream from the server's side */
-  end: () => void;
 }
 
 /** filter field deciding whether a list's changes are sent */
@@ -52,16 +50,22 @@ const LIST_FILTERS = {
 /** keeps the open streams and sends each change to those that asked for it */
 export class SubscriptionHub {
   #subscriptions = new Set<Subscription>();
+  #controller = new AbortController();
+
+  /** aborted when the streams opened from now on have to end */
+  public get closing(): AbortSignal {
+    return this.#controller.signal;
+  }
 
   /**
    * opens a stream and keeps it open until either side ends it
    * @param params request opening the stream and its connection
    */
   public async listen(params: ListenParams): Promise<void> {
-    const { id, signal, write } = params;
-    const filter = selectSupported(params.filter, params.capabilities);
+    const { id, filter, signal, closing, write } = params;
     const _meta = { [META_KEYS.SUBSCRIPTION_ID]: id };
     const { promise: ended, resolve: end } = Promise.withResolvers<void>();
+    const over = AbortSignal.any([signal, closing]);
     const subscription: Subscription = {
       filter,
       notify: async (method, data) =>
@@ -70,7 +74,6 @@ export class SubscriptionHub {
           method,
           params: { ...data, _meta },
         }),
-      end,
     };
 
     // the acknowledgement has to be the first message, so it goes out before
@@ -81,12 +84,12 @@ export class SubscriptionHub {
       params: { _meta, notifications: filter },
     });
     this.#subscriptions.add(subscription);
-    signal.addEventListener('abort', () => end(), { once: true });
+    over.addEventListener('abort', () => end(), { once: true });
 
     try {
       await acknowledged;
 
-      if (!signal.aborted) {
+      if (!over.aborted) {
         await ended;
       }
     } finally {
@@ -118,9 +121,8 @@ export class SubscriptionHub {
 
   /** ends every open stream */
   public close(): void {
-    for (const { end } of this.#subscriptions) {
-      end();
-    }
+    this.#controller.abort();
+    this.#controller = new AbortController();
   }
 
   /**
@@ -144,7 +146,7 @@ export class SubscriptionHub {
  * @param capabilities capabilities of the server
  * @returns notifications the server will send
  */
-function selectSupported(
+export function selectSupported(
   filter: SubscriptionFilter,
   capabilities: ServerCapabilities,
 ): SubscriptionFilter {

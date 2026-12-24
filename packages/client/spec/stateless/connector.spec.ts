@@ -176,6 +176,47 @@ describe('cl:McpConnector (without a session)', () => {
       expect(await connector.connect()).toEqual(testInitializeResult);
     });
 
+    it('should open a session when discovery makes the server go away', async () => {
+      const onTransportConnect = vi.fn(async () => undefined);
+      const connector = createStatelessConnector(
+        {
+          'server/discover': () => {
+            connector.closeTransport(new Error('exited with code 1'));
+
+            return undefined;
+          },
+          'initialize': () => ({ result: testInitializeResult }),
+        },
+        { onTransportConnect },
+      );
+
+      expect(await connector.connect()).toEqual(testInitializeResult);
+
+      expect(connector.info.isConnected).toBe(true);
+      expect(onTransportConnect).toHaveBeenCalledTimes(2);
+      expect(listMethods(connector).slice(0, 2)).toEqual([
+        'server/discover',
+        'initialize',
+      ]);
+    });
+
+    it('should give up when the server goes away again', async () => {
+      const leave = () => {
+        connector.closeTransport(new Error('exited with code 1'));
+
+        return undefined;
+      };
+      const connector = createStatelessConnector({
+        'server/discover': leave,
+        'initialize': leave,
+      });
+
+      await expect(connector.connect()).rejects.toThrow('exited with code 1');
+
+      expect(listMethods(connector)).toEqual(['server/discover', 'initialize']);
+      expect(connector.info.isConnected).toBe(false);
+    });
+
     it('should not try a session after disconnecting', async () => {
       const connector = createStatelessConnector({
         'server/discover': () => undefined,
@@ -436,6 +477,10 @@ describe('cl:McpConnector (without a session)', () => {
       await expect(connector.subscribeToResource('file:///a')).rejects.toThrow(
         'does not announce updates of file:///a',
       );
+      expect(
+        findRequests(connector, 'subscriptions/listen').at(-1)!.params
+          .notifications,
+      ).toEqual({ toolsListChanged: true, resourceSubscriptions: [] });
     });
 
     it('should report everything watched as changed after losing the stream', async () => {

@@ -163,6 +163,23 @@ describe('cl:McpConnector', () => {
       );
     });
 
+    it('should close the transport when the server refuses the connection', async () => {
+      const onTransportDisconnect = vi
+        .fn<() => Promise<void>>()
+        .mockRejectedValue(new Error('already gone'));
+      const connector = createConnector({
+        onTransportDisconnect,
+        onTransportSend: async () => {
+          throw new Error('refused');
+        },
+      });
+
+      await expect(connector.connect()).rejects.toThrow('refused');
+
+      expect(onTransportDisconnect).toHaveBeenCalledOnce();
+      expect(connector.info.isConnected).toBe(false);
+    });
+
     it('should convert non-Error connection failure to Error for logging', async () => {
       const log = vi.fn();
       const connector = createConnector({
@@ -204,6 +221,18 @@ describe('cl:McpConnector', () => {
         }),
       );
       expect(connector.status.status).toBe('disconnected');
+    });
+
+    it('should reject requests still waiting for an answer', async () => {
+      const connector = createAutoConnector();
+      await connector.connect();
+      const request = expect(connector.listTools()).rejects.toThrow(
+        'Disconnected from test-connector',
+      );
+
+      await connector.disconnect();
+
+      await request;
     });
 
     it('should be no-op when already disconnected', async () => {
