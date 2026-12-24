@@ -172,7 +172,12 @@ export class StatelessDispatcher {
       const written = write(response);
       outlet.isOpen = false;
 
-      return written;
+      try {
+        await written;
+      } catch (exception) {
+        outlet.isOpen = true; // an error can still take its place
+        throw exception;
+      }
     };
 
     this.#activeRequests.set(key, controller);
@@ -321,18 +326,21 @@ export class StatelessDispatcher {
       requested,
       this.#profile.capabilities,
     );
-    const handlerContext = this.#createHandlerContext({
-      ...exchange,
-      // nothing may go out ahead of the acknowledgement
-      context: { ...context, write: async () => undefined },
-    });
+    const createSilentContext = (abort: AbortSignal): RequestContext =>
+      this.#createHandlerContext({
+        ...exchange,
+        signal: abort,
+        // nothing may go out ahead of the acknowledgement or after the response
+        context: { ...context, write: async () => undefined },
+      });
+    const subscribing = createSilentContext(AbortSignal.any([signal, closing]));
     const subscribed: string[] = [];
 
     try {
       await Promise.all(
         [...new Set(resourceSubscriptions)].map(async (uri) => {
           try {
-            await this.#handlers.subscribe({ uri }, handlerContext);
+            await this.#handlers.subscribe({ uri }, subscribing);
             subscribed.push(uri);
           } catch (exception) {
             this.#log?.('info', `refused to subscribe to ${uri}`, {
@@ -354,11 +362,19 @@ export class StatelessDispatcher {
         write: context.write,
       });
     } finally {
-      await Promise.allSettled(
-        subscribed.map(async (uri) =>
-          this.#handlers.unsubscribe({ uri }, handlerContext),
-        ),
-      );
+      // the client need not wait for this, nor can it cancel it any more
+      const unsubscribing = createSilentContext(new AbortController().signal);
+
+      for (const uri of subscribed) {
+        this.#handlers
+          .unsubscribe({ uri }, unsubscribing)
+          .catch((exception: unknown) => {
+            this.#log?.('error', `failed to unsubscribe from ${uri}`, {
+              id: message.id,
+              error: jsonifyError(exception),
+            });
+          });
+      }
     }
   }
 
