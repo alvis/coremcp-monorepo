@@ -51,7 +51,7 @@ describe('invalid JSON-RPC message', () => {
 
       const body = (await response.json()) as JsonRpcErrorBody;
       expect(body.error).toBeDefined();
-      expect(body.error.code).toBe(-32700);
+      expect(body.error.code).toBe(-32_700);
     },
   );
 
@@ -73,7 +73,7 @@ describe('invalid JSON-RPC message', () => {
 
       const body = (await response.json()) as JsonRpcErrorBody;
       expect(body.error).toBeDefined();
-      expect(body.error.code).toBe(-32600);
+      expect(body.error.code).toBe(-32_600);
     },
   );
 });
@@ -98,7 +98,7 @@ describe('method not found', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32601);
+        expect((error as JsonRpcError).code).toBe(-32_601);
       }
     },
   );
@@ -121,7 +121,7 @@ describe('method not found', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32601);
+        expect((error as JsonRpcError).code).toBe(-32_601);
       }
     },
   );
@@ -147,7 +147,7 @@ describe('invalid params', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32602);
+        expect((error as JsonRpcError).code).toBe(-32_602);
       }
     },
   );
@@ -172,7 +172,7 @@ describe('resource not found', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32001);
+        expect((error as JsonRpcError).code).toBe(-32_001);
       }
     },
   );
@@ -295,7 +295,7 @@ describe('internal server error', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32603);
+        expect((error as JsonRpcError).code).toBe(-32_603);
 
         // the error message should not contain a stack trace
         const errorMessage = (error as JsonRpcError).message;
@@ -345,10 +345,12 @@ describe('bad protocol version', () => {
       // which falls back to the highest supported version when the requested one is unknown
       expect('result' in body).toBe(true);
 
-      if ('result' in body) {
-        expect(body.result.protocolVersion).not.toBe('1999-01-01');
-        expect(body.result.protocolVersion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      if (!('result' in body)) {
+        return;
       }
+
+      expect(body.result.protocolVersion).not.toBe('1999-01-01');
+      expect(body.result.protocolVersion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     },
   );
 });

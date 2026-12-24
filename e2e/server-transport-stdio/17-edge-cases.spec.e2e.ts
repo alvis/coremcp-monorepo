@@ -15,7 +15,7 @@ import type { ServerStdioClientContext } from '../fixtures/index';
 
 // TYPES //
 
-/** text content item */
+/** item of a tool result that these tests expect to hold text */
 interface TextContentItem {
   type: 'text';
   text: string;
@@ -134,7 +134,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
        */
 
       const unicodeText =
-        'Hello \u4e16\u754c \ud83c\udf1f \u00e9\u00e0\u00fc \u03b1\u03b2\u03b3';
+        'Hello \u{4E16}\u{754C} \u{1F31F} \u{E9}\u{E0}\u{FC} \u{3B1}\u{3B2}\u{3B3}';
 
       const result = (await ctx.connector.callTool('echo', {
         text: unicodeText,
@@ -156,7 +156,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
        */
 
       const cjkText =
-        '\u6d4b\u8bd5\u6587\u672c \u30c6\u30b9\u30c8 \ud14c\uc2a4\ud2b8';
+        '\u{6D4B}\u{8BD5}\u{6587}\u{672C} \u{30C6}\u{30B9}\u{30C8} \u{D14C}\u{C2A4}\u{D2B8}';
 
       const result = (await ctx.connector.callTool('echo', {
         text: cjkText,
@@ -267,7 +267,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
 
         expect(response.parsed).not.toBeNull();
         expect(response.parsed!.error).toBeDefined();
-        expect(response.parsed!.error!.code).toBe(-32700);
+        expect(response.parsed!.error!.code).toBe(-32_700);
       } finally {
         await rawSession.close();
       }
@@ -303,7 +303,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
           method: 'tools/list',
           params: {},
         });
-        serverProcess.stdin!.write(`${preInitRequest}\n`);
+        serverProcess.stdin.write(`${preInitRequest}\n`);
 
         // read response from stdout
         const responseText = await new Promise<string>((resolve, reject) => {
@@ -312,13 +312,15 @@ describe('server-transport-stdio / 17-edge-cases', () => {
           }, 5000);
 
           let buffer = '';
-          serverProcess.stdout!.on('data', (chunk: Buffer) => {
+          serverProcess.stdout.on('data', (chunk: Buffer) => {
             buffer += chunk.toString();
             const lines = buffer.split('\n');
 
             for (const line of lines) {
               const trimmed = line.trim();
-              if (!trimmed) continue;
+              if (!trimmed) {
+                continue;
+              }
 
               try {
                 JSON.parse(trimmed);
@@ -349,7 +351,9 @@ describe('server-transport-stdio / 17-edge-cases', () => {
         await new Promise<void>((resolve) => {
           serverProcess.once('exit', () => resolve());
           setTimeout(() => {
-            if (!serverProcess.killed) serverProcess.kill('SIGKILL');
+            if (!serverProcess.killed) {
+              serverProcess.kill('SIGKILL');
+            }
             resolve();
           }, 5000);
         });
@@ -415,13 +419,6 @@ describe('server-transport-stdio / 17-edge-cases', () => {
       /** buffer for accumulating partial JSON messages from stdout */
       let stdoutBuffer = '';
 
-      /** parsed JSON-RPC messages received from stdout */
-      const receivedMessages: Array<{
-        id?: number;
-        result?: unknown;
-        error?: { code: number; message: string };
-      }> = [];
-
       /** resolves when a response arrives for a specific request ID */
       const responseWaiters = new Map<
         number,
@@ -437,14 +434,16 @@ describe('server-transport-stdio / 17-edge-cases', () => {
       /** tracks whether stdout has closed (pipe broken) */
       let stdoutClosed = false;
 
-      serverProcess.stdout!.on('data', (chunk: Buffer) => {
+      serverProcess.stdout.on('data', (chunk: Buffer) => {
         stdoutBuffer += chunk.toString();
         const lines = stdoutBuffer.split('\n');
         stdoutBuffer = lines.pop() ?? '';
 
         for (const line of lines) {
           const trimmed = line.trim();
-          if (!trimmed) continue;
+          if (!trimmed) {
+            continue;
+          }
 
           try {
             const message = JSON.parse(trimmed) as {
@@ -452,7 +451,6 @@ describe('server-transport-stdio / 17-edge-cases', () => {
               result?: unknown;
               error?: { code: number; message: string };
             };
-            receivedMessages.push(message);
 
             if (message.id !== undefined) {
               const waiter = responseWaiters.get(message.id);
@@ -467,7 +465,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
         }
       });
 
-      serverProcess.stdout!.on('close', () => {
+      serverProcess.stdout.on('close', () => {
         stdoutClosed = true;
 
         // reject all pending response waiters since the pipe is broken
@@ -502,7 +500,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
           message.params = params;
         }
 
-        serverProcess.stdin!.write(`${JSON.stringify(message)}\n`);
+        serverProcess.stdin.write(`${JSON.stringify(message)}\n`);
 
         return new Promise((resolve, reject) => {
           const timeout = setTimeout(() => {
@@ -534,7 +532,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
         expect(initResponse.result).toBeDefined();
 
         // send initialized notification (fire-and-forget)
-        serverProcess.stdin!.write(
+        serverProcess.stdin.write(
           `${JSON.stringify({
             jsonrpc: JSONRPC_VERSION,
             method: 'notifications/initialized',

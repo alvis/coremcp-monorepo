@@ -7,14 +7,17 @@
 
 import { spawn } from 'node:child_process';
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-
 import {
   JSONRPC_VERSION,
   LATEST_SESSION_PROTOCOL_VERSION,
 } from '@coremcp/protocol';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
-import { createServerStdioClientContext, getStdioServerConfig, CLIENT_INFO } from '../fixtures/index';
+import {
+  createServerStdioClientContext,
+  getStdioServerConfig,
+  CLIENT_INFO,
+} from '../fixtures/index';
 
 import type { ServerStdioClientContext } from '../fixtures/index';
 
@@ -104,10 +107,14 @@ describe('server-transport-stdio / ping', () => {
 
     try {
       // helper to read a single JSON-RPC response from stdout
-      const readResponse = (): Promise<{ id: number; result?: unknown; error?: unknown }> =>
+      const readResponse = async (): Promise<{
+        id: number;
+        result?: unknown;
+        error?: unknown;
+      }> =>
         new Promise((resolve, reject) => {
           const timeout = setTimeout(() => {
-            serverProcess.stdout!.removeListener('data', onData);
+            serverProcess.stdout.removeListener('data', onData);
             reject(new Error('Timed out waiting for response'));
           }, 15_000);
 
@@ -124,9 +131,13 @@ describe('server-transport-stdio / ping', () => {
               }
 
               try {
-                const parsed = JSON.parse(trimmed) as { id: number; result?: unknown; error?: unknown };
+                const parsed = JSON.parse(trimmed) as {
+                  id: number;
+                  result?: unknown;
+                  error?: unknown;
+                };
                 clearTimeout(timeout);
-                serverProcess.stdout!.removeListener('data', onData);
+                serverProcess.stdout.removeListener('data', onData);
                 resolve(parsed);
 
                 return;
@@ -136,11 +147,11 @@ describe('server-transport-stdio / ping', () => {
             }
           };
 
-          serverProcess.stdout!.on('data', onData);
+          serverProcess.stdout.on('data', onData);
         });
 
       // send initialize (but do NOT send notifications/initialized)
-      serverProcess.stdin!.write(
+      serverProcess.stdin.write(
         `${JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
           id: 1,
@@ -159,7 +170,7 @@ describe('server-transport-stdio / ping', () => {
       expect(initResult.result).toBeDefined();
 
       // send ping WITHOUT having sent notifications/initialized
-      serverProcess.stdin!.write(
+      serverProcess.stdin.write(
         `${JSON.stringify({
           jsonrpc: JSONRPC_VERSION,
           id: 2,
