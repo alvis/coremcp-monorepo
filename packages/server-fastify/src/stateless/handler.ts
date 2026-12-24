@@ -17,6 +17,7 @@ import {
   HTTP_ACCEPTED,
   HTTP_BAD_REQUEST,
   HTTP_INTERNAL_SERVER_ERROR,
+  HTTP_SERVICE_UNAVAILABLE,
 } from '#constants/http';
 import { extractConnectionContext } from '#request-context';
 import { RequestResponse } from '#stateless/response';
@@ -49,6 +50,8 @@ export interface StatelessExchange {
   mcpServer: McpServer;
   /** resolves the user from the credentials of the request */
   resolveUserId: ResolveUserId;
+  /** aborted once the http server stops taking requests */
+  closing: AbortSignal;
 }
 
 /**
@@ -97,7 +100,7 @@ async function answerRequest(
   message: JsonRpcRequestEnvelope,
   exchange: StatelessExchange,
 ): Promise<void> {
-  const { request, reply, mcpServer, resolveUserId } = exchange;
+  const { request, reply, mcpServer, resolveUserId, closing } = exchange;
   const connection = await extractConnectionContext(
     request,
     reply,
@@ -130,6 +133,20 @@ async function answerRequest(
           ? { code: error.code, message: error.message, data: error.data }
           : { code: MCP_ERROR_CODES.INTERNAL_ERROR, message: 'Internal Error' },
       });
+
+    return;
+  }
+
+  if (closing.aborted && message.method === 'subscriptions/listen') {
+    // nothing would end the stream any more
+    void reply.code(HTTP_SERVICE_UNAVAILABLE).send({
+      jsonrpc: JSONRPC_VERSION,
+      id: message.id,
+      error: {
+        code: MCP_ERROR_CODES.INTERNAL_ERROR,
+        message: 'Server is shutting down',
+      },
+    });
 
     return;
   }

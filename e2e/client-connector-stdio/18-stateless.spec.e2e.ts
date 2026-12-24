@@ -21,7 +21,11 @@ const IMPATIENT_SERVER = `
   const lines = require('node:readline').createInterface({ input: process.stdin });
   lines.once('line', (line) => {
     const { id, method } = JSON.parse(line);
-    if (method !== 'initialize') process.exit(1);
+    if (method !== 'initialize') {
+      const error = { code: -32601, message: 'Method not found' };
+      console.log(JSON.stringify({ jsonrpc: '2.0', id, error }));
+      process.exit(1);
+    }
     const serverInfo = { name: 'impatient', version: '1.0.0' };
     const result = { protocolVersion: '2025-06-18', capabilities: {}, serverInfo };
     console.log(JSON.stringify({ jsonrpc: '2.0', id, result }));
@@ -36,11 +40,19 @@ describe('client-connector-stdio / 18-stateless', () => {
     context = undefined;
   });
 
-  it('should start a server again that exits on discovery', async () => {
+  it.each([
+    ['', 0],
+    [' before a busy client noticed', 200],
+  ])('should start a server again that exits on discovery%s', async (_, delay) => {
     const connector = new StdioConnector({
       name: 'impatient',
       command: process.execPath,
       args: ['-e', IMPATIENT_SERVER],
+      log: (__, message) => {
+        if (message === 'sending a request to the server') {
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
+        }
+      },
       clientInfo: { name: 'client', version: '1.0.0' },
       capabilities: {},
     });

@@ -279,6 +279,20 @@ describe('cl:StatelessDispatcher', () => {
       expect(sent).toEqual([expect.objectContaining({ id: 1 })]);
     });
 
+    it('should report an error when the response cannot be sent', async () => {
+      const write = vi
+        .fn<(message: JsonRpcMessage) => Promise<void>>()
+        .mockRejectedValueOnce(new TypeError('cannot serialize a BigInt'))
+        .mockResolvedValue(undefined);
+      const { context } = createConnection({ write });
+
+      await createServer().handleMessage(createRequest('tools/list'), context);
+
+      expect(write).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: 1, error: expect.anything() }),
+      );
+    });
+
     it('should answer even when a notification cannot be sent', async () => {
       const log = vi.fn();
       const write = vi
@@ -540,6 +554,59 @@ describe('cl:StatelessDispatcher', () => {
       expect(unsubscribe.mock.calls.map(([params]) => params)).toEqual([
         { uri: 'test://alice' },
       ]);
+    });
+
+    it('should give up subscribing when the server closes', async () => {
+      const subscribe = vi.fn<Subscribe>(
+        async (_, { abort }) =>
+          new Promise((__, reject) => {
+            abort.addEventListener('abort', () => reject(new Error('stop')));
+          }),
+      );
+      const server = createServer({ resources: [], handlers: { subscribe } });
+      const { context, sent } = createConnection();
+
+      const stream = server.handleMessage(
+        listen({ resourceSubscriptions: ['test://slow'] }),
+        context,
+      );
+      await vi.waitFor(() => expect(subscribe).toHaveBeenCalled());
+      await server.close();
+      await stream;
+
+      expect(sent.at(-1)).toEqual(expect.objectContaining({ id: 'sub' }));
+    });
+
+    it('should let a server unsubscribe after the client has left', async () => {
+      const log = vi.fn();
+      const unsubscribe = vi.fn<Unsubscribe>(async (_, { abort }) => {
+        abort.throwIfAborted();
+        throw new Error('upstream is down');
+      });
+      const server = createServer({
+        resources: [],
+        handlers: { subscribe: async () => ({}), unsubscribe },
+        log,
+      });
+      const { context, sent, disconnect } = createConnection();
+      const stream = server.handleMessage(
+        listen({ resourceSubscriptions: ['test://a'] }),
+        context,
+      );
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+
+      disconnect();
+      await stream;
+
+      await vi.waitFor(() => {
+        expect(log).toHaveBeenCalledWith(
+          'error',
+          'failed to unsubscribe from test://a',
+          expect.objectContaining({
+            error: expect.objectContaining({ message: 'upstream is down' }),
+          }),
+        );
+      });
     });
 
     it('should end a stream that is still being opened when the server closes', async () => {
