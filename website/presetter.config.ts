@@ -1,10 +1,11 @@
 import { preset } from 'presetter';
+import react from 'presetter-preset-react';
 
 import packageJson from './package.json';
 import monorepo from '../presetter.config';
 
 export default preset(packageJson.name, {
-  extends: [monorepo],
+  extends: [monorepo, react],
   assets: {
     '.gitignore': ['/.docusaurus', '/build'],
     'tsconfig.build.json': null,
@@ -12,6 +13,7 @@ export default preset(packageJson.name, {
       extends: '@docusaurus/tsconfig',
       compilerOptions: {
         baseUrl: '.',
+        strict: true,
       },
       include: [
         'src/**/*.ts',

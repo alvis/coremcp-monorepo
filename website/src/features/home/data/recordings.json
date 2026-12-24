@@ -1,0 +1,298 @@
+{
+  "2024-11-05": {
+    "2024-11-05": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ]
+    },
+    "2025-03-26": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ]
+    },
+    "2025-06-18": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_06_18\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_06_18\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18:hi\"}]\n}"
+      ]
+    },
+    "2025-11-25": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_11_25\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_11_25\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25:hi\"}]\n}"
+      ]
+    },
+    "2026-07-28": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2026_07_28\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2026_07_28\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28:hi\"}]\n}"
+      ]
+    }
+  },
+  "2025-03-26": {
+    "2024-11-05": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ]
+    },
+    "2025-03-26": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ]
+    },
+    "2025-06-18": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_06_18\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_06_18\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18:hi\"}]\n}"
+      ]
+    },
+    "2025-11-25": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_11_25\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_11_25\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25:hi\"}]\n}"
+      ]
+    },
+    "2026-07-28": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2026_07_28\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2026_07_28\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28:hi\"}]\n}"
+      ]
+    }
+  },
+  "2025-06-18": {
+    "2024-11-05": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ]
+    },
+    "2025-03-26": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ]
+    },
+    "2025-06-18": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_06_18\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18 deployed to london\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_06_18\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18 deployed to london\"}]\n}"
+      ]
+    },
+    "2025-11-25": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_11_25\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25 deployed to london\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_11_25\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25 deployed to london\"}]\n}"
+      ]
+    },
+    "2026-07-28": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2026_07_28\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28 deployed to london\"}],\n  \"resultType\": \"complete\"\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2026_07_28\"}",
+        "\"result\": {\n  \"resultType\": \"input_required\",\n  \"inputRequests\": {\"region\": {\"method\": \"elicitation/create\", \"params\": {\"message\": \"Which region?\"}}}\n}",
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"deploy_2026_07_28\",\n  \"inputResponses\": {\"region\": {\"action\": \"accept\", \"content\": {\"region\": \"london\"}}}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28 deployed to london\"}],\n  \"resultType\": \"complete\"\n}"
+      ]
+    }
+  },
+  "2025-11-25": {
+    "2024-11-05": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ]
+    },
+    "2025-03-26": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ]
+    },
+    "2025-06-18": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_06_18\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18 deployed to london\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_06_18\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18 deployed to london\"}]\n}"
+      ]
+    },
+    "2025-11-25": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_11_25\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25 deployed to london\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_11_25\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25 deployed to london\"}]\n}"
+      ]
+    },
+    "2026-07-28": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2026_07_28\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28 deployed to london\"}],\n  \"resultType\": \"complete\"\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2026_07_28\"}",
+        "\"result\": {\n  \"resultType\": \"input_required\",\n  \"inputRequests\": {\"region\": {\"method\": \"elicitation/create\", \"params\": {\"message\": \"Which region?\"}}}\n}",
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"deploy_2026_07_28\",\n  \"inputResponses\": {\"region\": {\"action\": \"accept\", \"content\": {\"region\": \"london\"}}}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28 deployed to london\"}],\n  \"resultType\": \"complete\"\n}"
+      ]
+    }
+  },
+  "2026-07-28": {
+    "2024-11-05": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2024_11_05\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2024-11-05:hi\"}]\n}"
+      ]
+    },
+    "2025-03-26": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2025_03_26\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-03-26:hi\"}]\n}"
+      ]
+    },
+    "2025-06-18": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_06_18\"}",
+        "\"result\": {\n  \"resultType\": \"input_required\",\n  \"inputRequests\": {\"answer\": {\"method\": \"elicitation/create\", \"params\": {\"message\": \"Which region?\"}}},\n  \"requestState\": \"f981e888...\"\n}",
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"deploy_2025_06_18\",\n  \"inputResponses\": {\"answer\": {\"action\": \"accept\", \"content\": {\"region\": \"london\"}}},\n  \"requestState\": \"f981e888...\"\n}",
+        "\"result\": {\n  \"resultType\": \"complete\",\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18 deployed to london\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_06_18\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-06-18 deployed to london\"}]\n}"
+      ]
+    },
+    "2025-11-25": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_11_25\"}",
+        "\"result\": {\n  \"resultType\": \"input_required\",\n  \"inputRequests\": {\"answer\": {\"method\": \"elicitation/create\", \"params\": {\"message\": \"Which region?\"}}},\n  \"requestState\": \"a0e6a0d3...\"\n}",
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"deploy_2025_11_25\",\n  \"inputResponses\": {\"answer\": {\"action\": \"accept\", \"content\": {\"region\": \"london\"}}},\n  \"requestState\": \"a0e6a0d3...\"\n}",
+        "\"result\": {\n  \"resultType\": \"complete\",\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25 deployed to london\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2025_11_25\"}",
+        "\"method\": \"elicitation/create\",\n\"params\": {\"message\": \"Which region?\"}",
+        "\"result\": {\n  \"action\": \"accept\",\n  \"content\": {\"region\": \"london\"}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2025-11-25 deployed to london\"}]\n}"
+      ]
+    },
+    "2026-07-28": {
+      "agent": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2026_07_28\"}",
+        "\"result\": {\n  \"resultType\": \"input_required\",\n  \"inputRequests\": {\"answer\": {\"method\": \"elicitation/create\", \"params\": {\"message\": \"Which region?\"}}},\n  \"requestState\": \"8aafe010...\"\n}",
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"deploy_2026_07_28\",\n  \"inputResponses\": {\"answer\": {\"action\": \"accept\", \"content\": {\"region\": \"london\"}}},\n  \"requestState\": \"8aafe010...\"\n}",
+        "\"result\": {\n  \"resultType\": \"complete\",\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28 deployed to london\"}]\n}"
+      ],
+      "server": [
+        "\"method\": \"tools/call\",\n\"params\": {\"name\": \"deploy_2026_07_28\"}",
+        "\"result\": {\n  \"resultType\": \"input_required\",\n  \"inputRequests\": {\"region\": {\"method\": \"elicitation/create\", \"params\": {\"message\": \"Which region?\"}}}\n}",
+        "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"deploy_2026_07_28\",\n  \"inputResponses\": {\"region\": {\"action\": \"accept\", \"content\": {\"region\": \"london\"}}}\n}",
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28 deployed to london\"}],\n  \"resultType\": \"complete\"\n}"
+      ]
+    }
+  }
+}

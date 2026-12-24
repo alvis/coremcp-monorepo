@@ -1,93 +1,38 @@
 ---
-title: Distributed-ready MCP for TypeScript
-description: CoreMCP docs for remote HTTP MCP architecture, deployment choices, protocol coverage, and package boundaries.
-hide_title: true
+title: Introduction
+description: Core MCP is a TypeScript implementation of the Model Context Protocol. It covers all five versions, as a server and as a client.
+slug: /
 ---
 
-import { DocsHero } from '@site/src/components/DocsMdx';
+MCP is how AI agents use tools. The protocol has had five versions, and the last one changed how clients and servers talk. Agents and tools move to it at different times, so for a long while they will not match.
 
-<DocsHero
-  eyebrow="Documentation"
-  title="Build remote MCP with a system view, not a wrapper fantasy."
-  lead="CoreMCP is a TypeScript stack for distributed MCP systems. Start here if you need a clear view of HTTP transport, protocol breadth, sessions, auth, and deployment tradeoffs."
-  imageSrc="/img/brand/docs-topology-map.webp"
-  imageAlt="Illustrated topology map representing distributed MCP transports and package boundaries."
-  tone="orientation"
-  actions={[
-    { href: '/docs/why-coremcp', label: 'Start with the pitch' },
-    { href: '/docs/architecture', label: 'Read the architecture', variant: 'secondary' },
-  ]}
-  stats={[
-    { label: 'Protocol support', value: '4 versions' },
-    { label: 'Workspace surface', value: '9 packages' },
-    { label: 'End-to-end verification', value: '66 specs' },
-  ]}
-/>
+Core MCP is made for that. One server answers every version, one client talks to every version, and you can put the two together to connect anything to anything.
 
-## Start with the decision you need to make
+## What you get
 
-<div className="docsGuideGrid">
-  <a className="docsGuideCard" href="/docs/why-coremcp">
-    <span className="docsGuideEyebrow">Orientation</span>
-    <strong>Why does CoreMCP exist?</strong>
-    <p>Read the shortest version of what the project optimizes for.</p>
-  </a>
+- **One handler for every version.** You write a tool once. Core MCP turns the answer into the shape each client expects.
+- **No state in the server.** New clients need no session. Older ones have theirs in your store, so any copy can answer.
+- **Every part can be replaced.** There are 16 server methods, 9 client events, and your own store, server transport or connector.
+- **Sign-in on HTTP.** Tokens are checked before a request reaches your code, and your handlers know who is asking.
 
-  <a className="docsGuideCard" href="/docs/distributed-mcp">
-    <span className="docsGuideEyebrow">Mental model</span>
-    <strong>What changes when MCP becomes distributed?</strong>
-    <p>See the gap between local stdio demos and remote HTTP systems.</p>
-  </a>
+## The packages
 
-  <a className="docsGuideCard" href="/docs/architecture">
-    <span className="docsGuideEyebrow">Package model</span>
-    <strong>How is the stack split?</strong>
-    <p>See how protocol, core logic, transports, and session storage are split.</p>
-  </a>
+Install only what you use. All of them start with `@coremcp/`.
 
-  <a className="docsGuideCard" href="/docs/deploy/aws-lambda-api-gateway">
-    <span className="docsGuideEyebrow">Deployment</span>
-    <strong>Can this run on Lambda?</strong>
-    <p>Review when API Gateway plus Lambda is a good fit.</p>
-  </a>
+| Package          | What it does                                                 |
+| ---------------- | ------------------------------------------------------------ |
+| `protocol`       | The five versions: every message shape, and the checks on it |
+| `core`           | Sessions, the store class and shared tools                   |
+| `server`         | Answers the protocol. This is where your handlers go         |
+| `server-fastify` | Serves over HTTP, with sign-in                               |
+| `server-stdio`   | Serves a program on the same machine                         |
+| `client`         | Talks to many servers at once                                |
+| `client-http`    | Connects over HTTP                                           |
+| `client-stdio`   | Starts a local server and connects to it                     |
+| `session-local`  | A session store that keeps files                             |
 
-  <a className="docsGuideCard" href="/docs/protocol/versions-and-negotiation">
-    <span className="docsGuideEyebrow">Compatibility</span>
-    <strong>How do versions and negotiation work?</strong>
-    <p>See how multiple protocol generations stay explicit.</p>
-  </a>
+:::tip[Not sure you need it?]
 
-  <a className="docsGuideCard" href="/docs/protocol/feature-coverage">
-    <span className="docsGuideEyebrow">Scope</span>
-    <strong>How much of MCP is actually covered?</strong>
-    <p>Check the broader protocol surface before treating it like infrastructure.</p>
-  </a>
-</div>
+If you have one server, a few tools and only new clients, the official SDK is enough. Core MCP earns its place when you sit between agents and tools you don’t control.
 
-## What ships today
-
-<div className="docsSignalBand">
-  <div>
-    <span className="docsSignalLabel">Transports</span>
-    <p>Native stdio and HTTP paths with OAuth-aware remote HTTP support.</p>
-  </div>
-  <div>
-    <span className="docsSignalLabel">State</span>
-    <p>Session lifecycle handling, persistence abstractions, and local JSON-backed storage.</p>
-  </div>
-  <div>
-    <span className="docsSignalLabel">Protocol breadth</span>
-    <p>Prompts, resources, templates, roots, sampling, elicitation, progress, and tasks.</p>
-  </div>
-</div>
-
-## Trust signals
-
-The project is designed to help you evaluate infrastructure fit, not just API aesthetics:
-
-- 9 workspace packages with explicit boundaries
-- 4 supported protocol versions
-- 74 package-level specs
-- 66 end-to-end protocol specs
-
-The docs are intentionally trust-first. They are written to help you decide whether CoreMCP fits your runtime and capability mix before you commit to an architecture.
+:::

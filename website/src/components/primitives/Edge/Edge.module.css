@@ -1,0 +1,90 @@
+.edge {
+  --edge-width: max(1920px, 100vw);
+  --edge-image: image-set(var(--edge-small) 1x, var(--edge-large) 2x);
+
+  position: relative;
+  z-index: 1;
+  height: calc(var(--edge-width) * 0.125);
+
+  /* overlap and the two-tone gradient hide hairlines at fractional zoom levels */
+  margin: -2px 0;
+  background-image:
+    var(--edge-image), linear-gradient(var(--above) 95%, var(--below) 95%);
+  background-repeat: no-repeat;
+  background-position:
+    50% 100%,
+    0 0;
+  background-size:
+    var(--edge-width) auto,
+    100% 100%;
+}
+
+.inkToCream {
+  --above: var(--ink);
+  --below: var(--cream);
+  --edge-small: url('../../../assets/edges/ink-cream.webp');
+  --edge-large: url('../../../assets/edges/ink-cream@2x.webp');
+}
+
+.creamToNavy {
+  --above: var(--cream);
+  --below: var(--navy);
+  --edge-small: url('../../../assets/edges/cream-navy.webp');
+  --edge-large: url('../../../assets/edges/cream-navy@2x.webp');
+}
+
+.navyToCream {
+  --above: var(--navy);
+  --below: var(--cream);
+  --edge-small: url('../../../assets/edges/navy-cream.webp');
+  --edge-large: url('../../../assets/edges/navy-cream@2x.webp');
+}
+
+.creamToSky {
+  --above: var(--cream);
+  --below: var(--sky);
+  --edge-small: url('../../../assets/edges/cream-sky.webp');
+  --edge-large: url('../../../assets/edges/cream-sky@2x.webp');
+}
+
+.skyToYellow {
+  --above: var(--sky);
+  --below: var(--yellow);
+  --edge-small: url('../../../assets/edges/sky-yellow.webp');
+  --edge-large: url('../../../assets/edges/sky-yellow@2x.webp');
+}
+
+.yellowToInk {
+  --above: var(--yellow);
+  --below: var(--ink);
+  --edge-small: url('../../../assets/edges/yellow-ink.webp');
+  --edge-large: url('../../../assets/edges/yellow-ink@2x.webp');
+}
+
+.inkToBlue {
+  --above: var(--ink);
+  --below: var(--blue);
+  --edge-small: url('../../../assets/edges/ink-blue.webp');
+  --edge-large: url('../../../assets/edges/ink-blue@2x.webp');
+}
+
+.blueToCream {
+  --above: var(--blue);
+  --below: var(--cream);
+  --edge-small: url('../../../assets/edges/blue-cream.webp');
+  --edge-large: url('../../../assets/edges/blue-cream@2x.webp');
+}
+
+.creamToInk {
+  --above: var(--cream);
+  --below: var(--ink);
+  --edge-small: url('../../../assets/edges/cream-ink.webp');
+  --edge-large: url('../../../assets/edges/cream-ink@2x.webp');
+}
+
+@media (max-width: 900px) {
+  .edge {
+    --edge-width: 1250px;
+    --edge-image: var(--edge-small);
+  }
+}
