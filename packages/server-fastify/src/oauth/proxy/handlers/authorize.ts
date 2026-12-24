@@ -12,7 +12,7 @@ import { encodeProxyState } from '../state';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { ProxyStorageAdapter } from '../adapter';
-import type { OAuthProxyConfig, ProxyHandlerContext } from '../config';
+import type { OAuthProxyConfig, ProxyResponseContext } from '../config';
 import type { ProxyAuthorizeRequestWire } from '../types';
 
 // VALIDATION HELPERS //
@@ -146,12 +146,13 @@ async function validateClient(
  * @param context proxy configuration and storage the handler works with
  * @param context.config OAuth proxy configuration
  * @param context.storage proxy storage adapter
+ * @param context.baseUrl issuer the proxy presents itself as
  */
 export async function handleAuthorize(
   // eslint-disable-next-line @typescript-eslint/naming-convention -- OAuth wire format uses snake_case parameters per RFC 6749
   request: FastifyRequest<{ Querystring: ProxyAuthorizeRequestWire }>,
   reply: FastifyReply,
-  { config, storage }: ProxyHandlerContext,
+  { config, storage, baseUrl }: ProxyResponseContext,
 ): Promise<void> {
   const query = request.query;
 
@@ -181,6 +182,7 @@ export async function handleAuthorize(
       sendErrorRedirect(reply, redirectUri, {
         error: 'invalid_scope',
         description: `Invalid scope(s): ${invalidScopes.join(', ')}`,
+        issuer: baseUrl,
         state,
       });
 

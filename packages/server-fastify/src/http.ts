@@ -216,6 +216,15 @@ export class HTTPTransport extends ServerTransport {
     }
   }
 
+  /** address clients know the server by when it acts as authorization server */
+  get #issuer(): string {
+    const { baseUrl, host, port } = this.#options;
+
+    return (
+      baseUrl ?? `http://${host ?? DEFAULT_HOST}:${port ?? DEFAULT_HTTP_PORT}`
+    );
+  }
+
   /**
    * creates standardized HTTP 401 unauthorized error
    * @returns HTTPError with 401 status and WWW-Authenticate header
@@ -234,7 +243,9 @@ export class HTTPTransport extends ServerTransport {
    */
   #setupExternalAuth(auth: ExternalAuthOptions): ResolveUserId {
     // register well-known routes for resource server discovery
-    this.#fastify.register(registerWellKnownRoutes(auth));
+    this.#fastify.register(
+      registerWellKnownRoutes(auth, this.#options.baseUrl),
+    );
 
     // create caching token introspector for external AS
     const introspect = createCachingTokenIntrospector(auth.config, {
@@ -313,14 +324,16 @@ export class HTTPTransport extends ServerTransport {
     // validate proxy configuration
     validateProxyConfig(proxyConfig);
 
+    const requiredScopes = auth.requiredScopes ?? ['mcp'];
+    const baseUrl = this.#issuer;
+
+    // tell clients which authorization server and scopes to use
+    this.#fastify.register(
+      registerWellKnownRoutes({ ...auth, requiredScopes }, baseUrl),
+    );
+
     // register proxy OAuth routes
     void this.#fastify.register(async (instance) => {
-      const baseUrl =
-        this.#options.baseUrl ??
-        `http://${this.#options.host ?? DEFAULT_HOST}:${
-          this.#options.port ?? DEFAULT_HTTP_PORT
-        }`;
-
       await registerProxyOAuthRoutes(instance, {
         config: proxyConfig,
         storage,
@@ -329,10 +342,9 @@ export class HTTPTransport extends ServerTransport {
     });
 
     // add middleware to validate tokens via proxy introspection for MCP routes
-    const requiredScopes = auth.requiredScopes ?? ['mcp'];
     this.#fastify.addHook(
       'preHandler',
-      createProxyAuthMiddleware(storage, requiredScopes),
+      createProxyAuthMiddleware(storage, requiredScopes, baseUrl),
     );
 
     // create user ID resolver using local token mapping

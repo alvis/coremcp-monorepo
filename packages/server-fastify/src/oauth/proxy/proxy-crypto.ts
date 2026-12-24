@@ -88,16 +88,17 @@ export function sendErrorResponse(
  * sends an OAuth error back to the client by redirecting to its redirect_uri.
  * @param reply Fastify reply object
  * @param redirectUri redirect URI the client registered
- * @param failure OAuth error to report, with the client state to echo back
+ * @param failure OAuth error to report, with the issuer reporting it and the client state to echo back
  */
 export function sendErrorRedirect(
   reply: FastifyReply,
   redirectUri: string,
-  failure: OAuthFailure & { state?: string },
+  failure: OAuthFailure & { issuer: string; state?: string },
 ): void {
   const url = new URL(redirectUri);
   url.searchParams.set('error', failure.error);
   url.searchParams.set('error_description', failure.description);
+  url.searchParams.set('iss', failure.issuer);
 
   if (failure.state) {
     url.searchParams.set('state', failure.state);

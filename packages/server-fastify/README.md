@@ -603,9 +603,14 @@ GET /.well-known/oauth-authorization-server
   "registration_endpoint": "https://api.example.com/oauth/register",
   "grant_types_supported": ["authorization_code"],
   "response_types_supported": ["code"],
-  "code_challenge_methods_supported": ["S256"]
+  "code_challenge_methods_supported": ["S256"],
+  "authorization_response_iss_parameter_supported": true
 }
 ```
+
+The redirect back to the client names the `issuer` above in its `iss` parameter, also when it carries an error. In proxy mode, the server in turn refuses a response that names another `iss` than the configured `issuer`, so write that one exactly as the external server does.
+
+A request without a valid token gets a `WWW-Authenticate` header, which points to `/.well-known/oauth-protected-resource` and names the required scopes.
 
 ### Dynamic Client Registration
 
@@ -615,6 +620,7 @@ Content-Type: application/json
 
 {
   "client_name": "My MCP Client",
+  "application_type": "native",
   "redirect_uris": ["http://localhost:3000/callback"],
   "grant_types": ["authorization_code"],
   "response_types": ["code"]

@@ -50,6 +50,9 @@ export async function handleMetadata(
     ],
     'code_challenge_methods_supported': ['S256', 'plain'],
 
+    // responses name the proxy as their issuer (RFC 9207)
+    'authorization_response_iss_parameter_supported': true,
+
     // scopes from config if available
     'scopes_supported': config.allowedScopes,
 

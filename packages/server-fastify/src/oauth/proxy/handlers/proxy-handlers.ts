@@ -32,6 +32,7 @@ export interface CallbackQueryWire {
   error?: string;
   error_description?: string;
   error_uri?: string;
+  iss?: string;
 }
 
 /** handler function signature for authorization endpoint */
@@ -80,18 +81,28 @@ export interface ProxyHandlers {
  * creates proxy handlers bound to the given config and storage.
  * @param config OAuth proxy configuration
  * @param storage storage adapter for client and token data
+ * @param getBaseUrl finds the base URL clients reach the proxy at
  * @returns collection of bound handler functions
  */
 export function createProxyHandlers(
   config: OAuthProxyConfig,
   storage: ProxyStorageAdapter,
+  getBaseUrl: (request: FastifyRequest) => string,
 ): ProxyHandlers {
   return {
     authorize: async (request, reply) =>
-      handleAuthorize(request, reply, { config, storage }),
+      handleAuthorize(request, reply, {
+        config,
+        storage,
+        baseUrl: getBaseUrl(request),
+      }),
 
     callback: async (request, reply) =>
-      handleCallback(request, reply, { config, storage }),
+      handleCallback(request, reply, {
+        config,
+        storage,
+        baseUrl: getBaseUrl(request),
+      }),
 
     token: async (request, reply) =>
       handleToken(request, reply, { config, storage }),

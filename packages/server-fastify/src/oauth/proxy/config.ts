@@ -82,6 +82,12 @@ export interface ProxyHandlerContext {
   storage: ProxyStorageAdapter;
 }
 
+/** what the handlers of authorization responses need beyond storage and settings */
+export interface ProxyResponseContext extends ProxyHandlerContext {
+  /** issuer the proxy presents itself as, which its responses have to name (RFC 9207) */
+  baseUrl: string;
+}
+
 /** Default configuration values for the OAuth proxy. */
 export const DEFAULT_STATE_EXPIRY_SECONDS = 600;
 export const MINIMUM_STATE_SECRET_LENGTH = 32;

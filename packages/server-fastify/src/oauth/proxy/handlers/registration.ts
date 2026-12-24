@@ -66,6 +66,7 @@ function buildRegistrationResponse(
     scope: result.scope ?? 'mcp',
     token_endpoint_auth_method:
       result.token_endpoint_auth_method as ProxyClientRegistrationResponseWire['token_endpoint_auth_method'],
+    application_type: result.application_type,
     client_id_issued_at: Math.floor(Date.now() / MS_PER_SECOND),
     client_secret_expires_at: result.client_secret_expires_at,
   };
@@ -112,6 +113,7 @@ export async function handleProxyClientRegistration(
         grant_types: body.grant_types,
         response_types: body.response_types,
         token_endpoint_auth_method: body.token_endpoint_auth_method,
+        application_type: body.application_type,
         scope: body.scope,
         contacts: body.contacts,
         logo_uri: body.logo_uri,

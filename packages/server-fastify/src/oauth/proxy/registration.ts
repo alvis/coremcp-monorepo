@@ -22,6 +22,8 @@ export interface ClientRegistrationRequest {
   response_types?: string[];
   /** token endpoint authentication method (default: client_secret_basic) */
   token_endpoint_auth_method?: string;
+  /** kind of application, which decides on the redirect URIs it may use (default: web) */
+  application_type?: string;
   /** requested OAuth scopes */
   scope?: string;
   /** contact emails for the client */
@@ -53,6 +55,7 @@ export interface ClientRegistrationResponse {
   grant_types: string[];
   response_types: string[];
   token_endpoint_auth_method: string;
+  application_type: string;
   scope?: string;
 }
 /* eslint-enable @typescript-eslint/naming-convention */
@@ -80,6 +83,8 @@ const CLIENT_SECRET_BYTES = 32;
 // supported OAuth features
 const SUPPORTED_GRANT_TYPES = ['authorization_code', 'refresh_token'];
 const SUPPORTED_RESPONSE_TYPES = ['code'];
+const SUPPORTED_APPLICATION_TYPES = ['web', 'native'];
+const DEFAULT_APPLICATION_TYPE = 'web';
 const SUPPORTED_AUTH_METHODS = [
   'client_secret_basic',
   'client_secret_post',
@@ -238,6 +243,13 @@ export function validateRegistrationRequest(
     errorCode: 'invalid_client_metadata',
   });
 
+  // validate application type
+  const applicationType = request.application_type ?? DEFAULT_APPLICATION_TYPE;
+  validateSupportedValues([applicationType], SUPPORTED_APPLICATION_TYPES, {
+    name: 'application_type',
+    errorCode: 'invalid_client_metadata',
+  });
+
   // validate scopes if allowedScopes is provided
   if (!allowedScopes || !request.scope) {
     return;
@@ -276,6 +288,7 @@ export async function handleClientRegistration(
   const responseTypes = request.response_types ?? ['code'];
   const tokenEndpointAuthMethod =
     request.token_endpoint_auth_method ?? 'client_secret_basic';
+  const applicationType = request.application_type ?? DEFAULT_APPLICATION_TYPE;
 
   const client: ProxyClient = {
     client_id: clientId,
@@ -288,6 +301,7 @@ export async function handleClientRegistration(
     scope: request.scope,
     created_at: Date.now(),
     metadata: {
+      application_type: applicationType,
       contacts: request.contacts,
       logo_uri: request.logo_uri,
       client_uri: request.client_uri,
@@ -309,6 +323,7 @@ export async function handleClientRegistration(
     grant_types: grantTypes,
     response_types: responseTypes,
     token_endpoint_auth_method: tokenEndpointAuthMethod,
+    application_type: applicationType,
     scope: request.scope,
   };
 }

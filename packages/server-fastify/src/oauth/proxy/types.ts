@@ -347,6 +347,9 @@ export interface ProxyClientRegistrationRequestWire {
   /** token endpoint authentication method */
   token_endpoint_auth_method?: TokenEndpointAuthMethod;
 
+  /** kind of application, 'native' for apps on the device of the user (default: 'web') */
+  application_type?: string;
+
   // software statement //
 
   /** software statement jwt (RFC 7591 Section 2.3) */
@@ -397,6 +400,9 @@ export interface ProxyClientRegistrationResponseWire {
 
   /** token endpoint authentication method */
   token_endpoint_auth_method: TokenEndpointAuthMethod;
+
+  /** kind of application */
+  application_type: string;
 
   // timestamps //
 
@@ -699,6 +705,9 @@ export interface ProxyAuthServerMetadataWire {
 
   /** supported code challenge methods */
   'code_challenge_methods_supported': CodeChallengeMethod[];
+
+  /** whether authorization responses name their issuer in `iss` (RFC 9207) */
+  'authorization_response_iss_parameter_supported': boolean;
 
   /** service documentation url */
   'service_documentation'?: string;
