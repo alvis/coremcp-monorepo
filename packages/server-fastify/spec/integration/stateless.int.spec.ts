@@ -115,6 +115,28 @@ describe('stateless requests over a real connection', () => {
     expect(server.status.pendingRequests).toBe(0);
   });
 
+  it('should open no stream for a client identified while it stops', async () => {
+    const lookup = Promise.withResolvers<string>();
+    const resolveUserId = vi.fn<ResolveUserId>(async () => lookup.promise);
+    const app = Fastify();
+    app.register(registerMcpRoutes(server, resolveUserId));
+    const url = `${await app.listen({ host: '127.0.0.1', port: 0 })}/mcp`;
+    const response = post(
+      'subscriptions/listen',
+      { notifications: { toolsListChanged: true } },
+      { url },
+    );
+    await vi.waitFor(() => expect(resolveUserId).toHaveBeenCalled());
+
+    const stopped = app.close();
+    await new Promise(setImmediate);
+    lookup.resolve('alice');
+
+    const { status } = await response;
+    await expect(stopped).resolves.toBeUndefined();
+    expect(status).toBe(503);
+  });
+
   it('should end open streams with a response when the server stops', async () => {
     const response = await post('subscriptions/listen', {
       notifications: { toolsListChanged: true },
