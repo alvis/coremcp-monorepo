@@ -147,6 +147,10 @@ function createMcpGetHandler(
 
       reply.hijack();
 
+      if (reply.raw.destroyed) {
+        return; // the client left while it was being identified
+      }
+
       // a client keeps this stream open for as long as it can, so it has to
       // be ended from here for the server to stop
       const end = (): void => void endStream(reply, closing);
@@ -220,8 +224,13 @@ async function handleJsonResponse(params: JsonResponseParams): Promise<void> {
  * sends an error response on a hijacked connection using raw http methods
  * @param reply fastify reply whose connection has been hijacked
  * @param error the error to serialize into a json-rpc error response
+ * @param closing aborted once the http server stops taking requests
  */
-function sendHijackedError(reply: FastifyReply, error: unknown): void {
+async function sendHijackedError(
+  reply: FastifyReply,
+  error: unknown,
+  closing: AbortSignal,
+): Promise<void> {
   const statusCode =
     error instanceof JsonRpcError
       ? (MCP_ERROR_TO_HTTP_STATUS[error.code] ?? HTTP_BAD_REQUEST)
@@ -243,9 +252,13 @@ function sendHijackedError(reply: FastifyReply, error: unknown): void {
           },
   };
 
-  reply.raw.statusCode = statusCode;
-  reply.raw.setHeader('content-type', 'application/json');
-  reply.raw.end(JSON.stringify(errorResponse));
+  // a stream that has started can only be ended
+  if (!reply.raw.headersSent) {
+    reply.raw.statusCode = statusCode;
+    reply.raw.setHeader('content-type', 'application/json');
+    reply.raw.write(JSON.stringify(errorResponse));
+  }
+  await endStream(reply, closing);
 }
 
 /**
@@ -319,7 +332,7 @@ function createMcpPostHandler(
       await endStream(reply, closing);
     } catch (error) {
       if (reply.sent) {
-        sendHijackedError(reply, error);
+        await sendHijackedError(reply, error, closing);
       } else {
         return handleError({ request, reply, error });
       }

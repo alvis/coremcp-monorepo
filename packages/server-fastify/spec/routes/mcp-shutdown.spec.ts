@@ -28,6 +28,7 @@ const agent = new Agent({ keepAlive: true });
  */
 async function start(): Promise<{
   app: FastifyInstance;
+  server: McpServer;
   send: (method: string, message?: object) => Promise<IncomingMessage>;
 }> {
   const app = Fastify();
@@ -88,7 +89,7 @@ async function start(): Promise<{
         .end(message && JSON.stringify(message));
     });
 
-  return { app, send };
+  return { app, server, send };
 }
 
 /**
@@ -159,5 +160,63 @@ describe('fn:registerMcpRoutes / shutdown', () => {
     await closed;
 
     expect(content).toContain('"id":2');
+  });
+
+  it('should close the connection of a request that fails', async () => {
+    const { app, server, send } = await start();
+    const { promise, reject } = Promise.withResolvers<void>();
+    const handleMessage = vi
+      .spyOn(server, 'handleMessage')
+      .mockReturnValueOnce(promise);
+    const pending = send('POST', { jsonrpc: '2.0', id: 2, method: 'ping' });
+    await vi.waitFor(() => expect(handleMessage).toHaveBeenCalledOnce());
+
+    const closed = app.close();
+    await new Promise((proceed) => setTimeout(proceed, 50));
+    reject(new Error('storage failed'));
+    const response = await pending;
+    const content = await readAll(response);
+    await closed;
+
+    expect(response.statusCode).toBe(500);
+    expect(content).toContain('Internal error');
+  });
+
+  it('should end a stream that fails after it started', async () => {
+    const { app, server, send } = await start();
+    vi.spyOn(server, 'handleMessage').mockImplementationOnce(
+      async (_, { write }) => {
+        await write({ jsonrpc: '2.0', id: 2, result: {} });
+        throw new Error('storage failed');
+      },
+    );
+
+    const response = await send('POST', {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'ping',
+    });
+    const content = await readAll(response);
+    await app.close();
+
+    expect(response.statusCode).toBe(200);
+    expect(content).toContain('"id":2');
+  });
+
+  it('should open no stream for a client that left', async () => {
+    const { app, server, send } = await start();
+    const resumeMessage = vi.spyOn(server, 'resumeMessage');
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    resolveUserId.mockReturnValueOnce(promise);
+    const pending = expect(send('GET')).rejects.toThrow('socket hang up');
+    await vi.waitFor(() => expect(resolveUserId).toHaveBeenCalledTimes(2));
+
+    agent.destroy();
+    await pending;
+    await new Promise((proceed) => setTimeout(proceed, 50));
+    resolve(undefined);
+    await app.close();
+
+    expect(resumeMessage).not.toHaveBeenCalled();
   });
 });
