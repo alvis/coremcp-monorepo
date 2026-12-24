@@ -34,6 +34,7 @@ const ERROR_STATUS: Readonly<Record<number, number>> = {
 export class RequestResponse {
   #reply: FastifyReply;
   #acceptsStream: boolean;
+  #closing: AbortSignal;
   #isStreaming = false;
   #keepAlive?: NodeJS.Timeout;
   #controller = new AbortController();
@@ -41,11 +42,20 @@ export class RequestResponse {
   /**
    * creates the response to one request
    * @param reply fastify reply to respond with
-   * @param acceptsStream whether the client can read a stream
+   * @param conditions what the form of the response depends on
+   * @param conditions.acceptsStream whether the client can read a stream
+   * @param conditions.closing aborted once the http server stops taking requests
    */
-  constructor(reply: FastifyReply, acceptsStream: boolean) {
+  constructor(
+    reply: FastifyReply,
+    {
+      acceptsStream,
+      closing,
+    }: { acceptsStream: boolean; closing: AbortSignal },
+  ) {
     this.#reply = reply;
     this.#acceptsStream = acceptsStream;
+    this.#closing = closing;
 
     // closing the connection is how a client cancels its request
     if (reply.raw.destroyed) {
@@ -111,11 +121,18 @@ export class RequestResponse {
     this.#writeEvent(message);
 
     // nothing ends a connection that is gone already
-    if (!this.#reply.raw.destroyed) {
-      await new Promise<void>((resolve) => {
-        this.#reply.raw.once('close', resolve);
-        this.#reply.raw.end(resolve);
-      });
+    if (this.#reply.raw.destroyed) {
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      this.#reply.raw.once('close', resolve);
+      this.#reply.raw.end(resolve);
+    });
+
+    // kept alive, the connection would delay the shutdown
+    if (this.#closing.aborted) {
+      this.#reply.request.socket.end();
     }
   }
 
