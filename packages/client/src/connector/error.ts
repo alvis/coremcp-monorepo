@@ -1,5 +1,15 @@
 import type { Log } from '@coremcp/core';
 
+/**
+ * error a transport reports when the server wants its user to authorize first
+ *
+ * the authorization has already been requested by then. a request that failed
+ * this way succeeds once the user has agreed.
+ */
+export class AuthorizationRequiredError extends Error {
+  public override readonly name = 'AuthorizationRequiredError';
+}
+
 /** context required for handling connection errors */
 export interface ConnectionErrorContext {
   /** logger instance for error reporting */

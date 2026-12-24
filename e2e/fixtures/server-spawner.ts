@@ -26,6 +26,11 @@ export const EVERYTHING_SERVER_PATH = require.resolve(
   '@modelcontextprotocol/server-everything/dist/index.js',
 );
 
+/** absolute path to the entry point of a server-everything that needs no session */
+export const STATELESS_EVERYTHING_SERVER_PATH = require.resolve(
+  '@modelcontextprotocol/server-everything-stateless/dist/index.js',
+);
+
 // CONSTANTS //
 
 /** timeout for waiting for HTTP server to be ready (60 seconds) */

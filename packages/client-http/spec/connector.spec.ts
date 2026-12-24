@@ -268,6 +268,7 @@ const createHttpTransport = (): {
     log: mockLog,
     clientInfo: { name: 'test-client', version: '1.0.0' },
     capabilities: {},
+    protocol: 'session',
   });
 
   return {

@@ -12,11 +12,19 @@
 
 import { McpConnector } from '@coremcp/client';
 import {
+  AuthorizationRequiredError,
+  cancel,
   connect,
   disconnect,
   onMessage,
   send,
 } from '@coremcp/client/connector';
+
+import {
+  JsonRpcError,
+  MCP_ERROR_CODES,
+  STATELESS_PROTOCOL_VERSIONS,
+} from '@coremcp/protocol';
 
 import {
   HTTP_STATUS_METHOD_NOT_ALLOWED,
@@ -31,9 +39,14 @@ import {
 import { terminateSession } from '#session-termination';
 
 import { handleStream } from '#sse';
+import { isStatelessRequest, StatelessExchange } from '#stateless/exchange';
 
 import type { McpConnectorParams } from '@coremcp/client/connector';
-import type { JsonifibleValue, JsonRpcMessage } from '@coremcp/protocol';
+import type {
+  JsonifibleValue,
+  JsonRpcMessage,
+  RequestId,
+} from '@coremcp/protocol';
 
 import type {
   AuthorizationServerMetadata,
@@ -69,6 +82,14 @@ export interface HttpMcpConnectorParams extends McpConnectorParams {
 
   /** HTTP headers to include with all requests to the MCP server */
   headers?: Record<string, string | undefined>;
+}
+
+/** how to send a message */
+interface HttpRequestOptions {
+  /** builds the headers for a request with the given access token */
+  headers: (token?: string) => Headers | Record<string, string>;
+  /** ends the connection when aborted */
+  signal?: AbortSignal;
 }
 
 /**
@@ -121,6 +142,10 @@ export class HttpMcpConnector extends McpConnector {
   #sessionId?: string;
   /** tracked stream handler promises for coordinated shutdown */
   #streamHandlers: Array<Promise<void>> = [];
+  /** exchanges requests with servers that need no session */
+  readonly #exchange: StatelessExchange;
+  /** settles once the user has been asked to authorize */
+  #authorizing?: Promise<void>;
 
   /**
    * creates new HTTP MCP connector instance
@@ -129,11 +154,11 @@ export class HttpMcpConnector extends McpConnector {
   constructor(params: HttpMcpConnectorParams) {
     super({
       ...params,
-      // requests don't carry the headers that servers expect without a session
-      protocol: 'session',
       onConnect: () => {
-        // connect to the SSE stream after initialization
-        void this.#onInitialized();
+        // only a session has a stream of its own for server messages
+        if (!this.#isStateless) {
+          void this.#onInitialized();
+        }
 
         params.onConnect?.();
       },
@@ -149,6 +174,51 @@ export class HttpMcpConnector extends McpConnector {
       additionalScopes: params.oauth.additionalScopes,
       tokenStore: params.oauth.tokenStore,
     };
+    this.#exchange = new StatelessExchange({
+      post: async (message, { headers, signal }) =>
+        this.#checkAuthorization(
+          await this.#makeHttpRequest(message, {
+            headers: (token) => this.#buildStatelessHeaders(headers, token),
+            signal,
+          }),
+        ),
+      onMessage: async (message) => this[onMessage](message),
+      log: params.log,
+    });
+  }
+
+  /** whether the server needs no session */
+  get #isStateless(): boolean {
+    return STATELESS_PROTOCOL_VERSIONS.some(
+      (version) => version === this.info.protocolVersion,
+    );
+  }
+
+  /**
+   * sends a request to the server and waits for response
+   * @template T the expected response type
+   * @param request json-rpc request object
+   * @returns promise resolving to response result
+   */
+  public override async sendRequest<T = unknown>(
+    request: Parameters<McpConnector['sendRequest']>[0],
+  ): Promise<T> {
+    try {
+      return await super.sendRequest<T>(request);
+    } catch (error) {
+      if (
+        request.method !== 'tools/call' ||
+        !(error instanceof JsonRpcError) ||
+        error.code !== MCP_ERROR_CODES.HEADER_MISMATCH
+      ) {
+        throw error;
+      }
+
+      // the tool is unknown or has changed, so its headers have to be learned
+      await this.listTools();
+
+      return super.sendRequest<T>(request);
+    }
   }
 
   /**
@@ -230,6 +300,8 @@ export class HttpMcpConnector extends McpConnector {
       this.#abortController = undefined;
     }
 
+    this.#exchange.close();
+
     // 2. wait for all stream handlers to settle
     await Promise.allSettled(this.#streamHandlers);
     this.#streamHandlers = [];
@@ -255,7 +327,17 @@ export class HttpMcpConnector extends McpConnector {
    * @param message message to send
    */
   protected async [send](message: JsonRpcMessage): Promise<void> {
-    const response = await this.#makeHttpRequest(message);
+    if (isStatelessRequest(message)) {
+      await this.#exchange.send(message);
+
+      return;
+    }
+
+    const response = await this.#checkAuthorization(
+      await this.#makeHttpRequest(message, {
+        headers: (token) => this.#buildRequestHeaders(token),
+      }),
+    );
 
     if (!response.ok) {
       await this.#handleHttpError(response);
@@ -264,6 +346,52 @@ export class HttpMcpConnector extends McpConnector {
     }
 
     await this.#processHttpResponse(response);
+  }
+
+  /**
+   * gives up on a request
+   * @param id id of the request to give up on
+   * @param reason optional explanation, for servers with a session
+   */
+  protected override async [cancel](
+    id: RequestId,
+    reason?: string,
+  ): Promise<void> {
+    if (this.#isStateless) {
+      this.#exchange.cancel(id); // the closed connection tells the server
+    } else {
+      await super[cancel](id, reason);
+    }
+  }
+
+  /**
+   * builds the headers of a request that needs no session
+   *
+   * protocol headers go last, since the server compares them with the body.
+   * @param protocolHeaders headers repeating parts of the body
+   * @param token access token, if there is one
+   */
+  #buildStatelessHeaders(
+    protocolHeaders: Record<string, string>,
+    token?: string,
+  ): Headers {
+    const headers = new Headers({
+      Accept: 'application/json, text/event-stream',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    });
+    const values: Record<string, string | undefined> = {
+      ...this.#headers,
+      ...protocolHeaders,
+      'Content-Type': 'application/json',
+    };
+
+    for (const [name, value] of Object.entries(values)) {
+      if (value !== undefined) {
+        headers.set(name, value);
+      }
+    }
+
+    return headers;
   }
 
   /**
@@ -288,8 +416,12 @@ export class HttpMcpConnector extends McpConnector {
   /**
    * handles 401 by refreshing token and retrying request
    * @param message
+   * @param options
    */
-  async #handle401Response(message: JsonRpcMessage): Promise<Response | null> {
+  async #handle401Response(
+    message: JsonRpcMessage,
+    options: HttpRequestOptions,
+  ): Promise<Response | null> {
     if (!this.#tokenManager) {
       return null;
     }
@@ -312,8 +444,9 @@ export class HttpMcpConnector extends McpConnector {
 
       return await this.#fetch(this.#url, {
         method: 'POST',
-        headers: this.#buildRequestHeaders(newToken),
+        headers: options.headers(newToken),
         body: JSON.stringify(message),
+        signal: options.signal,
       });
     } catch (error) {
       this.info.log?.('error', 'Token refresh failed', {
@@ -327,20 +460,25 @@ export class HttpMcpConnector extends McpConnector {
   /**
    * makes HTTP POST request with proper headers and handles 401 responses
    * @param message
+   * @param options
    */
-  async #makeHttpRequest(message: JsonRpcMessage): Promise<Response> {
+  async #makeHttpRequest(
+    message: JsonRpcMessage,
+    options: HttpRequestOptions,
+  ): Promise<Response> {
     const token = this.#tokenManager
       ? await this.#tokenManager.getValidToken()
       : null;
     const response = await this.#fetch(this.#url, {
       method: 'POST',
-      headers: this.#buildRequestHeaders(token ?? undefined),
+      headers: options.headers(token ?? undefined),
       body: JSON.stringify(message),
+      signal: options.signal,
     });
 
     // handle 401 responses by attempting token refresh once and retrying
     if (response.status === HTTP_STATUS_UNAUTHORIZED) {
-      const retryResponse = await this.#handle401Response(message);
+      const retryResponse = await this.#handle401Response(message, options);
       if (retryResponse) {
         return retryResponse;
       }
@@ -350,18 +488,40 @@ export class HttpMcpConnector extends McpConnector {
   }
 
   /**
-   * handles HTTP errors including OAuth authentication challenges
+   * asks the user to authorize when the server demands it
+   * @param response
+   * @throws {AuthorizationRequiredError} when the user has to authorize before the request can succeed
+   */
+  async #checkAuthorization(response: Response): Promise<Response> {
+    const authHeader = response.headers.get('WWW-Authenticate');
+
+    if (response.ok || !authHeader) {
+      return response;
+    }
+
+    try {
+      // a second question would invalidate the answer to the first one
+      this.#authorizing ??= this.#handleOAuthChallenge(authHeader);
+      await this.#authorizing;
+    } catch (error) {
+      throw new AuthorizationRequiredError(
+        error instanceof Error ? error.message : String(error),
+        { cause: error },
+      );
+    } finally {
+      this.#authorizing = undefined;
+    }
+
+    throw new AuthorizationRequiredError(
+      `${this.info.name} requires authorization`,
+    );
+  }
+
+  /**
+   * handles HTTP errors that are not about authorization
    * @param response
    */
   async #handleHttpError(response: Response): Promise<void> {
-    const authHeader = response.headers.get('WWW-Authenticate');
-
-    if (authHeader) {
-      await this.#handleOAuthChallenge(authHeader);
-
-      return;
-    }
-
     // handle non-authentication HTTP errors by throwing so the error
     // propagates to the caller and the request promise is properly rejected
     const body = await response.text();

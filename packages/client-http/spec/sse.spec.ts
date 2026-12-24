@@ -379,6 +379,22 @@ describe('fn:processSSEStream', () => {
     });
   });
 
+  it('should separate events with CRLF line endings, even when split', async () => {
+    const onMessage = vi.fn();
+    const stream = createMockStream([
+      'event: message\r\ndata: {"id": 1}\r',
+      '\n\r\ndata: {"id": 2}\r\n\r\n',
+    ]);
+
+    await processSSEStream({
+      stream,
+      metadata: { eventCount: 0 },
+      onMessage,
+    });
+
+    expect(onMessage.mock.calls).toEqual([[{ id: 1 }], [{ id: 2 }]]);
+  });
+
   it('should handle chunked events across boundaries', async () => {
     const onMessage = vi.fn();
     const eventData = createSSEEvent({

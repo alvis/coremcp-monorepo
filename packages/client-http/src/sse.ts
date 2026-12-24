@@ -169,7 +169,7 @@ export async function processSSEStream(params: {
         });
         break;
       }
-      buffer += value;
+      buffer = (buffer + value).replaceAll('\r\n', '\n');
       let boundary: number;
       while ((boundary = buffer.indexOf('\n\n')) !== -1) {
         const rawEvent = buffer.slice(0, boundary);

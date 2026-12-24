@@ -172,6 +172,7 @@ const connector = new HttpMcpConnector({
 3. **Authorization URL**: Generates authorization URL with PKCE code challenge
 4. **User Authorization**: `onAuth` callback receives URL for user to authorize
 5. **Token Exchange**: After user authorizes, call `submitAuthCode()` to exchange authorization code for tokens
+   - The request that was challenged fails with `AuthorizationRequiredError`, including `connect()`. Repeat it once the tokens are there
 6. **Automatic Refresh**: Tokens are automatically refreshed 5 minutes before expiration
 7. **Secure Storage**: Tokens stored per-issuer in your `TokenStore` implementation
 
@@ -403,11 +404,20 @@ The transport expects standard JSON-RPC responses:
 }
 ```
 
+### Protocol Versions
+
+The connector speaks MCP 2026-07-28, in which every request stands on its own, and falls back to a session for older servers. See [Protocol Versions](../client/README.md#protocol-versions) for how to choose. On a server that supports the new version:
+
+- **Headers** repeat the version, the method and the name of what is called, so that proxies can route requests without reading them. They take precedence over `headers` of the same name.
+- **Tool parameters** marked with `x-mcp-header` go into headers as well. The connector lists the tools when the server misses one and then repeats the call. A tool with an invalid mark is left out of `listTools()` with a warning.
+- **Cancelling** a request closes its connection.
+- **No extra connections** are opened for a session or for server messages, except one stream while the client listens for changes.
+
 ### Error Responses
 
 HTTP errors are converted to meaningful exceptions:
 
-- **401 Unauthorized** → Authentication error
+- **401 Unauthorized** → `AuthorizationRequiredError`, after `onAuth` has been called
 - **403 Forbidden** → Permission error
 - **404 Not Found** → Server not available
 - **500 Internal Server Error** → Server error

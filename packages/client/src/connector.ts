@@ -442,6 +442,8 @@ export abstract class McpConnector {
   protected abstract [send](message: JsonRpcMessage): Promise<void>;
 }
 
+export { AuthorizationRequiredError } from '#connector/error';
+
 export {
   cancel,
   status,
