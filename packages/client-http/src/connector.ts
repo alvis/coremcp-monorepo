@@ -17,6 +17,7 @@ import {
   connect,
   disconnect,
   onMessage,
+  resume,
   send,
 } from '@coremcp/client/connector';
 
@@ -279,6 +280,7 @@ export class HttpMcpConnector extends McpConnector {
 
     // Store token manager for automatic refresh
     this.#tokenManager = result.tokenManager;
+    this[resume]();
 
     return {
       accessToken: result.accessToken,
