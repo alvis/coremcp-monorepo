@@ -55,7 +55,7 @@ describe('client-connector-stdio / 13-progress', () => {
     it.todo(
       'should handle progress notifications without total field [PROGRESS-002]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing connector handling of progress notifications where total is omitted.
          * per spec, receivers MAY omit total when unknown, but the test server's

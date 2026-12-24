@@ -139,7 +139,7 @@ describe('client-connector-http / 09-elicitation', () => {
     it.todo(
       'should handle URL mode elicitation/create request [ELICITATION-002] - server-everything does not support URL mode elicitation',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing URL-mode elicitation once a fixture can emit elicitation/create
          * with mode:"url". per spec, clients must declare capabilities.elicitation.url and
@@ -162,7 +162,7 @@ describe('client-connector-http / 09-elicitation', () => {
     it.todo(
       'should handle notifications/elicitation/complete [ELICITATION-003] - requires URL mode elicitation flow to be initiated first',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing notifications/elicitation/complete after a URL-mode flow.
          * per spec, the notification must carry the original elicitationId from the URL-mode
@@ -281,7 +281,7 @@ describe('client-connector-http / 09-elicitation', () => {
     it.todo(
       'should handle task-augmented elicitation [ELICITATION-005] - requires task support in elicitation handler',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing client-side async elicitation where the client returns a
          * CreateTaskResult instead of an immediate ElicitResult. per spec, the client must

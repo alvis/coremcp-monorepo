@@ -28,7 +28,7 @@ describe('client-connector-http / 12-cancellation', () => {
 
   describe('cancel in-flight request', () => {
     it.todo('should cancel an in-flight tool call [CANCEL-001]', async () => {
-      // SPEC ALIGNMENT: TODO
+      // SPEC ALIGNMENT: PENDING
       /**
        * placeholder for testing connector-driven cancellation of an in-flight tools/call request.
        * per spec, either side may send notifications/cancelled for a previously-issued request,
@@ -52,7 +52,7 @@ describe('client-connector-http / 12-cancellation', () => {
     it.todo(
       'should send cancellation with requestId and optional reason [CANCEL-002]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing cancellation of a server-initiated request sent to the client.
          * per spec, either side can cancel requests like sampling/createMessage or elicitation/create,

@@ -11,11 +11,7 @@ import { describe, expect, inject } from 'vitest';
 import { serverHttpTest } from '../fixtures/http-test-fixtures';
 import { createServerHttpClientContext } from '../fixtures/index';
 
-import type {
-  LoggingMessageNotification,
-  McpLogLevel,
-  McpServerNotification,
-} from '@coremcp/protocol';
+import type { McpLogLevel, McpServerNotification } from '@coremcp/protocol';
 
 // TYPES //
 
@@ -199,8 +195,7 @@ describe('log level filtering [LOGGING-001]', () => {
 
         // verify the error-level notification is present
         const errorNotifications = logNotifications.filter(
-          (n) =>
-            n.method === 'notifications/message' && n.params.level === 'error',
+          (n) => n.params.level === 'error',
         );
         expect(errorNotifications.length).toBeGreaterThanOrEqual(1);
 
@@ -319,7 +314,7 @@ describe('all 8 standard log levels [LOGGING-003]', () => {
 
         const logNotifications = notifications.filter(
           (n) => n.method === 'notifications/message',
-        ) as LoggingMessageNotification[];
+        );
 
         const receivedLevels = logNotifications.map((n) => n.params.level);
 

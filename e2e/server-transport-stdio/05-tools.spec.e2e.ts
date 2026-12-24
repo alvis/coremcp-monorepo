@@ -19,7 +19,7 @@ import type { ServerStdioClientContext } from '../fixtures/index';
 
 // TYPES //
 
-/** image content item */
+/** item of a tool result that these tests expect to hold a picture */
 interface ImageContentItem {
   type: 'image';
   data: string;

@@ -182,7 +182,7 @@ describe('client-connector-stdio / 08-sampling', () => {
     it.todo(
       'should handle sampling request with modelPreferences [SAMPLING-002] - requires custom connector with onSampling handler and model preferences support',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing modelPreferences in sampling/createMessage via server-everything.
          * per spec, modelPreferences includes hints, costPriority, speedPriority, intelligencePriority.
@@ -204,7 +204,7 @@ describe('client-connector-stdio / 08-sampling', () => {
     it.todo(
       'should handle sampling request with tools parameter [SAMPLING-003] - requires 2025-11-25 protocol support in server-everything',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing tools and toolChoice in sampling/createMessage via server-everything.
          * per spec, clients MUST declare sampling.tools capability for tool-enabled requests.
@@ -227,7 +227,7 @@ describe('client-connector-stdio / 08-sampling', () => {
     it.todo(
       'should handle task-augmented sampling request [SAMPLING-004] - requires task support in sampling handler',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing task-augmented sampling where client returns CreateTaskResult.
          * per spec, client may return a task instead of immediate CreateMessageResult when

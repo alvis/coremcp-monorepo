@@ -11,26 +11,14 @@ import { describe, expect } from 'vitest';
 
 import { serverHttpTestWithFactory } from '../fixtures/http-test-fixtures';
 import { createRawHttpSession } from '../fixtures/index';
+import { readSseRequest } from '../fixtures/sse';
 
 import type {
   CreateMessageRequest,
   CreateMessageResult,
-  RequestId,
 } from '@coremcp/protocol';
 
 // TYPES //
-
-/** JSON-RPC request received via SSE stream */
-interface JsonRpcStreamRequest {
-  /** JSON-RPC version identifier */
-  jsonrpc: string;
-  /** request identifier */
-  id: RequestId;
-  /** method name */
-  method: string;
-  /** optional parameters */
-  params?: Record<string, unknown>;
-}
 
 /** tool call result from the server */
 interface ToolCallContent {
@@ -63,85 +51,6 @@ const SAMPLE_RESULT: CreateMessageResult = {
   role: 'assistant',
   content: { type: 'text', text: SAMPLE_RESPONSE_TEXT },
 };
-
-/** timeout for waiting for SSE events in milliseconds */
-const SSE_EVENT_TIMEOUT_MS = 10_000;
-
-// HELPERS //
-
-/**
- * reads SSE events from a ReadableStream until a message event is found
- *
- * parses the SSE text/event-stream format and returns the first JSON-RPC
- * request message received on the stream.
- * @param stream readable stream from the SSE connection
- * @returns parsed JSON-RPC request from the stream
- * @throws {Error} when no valid JSON-RPC request is found within the timeout
- */
-async function readSseRequest(
-  stream: ReadableStream<Uint8Array>,
-): Promise<JsonRpcStreamRequest> {
-  const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-
-  const timeoutPromise = new Promise<never>((_resolve, reject) => {
-    setTimeout(() => {
-      void reader.cancel();
-      reject(new Error('SSE event timeout'));
-    }, SSE_EVENT_TIMEOUT_MS);
-  });
-
-  const readPromise = (async (): Promise<JsonRpcStreamRequest> => {
-    while (true) {
-      const { value, done } = await reader.read();
-
-      if (done) {
-        throw new Error('SSE stream ended without receiving a request');
-      }
-
-      buffer += decoder.decode(value, { stream: true });
-
-      // parse SSE events from the buffer (double newline delimited)
-      const events = buffer.split('\n\n');
-
-      // keep the last incomplete chunk in the buffer
-      buffer = events.pop() ?? '';
-
-      for (const eventBlock of events) {
-        const lines = eventBlock.split('\n');
-        let eventData = '';
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            eventData += line.slice(6);
-          } else if (line.startsWith('data:')) {
-            eventData += line.slice(5);
-          }
-        }
-
-        if (!eventData) {
-          continue;
-        }
-
-        try {
-          const parsed = JSON.parse(eventData) as JsonRpcStreamRequest;
-
-          // look for a request with both method and id (server-initiated request)
-          if (parsed.method && parsed.id !== undefined) {
-            void reader.cancel();
-
-            return parsed;
-          }
-        } catch {
-          // skip non-JSON SSE events
-        }
-      }
-    }
-  })();
-
-  return Promise.race([readPromise, timeoutPromise]);
-}
 
 // TEST SUITES //
 
@@ -423,7 +332,7 @@ describe('task-augmented sampling', () => {
 
         // step 7: verify the sampling response contains all required CreateMessageResult fields
         // the tool embeds the sampling result as JSON in the response text
-        const responseText = taskResult.content?.[0]?.text;
+        const responseText = taskResult.content[0]?.text;
 
         if (responseText) {
           const jsonMatch = /Sampling result received: (.+)/.exec(responseText);

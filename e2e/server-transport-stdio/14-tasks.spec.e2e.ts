@@ -326,7 +326,7 @@ describe('server-transport-stdio / 14-tasks', () => {
       }> = [];
 
       rawSession.onServerNotification((method, params) => {
-        if (!(method === 'notifications/tasks/status')) {
+        if (method !== 'notifications/tasks/status') {
           return;
         }
 

@@ -11,8 +11,6 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import { createRawStdioSession } from '../fixtures/index';
 
-import type { RequestId } from '@coremcp/protocol';
-
 import type { RawStdioSession } from '../fixtures/index';
 
 // TYPES //

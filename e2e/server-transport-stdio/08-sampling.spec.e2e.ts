@@ -7,7 +7,7 @@
  * @see /e2e/interactions/08-sampling.md for interaction specifications
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 
 import {
   createServerStdioClientContext,
@@ -325,17 +325,12 @@ describe('server-transport-stdio / 08-sampling', () => {
       expect(taskResult.task.taskId).toBeDefined();
 
       // wait for the async task processing to trigger the sampling request
-      const maxWait = 5000;
-      const interval = 100;
-      let waited = 0;
-
-      while (capturedParams === null && waited < maxWait) {
-        await new Promise((resolve) => setTimeout(resolve, interval));
-        waited += interval;
-      }
+      await vi.waitFor(() => expect(capturedParams).not.toBeNull(), {
+        timeout: 5000,
+        interval: 100,
+      });
 
       // verify the sampling request arrived with _meta containing related task ID
-      expect(capturedParams).not.toBeNull();
       const meta = capturedParams!._meta as Record<string, unknown> | undefined;
       expect(meta).toBeDefined();
       expect(meta!['io.modelcontextprotocol/related-task']).toBeDefined();

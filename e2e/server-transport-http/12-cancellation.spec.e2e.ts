@@ -12,8 +12,6 @@ import { describe, expect } from 'vitest';
 import { serverHttpTest } from '../fixtures/http-test-fixtures';
 import { createRawHttpSession } from '../fixtures/index';
 
-import type { RequestId } from '@coremcp/protocol';
-
 // TYPES //
 
 /** tool call result containing text content */

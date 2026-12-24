@@ -16,7 +16,7 @@ describe('client-connector-stdio / 14-tasks', () => {
     it.todo(
       'should create an async task via tools/call with task parameter [TASK-001]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing client handling of a task-augmented tools/call response.
          * per spec, the peer must advertise capabilities.tasks.requests.tools.call and the
@@ -38,7 +38,7 @@ describe('client-connector-stdio / 14-tasks', () => {
 
   describe('task polling', () => {
     it.todo('should poll task status via tasks/get [TASK-002]', async () => {
-      // SPEC ALIGNMENT: TODO
+      // SPEC ALIGNMENT: PENDING
       /**
        * placeholder for testing polling of a previously-created task via tasks/get.
        * per spec, clients may poll task status until the task reaches a terminal state,
@@ -61,7 +61,7 @@ describe('client-connector-stdio / 14-tasks', () => {
     it.todo(
       'should retrieve task result after completion [TASK-003]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing retrieval of the final payload via tasks/result.
          * per spec, tasks/result returns the original method payload once the task reaches
@@ -83,7 +83,7 @@ describe('client-connector-stdio / 14-tasks', () => {
 
   describe('task listing', () => {
     it.todo('should list tasks via tasks/list [TASK-004]', async () => {
-      // SPEC ALIGNMENT: TODO
+      // SPEC ALIGNMENT: PENDING
       /**
        * placeholder for testing tasks/list against a peer that advertises task listing.
        * per spec, tasks/list is session-scoped and may support cursor-based pagination,
@@ -106,7 +106,7 @@ describe('client-connector-stdio / 14-tasks', () => {
     it.todo(
       'should cancel a working task via tasks/cancel [TASK-005]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing task lifecycle cancellation via tasks/cancel.
          * per spec, tasks/cancel is a request that transitions the task to cancelled
@@ -130,7 +130,7 @@ describe('client-connector-stdio / 14-tasks', () => {
     it.todo(
       'should handle task that transitions to failed status [TASK-011]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing a task that reaches failed status and surfaces an error.
          * per spec, failed tasks are terminal and tasks/result should surface a JSON-RPC

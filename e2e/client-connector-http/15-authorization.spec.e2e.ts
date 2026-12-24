@@ -23,7 +23,7 @@ import type { ChildProcess } from 'node:child_process';
 
 // TYPES //
 
-/** OAuth token response */
+/** answer to a successful token request, as defined by RFC 6749 */
 interface TokenResponse {
   access_token: string;
   token_type: string;
@@ -32,7 +32,7 @@ interface TokenResponse {
   scope: string;
 }
 
-/** client registration response */
+/** answer to a client that introduces itself, as defined by RFC 7591 */
 interface ClientRegistrationResponse {
   client_id: string;
   client_name: string;
@@ -74,7 +74,7 @@ async function performPkceFlow(
   authorizeUrl.searchParams.set('code_challenge_method', 'S256');
   authorizeUrl.searchParams.set('scope', 'mcp:read mcp:write');
 
-  const authResponse = await fetch(authorizeUrl.toString(), {
+  const authResponse = await fetch(authorizeUrl.href, {
     redirect: 'manual',
   });
   const callbackUrl = new URL(authResponse.headers.get('location')!);
@@ -318,7 +318,7 @@ describe('client-connector-http / 15-authorization', () => {
     it.todo(
       'should handle 403 insufficient_scope challenge and request step-up authorization [AUTH-006]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * verifies that the connector handles a 403 insufficient_scope challenge by triggering
          * step-up authorization with additional scopes via a new PKCE flow.
@@ -339,7 +339,7 @@ describe('client-connector-http / 15-authorization', () => {
     it.todo(
       'should trigger full re-authorization when both tokens are expired [AUTH-007]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * verifies that the connector triggers a full re-authorization cascade when both
          * access and refresh tokens are expired, restarting the PKCE flow from scratch.
