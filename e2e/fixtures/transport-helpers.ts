@@ -130,9 +130,9 @@ function createNoOpTokenStore(): NoOpTokenStore {
   return {
     getAccessToken: async () => null,
     getRefreshToken: async () => null,
-    setTokens: async () => {},
+    setTokens: async () => undefined,
     getTokenExpiration: async () => null,
-    clearTokens: async () => {},
+    clearTokens: async () => undefined,
   };
 }
 
@@ -271,7 +271,7 @@ export async function createServerHttpClientContext(
 
   const serverProcess = serverInfo.process;
   const baseUrl = customFetch
-    ? 'http://mock-server:0'
+    ? 'http://localhost:0'
     : `http://localhost:${serverInfo.port}`;
   const mcpEndpoint = `${baseUrl}/mcp`;
   const healthEndpoint = `${baseUrl}/health`;

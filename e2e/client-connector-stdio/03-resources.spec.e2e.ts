@@ -9,7 +9,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import { createServerStdioClientContext } from '../fixtures/index';
-import { TEST_RESOURCES, TEST_RESOURCE_TEMPLATES } from '../fixtures/test-server';
+import {
+  TEST_RESOURCES,
+  TEST_RESOURCE_TEMPLATES,
+} from '../fixtures/test-server';
 
 import type {
   BlobResourceContents,

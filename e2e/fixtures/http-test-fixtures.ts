@@ -34,7 +34,7 @@ import type {
 export const serverHttpTest = base.extend<
   Omit<ServerHttpClientContext, 'teardown' | 'serverProcess'>
 >({
-  // eslint-disable-next-line @typescript-eslint/no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
+  // eslint-disable-next-line no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
   baseUrl: async ({}, use) => {
     const port = inject('coreMcpPort');
     await use(`http://localhost:${port}`);
@@ -45,7 +45,7 @@ export const serverHttpTest = base.extend<
   healthEndpoint: async ({ baseUrl }, use) => {
     await use(`${baseUrl}/health`);
   },
-  // eslint-disable-next-line @typescript-eslint/no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
+  // eslint-disable-next-line no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
   connector: async ({}, use) => {
     const port = inject('coreMcpPort');
     const context = await createServerHttpClientContext({ port });
@@ -67,7 +67,7 @@ export const serverHttpTestWithFactory = base.extend<{
     options?: Omit<ServerHttpClientContextOptions, 'port'>,
   ) => Promise<ServerHttpClientContext>;
 }>({
-  // eslint-disable-next-line @typescript-eslint/no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
+  // eslint-disable-next-line no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
   createContext: async ({}, use) => {
     const port = inject('coreMcpPort');
     const contexts: ServerHttpClientContext[] = [];
@@ -107,12 +107,12 @@ export const serverHttpTestWithFactory = base.extend<{
 export const clientHttpTest = base.extend<
   Omit<ClientHttpContext, 'teardown' | 'serverProcess'>
 >({
-  // eslint-disable-next-line @typescript-eslint/no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
+  // eslint-disable-next-line no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
   baseUrl: async ({}, use) => {
     const port = inject('serverEverythingPort');
     await use(`http://localhost:${port}`);
   },
-  // eslint-disable-next-line @typescript-eslint/no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
+  // eslint-disable-next-line no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
   connector: async ({}, use) => {
     const port = inject('serverEverythingPort');
     const context = await createClientHttpContext({ port });
@@ -134,7 +134,7 @@ export const clientHttpTestWithFactory = base.extend<{
     options?: Omit<ClientContextOptions, 'port'>,
   ) => Promise<ClientHttpContext>;
 }>({
-  // eslint-disable-next-line @typescript-eslint/no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
+  // eslint-disable-next-line no-empty-pattern -- vitest fixtures require object destructuring ({}) instead of _
   createContext: async ({}, use) => {
     const port = inject('serverEverythingPort');
     const contexts: ClientHttpContext[] = [];

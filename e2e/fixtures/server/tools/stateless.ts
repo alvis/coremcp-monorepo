@@ -7,7 +7,11 @@
 
 import { STATELESS_PROTOCOL_VERSIONS } from '@coremcp/protocol';
 
-import type { CallToolResult, InputRequest } from '@coremcp/protocol';
+import { extractString } from '../arguments';
+
+import { createTextResult } from './result';
+
+import type { InputRequest } from '@coremcp/protocol';
 import type { CallTool, ListName, McpServer } from '@coremcp/server';
 
 /** requests asking a client for input, by the tool that sends them */
@@ -49,7 +53,7 @@ export function withStatelessTools(
 ): CallTool {
   return async (params, context) => {
     const { protocolVersion } = context.session;
-    const { name, arguments: args = {}, inputResponses, requestState } = params;
+    const { name, arguments: args, inputResponses, requestState } = params;
 
     if (
       !(STATELESS_PROTOCOL_VERSIONS as readonly string[]).includes(
@@ -63,7 +67,9 @@ export function withStatelessTools(
 
     if (inputRequest) {
       return inputResponses?.input && requestState === REQUEST_STATE
-        ? createText(`Input received: ${JSON.stringify(inputResponses.input)}`)
+        ? createTextResult(
+            `Input received: ${JSON.stringify(inputResponses.input)}`,
+          )
         : {
             resultType: 'input_required',
             requestState: REQUEST_STATE,
@@ -72,28 +78,19 @@ export function withStatelessTools(
     }
 
     if (name === 'trigger-list-changed') {
-      const list = (args.target ?? 'tools') as ListName;
+      const list = extractString(args, 'target', 'tools') as ListName;
       await getServer().notifyListChanged(list);
 
-      return createText(`Published a change of ${list}`);
+      return createTextResult(`Published a change of ${list}`);
     }
 
     if (name === 'trigger-resource-updated') {
-      const uri = String(args.uri ?? 'test://text/1');
+      const uri = extractString(args, 'uri', 'test://text/1');
       await getServer().notifyResourceUpdate(uri);
 
-      return createText(`Published a change of ${uri}`);
+      return createTextResult(`Published a change of ${uri}`);
     }
 
     return callTool(params, context);
   };
-}
-
-/**
- * creates a tool result made of one text
- * @param text text to return
- * @returns finished tool result
- */
-function createText(text: string): CallToolResult {
-  return { content: [{ type: 'text', text }] };
 }

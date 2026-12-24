@@ -43,27 +43,30 @@ describe('client-connector-stdio / 18-stateless', () => {
   it.each([
     ['', 0],
     [' before a busy client noticed', 200],
-  ])('should start a server again that exits on discovery%s', async (_, delay) => {
-    const connector = new StdioConnector({
-      name: 'impatient',
-      command: process.execPath,
-      args: ['-e', IMPATIENT_SERVER],
-      log: (__, message) => {
-        if (message === 'sending a request to the server') {
-          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
-        }
-      },
-      clientInfo: { name: 'client', version: '1.0.0' },
-      capabilities: {},
-    });
+  ])(
+    'should start a server again that exits on discovery%s',
+    async (_, delay) => {
+      const connector = new StdioConnector({
+        name: 'impatient',
+        command: process.execPath,
+        args: ['-e', IMPATIENT_SERVER],
+        log: (__, message) => {
+          if (message === 'sending a request to the server') {
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
+          }
+        },
+        clientInfo: { name: 'client', version: '1.0.0' },
+        capabilities: {},
+      });
 
-    const { serverInfo } = await connector.connect();
+      const { serverInfo } = await connector.connect();
 
-    expect(serverInfo.name).toBe('impatient');
-    expect(connector.info.isConnected).toBe(true);
+      expect(serverInfo.name).toBe('impatient');
+      expect(connector.info.isConnected).toBe(true);
 
-    await connector.disconnect();
-  });
+      await connector.disconnect();
+    },
+  );
 
   it('should report a server that closes its input', async () => {
     const connector = new StdioConnector({

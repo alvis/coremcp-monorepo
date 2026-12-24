@@ -6,14 +6,14 @@ These interactions are NOT part of the formal MCP specification but represent re
 
 ## 17.1 Network Interruption Mid-Request
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-001` |
-| **Since** | N/A (implementation concern) |
-| **Transport** | both |
-| **Direction** | Bidirectional |
-| **Capabilities** | None |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                        |
+| --------------------- | ---------------------------- |
+| **ID**                | `EDGE-001`                   |
+| **Since**             | N/A (implementation concern) |
+| **Transport**         | both                         |
+| **Direction**         | Bidirectional                |
+| **Capabilities**      | None                         |
+| **Existing Coverage** | :x: NONE                     |
 
 **Preconditions:** An active MCP session with a request in-flight.
 
@@ -27,6 +27,7 @@ Connection drops while a request is pending and no response has been received.
 - **stdio:** Pipe breaks (SIGPIPE or EOF on stdout). Client detects pipe closure. Pending request promise should reject.
 
 **What to Test:**
+
 1. Send a long-running request (e.g., `longRunningOperation`)
 2. Kill the connection mid-request (close SSE, kill stdio process)
 3. Verify pending request rejects with appropriate error
@@ -34,6 +35,7 @@ Connection drops while a request is pending and no response has been received.
 5. Verify no unhandled promise rejections or crashes
 
 **Edge Cases:**
+
 - Partial JSON message received before disconnection -> Must not cause parse errors that crash the client
 - Multiple pending requests when connection drops -> All should reject
 - Progress notifications may have been received before the drop
@@ -42,13 +44,13 @@ Connection drops while a request is pending and no response has been received.
 
 ## 17.2 Reconnection After Network Failure
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-002` |
-| **Since** | N/A (implementation concern) |
-| **Transport** | both |
-| **Direction** | Bidirectional |
-| **Capabilities** | None |
+| Field                 | Value                                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ID**                | `EDGE-002`                                                                                                                                   |
+| **Since**             | N/A (implementation concern)                                                                                                                 |
+| **Transport**         | both                                                                                                                                         |
+| **Direction**         | Bidirectional                                                                                                                                |
+| **Capabilities**      | None                                                                                                                                         |
 | **Existing Coverage** | `client-connector-http.spec.e2e.ts:385` (disconnect and reconnect), `server-transport-http.spec.e2e.ts:486` (new session after reconnection) |
 
 **Preconditions:** An MCP session that was interrupted by a network failure.
@@ -63,6 +65,7 @@ Client detects disconnection and attempts to re-establish the session.
 - **stdio:** Client restarts the server subprocess and performs full initialization handshake.
 
 **What to Test:**
+
 1. Establish session and perform some operations
 2. Disconnect (gracefully or forcefully)
 3. Reconnect
@@ -72,6 +75,7 @@ Client detects disconnection and attempts to re-establish the session.
 5. Verify operations work after reconnection
 
 **Edge Cases:**
+
 - Server-side state (subscriptions, logging level) may be lost after reconnection
 - HTTP session ID may be reused if server still has the session
 - stdio always requires full reinitialization (no session persistence)
@@ -81,14 +85,14 @@ Client detects disconnection and attempts to re-establish the session.
 
 ## 17.3 Load Balancing -- Request on Different Server
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-003` |
-| **Since** | N/A (deployment concern) |
-| **Transport** | HTTP |
-| **Direction** | Client -> Server |
-| **Capabilities** | None |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                    |
+| --------------------- | ------------------------ |
+| **ID**                | `EDGE-003`               |
+| **Since**             | N/A (deployment concern) |
+| **Transport**         | HTTP                     |
+| **Direction**         | Client -> Server         |
+| **Capabilities**      | None                     |
+| **Existing Coverage** | :x: NONE                 |
 
 **Preconditions:** Multiple MCP server instances behind a load balancer. Client has an active session with instance A.
 
@@ -104,6 +108,7 @@ Load balancer routes a request to instance B, which does not have the session.
 4. Client reinitializes with a new session (which may land on instance B)
 
 **What to Test:**
+
 1. Establish session
 2. Simulate sticky session failure (send request with invalid session ID)
 3. Verify client receives 404
@@ -111,6 +116,7 @@ Load balancer routes a request to instance B, which does not have the session.
 5. Verify operations work on the new session
 
 **Edge Cases:**
+
 - Shared session store (e.g., Redis) eliminates this problem
 - Client SHOULD NOT retry the same request on the new session without reinitialization
 - Session migration may cause loss of server-side state (subscriptions, progress)
@@ -119,13 +125,13 @@ Load balancer routes a request to instance B, which does not have the session.
 
 ## 17.4 Concurrent Requests
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-004` |
-| **Since** | N/A (implementation concern) |
-| **Transport** | both |
-| **Direction** | Bidirectional |
-| **Capabilities** | None |
+| Field                 | Value                                                                                                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ID**                | `EDGE-004`                                                                                                                                                                                               |
+| **Since**             | N/A (implementation concern)                                                                                                                                                                             |
+| **Transport**         | both                                                                                                                                                                                                     |
+| **Direction**         | Bidirectional                                                                                                                                                                                            |
+| **Capabilities**      | None                                                                                                                                                                                                     |
 | **Existing Coverage** | `client-connector-http.spec.e2e.ts:343` (3 concurrent tool calls), `server-transport-stdio.spec.e2e.ts:434` (5 concurrent operations), `server-transport-http.spec.e2e.ts:439` (6 concurrent operations) |
 
 **Preconditions:** An active MCP session.
@@ -141,6 +147,7 @@ Multiple requests sent concurrently with different `id` values. Server may respo
 - No response cross-contamination
 
 **What to Test:**
+
 1. Send N requests simultaneously (e.g., 10+ mixed tools/call, resources/read, prompts/get)
 2. Verify all responses received
 3. Verify each response matches the correct request by `id`
@@ -148,6 +155,7 @@ Multiple requests sent concurrently with different `id` values. Server may respo
 5. Measure response time compared to sequential execution
 
 **Edge Cases:**
+
 - Server may process requests in parallel or serially depending on implementation
 - HTTP: Multiple POST requests may use different SSE streams
 - stdio: All requests share a single stdin/stdout pair; responses must be demultiplexed by `id`
@@ -157,14 +165,14 @@ Multiple requests sent concurrently with different `id` values. Server may respo
 
 ## 17.5 Request Timeout + Cancellation
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-005` |
-| **Since** | N/A (implementation concern) |
-| **Transport** | both |
-| **Direction** | Client -> Server |
-| **Capabilities** | None |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                        |
+| --------------------- | ---------------------------- |
+| **ID**                | `EDGE-005`                   |
+| **Since**             | N/A (implementation concern) |
+| **Transport**         | both                         |
+| **Direction**         | Client -> Server             |
+| **Capabilities**      | None                         |
+| **Existing Coverage** | :x: NONE                     |
 
 **Preconditions:** An active MCP session. Client has a request timeout configured.
 
@@ -181,6 +189,7 @@ A request exceeds the timeout threshold. Client sends cancellation and stops wai
 5. Server receives cancellation and stops processing (best effort)
 
 **What to Test:**
+
 1. Send a request that will take longer than the timeout (e.g., `longRunningOperation` with high duration)
 2. Configure a short timeout
 3. Verify `notifications/cancelled` is sent when timeout expires
@@ -189,6 +198,7 @@ A request exceeds the timeout threshold. Client sends cancellation and stops wai
 6. Verify server handles the cancellation gracefully
 
 **Edge Cases:**
+
 - Server may finish processing before receiving the cancellation -> Client ignores the late response
 - Server may not support cancellation -> Still processes and returns a response that client ignores
 - Cancellation is a notification (fire-and-forget), not a request
@@ -197,13 +207,13 @@ A request exceeds the timeout threshold. Client sends cancellation and stops wai
 
 ## 17.6 Backpressure / High-Frequency Requests
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-006` |
-| **Since** | N/A (implementation concern) |
-| **Transport** | both |
-| **Direction** | Client -> Server |
-| **Capabilities** | None |
+| Field                 | Value                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **ID**                | `EDGE-006`                                                                                                    |
+| **Since**             | N/A (implementation concern)                                                                                  |
+| **Transport**         | both                                                                                                          |
+| **Direction**         | Client -> Server                                                                                              |
+| **Capabilities**      | None                                                                                                          |
 | **Existing Coverage** | ⚠️ `server-transport-stdio/17-edge-cases.spec.e2e.ts:141` (10 sequential rapid requests; below 50-100 target) |
 
 **Preconditions:** An active MCP session.
@@ -220,6 +230,7 @@ Client sends many requests in rapid succession, potentially overwhelming the ser
 - No data corruption or message interleaving
 
 **What to Test:**
+
 1. Send 50-100 requests as fast as possible
 2. Verify all requests receive responses (or graceful rejection)
 3. Verify no crashes, hangs, or corrupted responses
@@ -227,6 +238,7 @@ Client sends many requests in rapid succession, potentially overwhelming the ser
 5. Verify connection remains stable after burst
 
 **Edge Cases:**
+
 - stdio: Buffer overflow on stdin pipe if server cannot consume fast enough
 - HTTP: Server may return 429 (Too Many Requests) or 503 (Service Unavailable)
 - Message ordering: responses may arrive out of order under load
@@ -236,14 +248,14 @@ Client sends many requests in rapid succession, potentially overwhelming the ser
 
 ## 17.7 Large Payload Handling
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-007` |
-| **Since** | N/A (implementation concern) |
-| **Transport** | both |
-| **Direction** | Bidirectional |
-| **Capabilities** | None |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                        |
+| --------------------- | ---------------------------- |
+| **ID**                | `EDGE-007`                   |
+| **Since**             | N/A (implementation concern) |
+| **Transport**         | both                         |
+| **Direction**         | Bidirectional                |
+| **Capabilities**      | None                         |
+| **Existing Coverage** | :x: NONE                     |
 
 **Preconditions:** An active MCP session.
 
@@ -258,6 +270,7 @@ Very large content in resource responses, tool results, or prompt messages.
 - Memory usage is reasonable (streaming where possible)
 
 **What to Test:**
+
 1. Resource with > 1MB text content -> Verify complete and uncorrupted
 2. Tool result with large base64 binary blob -> Verify complete decoding
 3. Resource list with 10,000+ items -> Verify pagination works correctly
@@ -265,6 +278,7 @@ Very large content in resource responses, tool results, or prompt messages.
 5. Very long single-line strings (> 64KB) -> Verify no line-buffer issues
 
 **Edge Cases:**
+
 - stdio: Single JSON message must be on one line (no newlines except as delimiter)
 - HTTP: Large SSE events may be chunked by intermediary proxies
 - Memory: Server/client should not hold entire large payloads in memory unnecessarily
@@ -274,13 +288,13 @@ Very large content in resource responses, tool results, or prompt messages.
 
 ## 17.8 Session Migration After Server Restart
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-008` |
-| **Since** | N/A (deployment concern) |
-| **Transport** | HTTP |
-| **Direction** | Client -> Server |
-| **Capabilities** | None |
+| Field                 | Value                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **ID**                | `EDGE-008`                                                                                                                            |
+| **Since**             | N/A (deployment concern)                                                                                                              |
+| **Transport**         | HTTP                                                                                                                                  |
+| **Direction**         | Client -> Server                                                                                                                      |
+| **Capabilities**      | None                                                                                                                                  |
 | **Existing Coverage** | `server-transport-http.spec.e2e.ts:128` (graceful shutdown), `server-transport-http.spec.e2e.ts:486` (new session after reconnection) |
 
 **Preconditions:** An active HTTP MCP session. Server restarts (planned or unplanned).
@@ -298,6 +312,7 @@ HTTP server restarts. Existing session IDs become invalid. Client must recover.
 5. Client resumes operations on new session
 
 **What to Test:**
+
 1. Establish session and make some requests
 2. Kill/restart the server process
 3. Wait for server to be available again
@@ -307,6 +322,7 @@ HTTP server restarts. Existing session IDs become invalid. Client must recover.
 7. Verify all operations work on new session
 
 **Edge Cases:**
+
 - Server-side state is lost: subscriptions, logging level, in-progress operations
 - Client should re-subscribe to resources after reinitialization
 - In-progress tool calls will fail and need to be retried
@@ -316,14 +332,14 @@ HTTP server restarts. Existing session IDs become invalid. Client must recover.
 
 ## 17.9 Partial/Incomplete JSON
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-009` |
-| **Since** | N/A (implementation concern) |
-| **Transport** | both |
-| **Direction** | Bidirectional |
-| **Capabilities** | None |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                        |
+| --------------------- | ---------------------------- |
+| **ID**                | `EDGE-009`                   |
+| **Since**             | N/A (implementation concern) |
+| **Transport**         | both                         |
+| **Direction**         | Bidirectional                |
+| **Capabilities**      | None                         |
+| **Existing Coverage** | :x: NONE                     |
 
 **Preconditions:** An active MCP session.
 
@@ -337,6 +353,7 @@ Truncated or incomplete JSON message is received by either peer.
 - **HTTP:** Connection closed mid-SSE event. Client detects incomplete data in the event buffer.
 
 **What to Test:**
+
 1. Send valid request then inject partial JSON (test at transport level)
 2. Verify parse error is returned (or handled gracefully)
 3. Verify no crash or hang
@@ -344,6 +361,7 @@ Truncated or incomplete JSON message is received by either peer.
 5. Verify subsequent valid messages are processed correctly
 
 **Edge Cases:**
+
 - Partial JSON followed by valid JSON on next line (stdio) -> First is parse error, second should work
 - UTF-8 multi-byte character split across chunks -> Must buffer correctly
 - Empty lines between messages (stdio) -> Should be ignored gracefully
@@ -352,14 +370,14 @@ Truncated or incomplete JSON message is received by either peer.
 
 ## 17.10 Server Request Before Init Complete
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-010` |
-| **Since** | N/A (protocol compliance) |
-| **Transport** | both |
-| **Direction** | Server -> Client |
-| **Capabilities** | None |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                     |
+| --------------------- | ------------------------- |
+| **ID**                | `EDGE-010`                |
+| **Since**             | N/A (protocol compliance) |
+| **Transport**         | both                      |
+| **Direction**         | Server -> Client          |
+| **Capabilities**      | None                      |
+| **Existing Coverage** | :x: NONE                  |
 
 **Preconditions:** MCP session initialization is in progress. Client has sent `initialize` but has NOT yet sent `notifications/initialized`.
 
@@ -372,12 +390,14 @@ Server sends a request (other than `ping` or `notifications/message`) before rec
 Per the specification, only `ping` and logging notifications are allowed before initialization completes. Other requests/notifications from the server should be rejected or ignored by the client.
 
 **What to Test:**
+
 1. Connect at transport level (do NOT send `notifications/initialized`)
 2. Server attempts to send `sampling/createMessage` or `roots/list`
 3. Verify client rejects with an appropriate error or ignores the message
 4. Verify initialization can still complete normally afterward
 
 **Edge Cases:**
+
 - `ping` and `notifications/message` are allowed before init and SHOULD be handled
 - Server sending `notifications/tools/list_changed` before init -> Client SHOULD ignore
 - This is a protocol violation by the server; clients should be defensive
@@ -386,14 +406,14 @@ Per the specification, only `ping` and logging notifications are allowed before 
 
 ## 17.11 Client Request Before Init Complete
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-011` |
-| **Since** | N/A (protocol compliance) |
-| **Transport** | both |
-| **Direction** | Client -> Server |
-| **Capabilities** | None |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                     |
+| --------------------- | ------------------------- |
+| **ID**                | `EDGE-011`                |
+| **Since**             | N/A (protocol compliance) |
+| **Transport**         | both                      |
+| **Direction**         | Client -> Server          |
+| **Capabilities**      | None                      |
+| **Existing Coverage** | :x: NONE                  |
 
 **Preconditions:** Client has NOT yet completed initialization (no `initialize` request sent, or `initialize` sent but no `notifications/initialized` sent).
 
@@ -406,6 +426,7 @@ Client sends a request other than `initialize` or `ping` before initialization c
 Server SHOULD reject the request with an error or ignore it. Only `initialize` and `ping` are valid before initialization.
 
 **What to Test:**
+
 1. Connect at transport level
 2. Send `tools/list` before `initialize`
 3. Verify server rejects or ignores the request
@@ -413,6 +434,7 @@ Server SHOULD reject the request with an error or ignore it. Only `initialize` a
 5. Verify `tools/list` now works correctly
 
 **Edge Cases:**
+
 - `ping` is allowed before init -> Server SHOULD respond with empty result
 - Sending `initialize` twice -> Server SHOULD reject the second `initialize`
 - Client sending requests between `initialize` response and `notifications/initialized` -> Server MAY queue or reject
@@ -421,14 +443,14 @@ Server SHOULD reject the request with an error or ignore it. Only `initialize` a
 
 ## 17.12 Duplicate Request IDs
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-012` |
-| **Since** | N/A (implementation concern) |
-| **Transport** | both |
-| **Direction** | Bidirectional |
-| **Capabilities** | None |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                        |
+| --------------------- | ---------------------------- |
+| **ID**                | `EDGE-012`                   |
+| **Since**             | N/A (implementation concern) |
+| **Transport**         | both                         |
+| **Direction**         | Bidirectional                |
+| **Capabilities**      | None                         |
+| **Existing Coverage** | :x: NONE                     |
 
 **Preconditions:** An active MCP session.
 
@@ -441,6 +463,7 @@ Two requests are sent with the same `id` value (which violates the JSON-RPC spec
 Behavior is undefined per JSON-RPC spec. Implementations should handle gracefully without crashing.
 
 **What to Test:**
+
 1. Send request A with `id: 1`
 2. Before A responds, send request B with `id: 1`
 3. Observe behavior:
@@ -451,6 +474,7 @@ Behavior is undefined per JSON-RPC spec. Implementations should handle gracefull
 5. Verify subsequent requests with unique IDs still work
 
 **Edge Cases:**
+
 - Client-side: Response for duplicate ID may be delivered to wrong pending request
 - This is a programming error; implementations should be defensive
 - Some implementations use monotonically increasing IDs to prevent this
@@ -459,13 +483,13 @@ Behavior is undefined per JSON-RPC spec. Implementations should handle gracefull
 
 ## 17.13 Message Ordering Guarantees
 
-| Field | Value |
-|-------|-------|
-| **ID** | `EDGE-013` |
-| **Since** | N/A (implementation concern) |
-| **Transport** | both |
-| **Direction** | Bidirectional |
-| **Capabilities** | None |
+| Field                 | Value                                                                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ID**                | `EDGE-013`                                                                                                                                                      |
+| **Since**             | N/A (implementation concern)                                                                                                                                    |
+| **Transport**         | both                                                                                                                                                            |
+| **Direction**         | Bidirectional                                                                                                                                                   |
+| **Capabilities**      | None                                                                                                                                                            |
 | **Existing Coverage** | ✅ `server-transport-stdio/17-edge-cases.spec.e2e.ts:161` (ordered verification) ✅ `server-transport-http/17-edge-cases.spec.e2e.ts:239` (sequential requests) |
 
 **Preconditions:** An active MCP session.
@@ -480,6 +504,7 @@ Verify that message ordering guarantees are maintained per transport.
 - **HTTP:** Each POST gets its own response stream. Multiple concurrent streams may interleave. Within a single SSE stream, events are ordered.
 
 **What to Test:**
+
 1. Send N sequential requests (e.g., echo with incrementing numbers)
 2. Verify all responses are received
 3. For stdio: Verify responses arrive in a consistent order (server processing order)
@@ -488,6 +513,7 @@ Verify that message ordering guarantees are maintained per transport.
 6. Test causal ordering: if request B depends on side effects of request A, ensure B sees A's effects
 
 **Edge Cases:**
+
 - stdio: If server processes requests out of order, responses arrive out of request order (valid behavior)
 - HTTP: Server MAY batch multiple responses into a single SSE stream
 - Notifications may arrive between request and response

@@ -163,7 +163,7 @@ describe('client-connector-http / 08-sampling', () => {
 
         const content = result.content as ContentBlock[];
         if (!Array.isArray(content)) {
-          throw new Error('Expected content to be an array');
+          throw new TypeError('Expected content to be an array');
         }
 
         const textBlocks = content.filter(
@@ -180,7 +180,7 @@ describe('client-connector-http / 08-sampling', () => {
     clientHttpTest.todo(
       'should handle sampling request with modelPreferences [SAMPLING-002] - requires custom connector with onSampling handler and model preferences support',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing modelPreferences in sampling/createMessage via server-everything.
          * per spec, modelPreferences includes hints, costPriority, speedPriority, intelligencePriority.
@@ -191,7 +191,6 @@ describe('client-connector-http / 08-sampling', () => {
          * 3. call trigger-sampling-request tool with modelPreferences (hints, costPriority, intelligencePriority)
          * 4. verify capturedParams.modelPreferences contains the expected hints and priority values
          * 5. verify the handler's CreateMessageResult is returned successfully
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/client/sampling#model-preferences
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/types.ts#L1689-L1706 (ModelPreferencesSchema)
          */
@@ -203,7 +202,7 @@ describe('client-connector-http / 08-sampling', () => {
     clientHttpTest.todo(
       'should handle sampling request with tools parameter [SAMPLING-003] - requires 2025-11-25 protocol support in server-everything',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing tools and toolChoice in sampling/createMessage via server-everything.
          * per spec, clients MUST declare sampling.tools capability for tool-enabled requests.
@@ -215,7 +214,6 @@ describe('client-connector-http / 08-sampling', () => {
          * 4. verify capturedParams.tools contains the expected tool definitions
          * 5. verify capturedParams.toolChoice matches the expected mode (e.g., 'auto')
          * 6. verify the sampling result is returned successfully
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/client/sampling#sampling-with-tools
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/server.ts#L500-L503 (tools capability check)
          */
@@ -227,7 +225,7 @@ describe('client-connector-http / 08-sampling', () => {
     clientHttpTest.todo(
       'should handle task-augmented sampling request [SAMPLING-004] - requires task support in sampling handler',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing task-augmented sampling where client returns CreateTaskResult.
          * per spec, client may return a task instead of immediate CreateMessageResult when
@@ -240,7 +238,6 @@ describe('client-connector-http / 08-sampling', () => {
          * 3. trigger a sampling/createMessage request from the server
          * 4. verify the server receives a task object with id, status, and result fields
          * 5. verify the task can be polled/resolved to get the final CreateMessageResult
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/client/sampling#creating-messages
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/server.ts#L496-L554 (createMessage)
          */
