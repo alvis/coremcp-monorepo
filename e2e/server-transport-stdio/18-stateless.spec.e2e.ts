@@ -174,6 +174,22 @@ describe('server-transport-stdio / 18-stateless', () => {
     ]);
   });
 
+  it('should end its streams with a response when it is told to stop', async () => {
+    const response = request(1, 'subscriptions/listen', {
+      notifications: { toolsListChanged: true },
+    });
+    await waitFor(
+      ({ method }) => method === 'notifications/subscriptions/acknowledged',
+    );
+
+    server.kill('SIGTERM');
+
+    expect((await response).result).toMatchObject({
+      resultType: 'complete',
+      _meta: { [META_KEYS.SUBSCRIPTION_ID]: 1 },
+    });
+  });
+
   it('should still serve a client that opens a session', async () => {
     await request(1, 'server/discover');
     write({

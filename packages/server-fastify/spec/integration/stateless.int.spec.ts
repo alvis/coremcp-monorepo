@@ -1,10 +1,14 @@
 import { META_KEYS } from '@coremcp/protocol';
 import { McpServer } from '@coremcp/server';
+import Fastify from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HTTPTransport } from '#http';
+import { registerMcpRoutes } from '#routes/mcp';
 
 import type { CallTool } from '@coremcp/server';
+
+import type { ResolveUserId } from '#types';
 
 describe('stateless requests over a real connection', () => {
   let server: McpServer;
@@ -22,9 +26,9 @@ describe('stateless requests over a real connection', () => {
   const post = async (
     method: string,
     params: Record<string, unknown>,
-    signal?: AbortSignal,
+    { signal, url = endpoint }: { signal?: AbortSignal; url?: string } = {},
   ): Promise<Response> =>
-    fetch(endpoint, {
+    fetch(url, {
       method: 'POST',
       signal,
       headers: {
@@ -70,13 +74,45 @@ describe('stateless requests over a real connection', () => {
 
   it('should cancel a request whose client closes the connection', async () => {
     const controller = new AbortController();
-    const response = post('tools/call', { name: 'wait' }, controller.signal);
+    const response = post(
+      'tools/call',
+      { name: 'wait' },
+      { signal: controller.signal },
+    );
     await vi.waitFor(() => expect(callTool).toHaveBeenCalled());
 
     controller.abort();
 
     await expect(response).rejects.toThrow('aborted');
     await vi.waitFor(() => expect(server.status.pendingRequests).toBe(0));
+  });
+
+  it('should not hold on to a client that leaves while it is identified', async () => {
+    const lookup = Promise.withResolvers<string>();
+    const resolveUserId = vi.fn<ResolveUserId>(async () => lookup.promise);
+    const app = Fastify();
+    const closed = vi.fn();
+    app.addHook('onRequest', async (_, reply) => {
+      reply.raw.once('close', closed);
+    });
+    app.register(registerMcpRoutes(server, resolveUserId));
+    const url = `${await app.listen({ host: '127.0.0.1', port: 0 })}/mcp`;
+    const controller = new AbortController();
+    const response = post(
+      'subscriptions/listen',
+      { notifications: { toolsListChanged: true } },
+      { signal: controller.signal, url },
+    );
+    await vi.waitFor(() => expect(resolveUserId).toHaveBeenCalled());
+
+    controller.abort();
+    await expect(response).rejects.toThrow('aborted');
+    await vi.waitFor(() => expect(closed).toHaveBeenCalled());
+    lookup.resolve('alice');
+
+    await expect(server.close()).resolves.toBeUndefined();
+    await expect(app.close()).resolves.toBeUndefined();
+    expect(server.status.pendingRequests).toBe(0);
   });
 
   it('should end open streams with a response when the server stops', async () => {
