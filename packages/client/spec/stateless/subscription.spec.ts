@@ -255,6 +255,27 @@ describe('cl:SubscriptionStream', () => {
       expect(context.listen).toHaveBeenCalledTimes(2);
     });
 
+    it('should open the stream however often it was wanted before the user authorized', async () => {
+      const { context, stream, requests } = setup();
+
+      for (const [index, uri] of ['a', 'b', 'c', 'd'].entries()) {
+        const refused = expect(
+          stream.update(() => ({ resourceSubscriptions: [uri] })),
+        ).rejects.toThrow('sign in');
+        await vi.advanceTimersByTimeAsync(0);
+        requests[index]!.reject(new AuthorizationRequiredError('sign in'));
+        await refused;
+      }
+
+      void stream.resume();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenCalledTimes(5);
+      expect(context.listen).toHaveBeenLastCalledWith({
+        resourceSubscriptions: ['d'],
+      });
+    });
+
     it('should stop asking when authorizing does not help', async () => {
       const { context, stream } = setup();
       context.listen.mockImplementation(() => ({
@@ -271,7 +292,7 @@ describe('cl:SubscriptionStream', () => {
       await vi.advanceTimersByTimeAsync(MAX_REOPEN_DELAY);
       await stream.resume();
 
-      expect(context.listen).toHaveBeenCalledTimes(MAX_REFUSALS);
+      expect(context.listen).toHaveBeenCalledTimes(1 + MAX_REFUSALS);
       expect(context.log).toHaveBeenCalledExactlyOnceWith(
         'warn',
         expect.stringContaining('despite authorization'),
