@@ -22,6 +22,8 @@ import {
 import { extendValidators } from './validations/v2025-11-25';
 import { acceptInputRequired } from './validations/v2026-07-28';
 
+import type { AnySchemaObject } from 'ajv';
+
 import type { JsonRpcMessage } from '#jsonrpc';
 
 import type { VersionedValidator } from './validations/types';
@@ -90,8 +92,12 @@ async function createVersionedValidators(
   version: string,
 ): Promise<VersionedValidator> {
   const isStateless = isStatelessVersion(version);
+  const { default: schema } = (await import(
+    `./schemas/${version}/schema.json`,
+    { with: { type: 'json' } }
+  )) as { default: AnySchemaObject };
   const options = {
-    schemas: [await import(`./schemas/${version}/schema.json`)],
+    schemas: [schema],
     strict: false, // Allow unknown formats like uri-template, byte, etc.
     allowUnionTypes: true, // Allow union types in JSON schema
   };
