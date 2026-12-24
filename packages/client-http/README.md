@@ -36,13 +36,13 @@ const client = new McpClient({
 
 ## ✨ Key Features
 
-| Feature                            | @coremcp/client-http | fetch() only |
-| ---------------------------------- | -------------------- | ------------ |
-| 🔌 **Transport abstraction**       | ✅                   | ❌           |
-| 🔐 **OAuth 2.1 authentication**    | ✅                   | ❌           |
-| 🔄 **Automatic token refresh**     | ✅                   | ❌           |
-| 📡 **Server-Sent Events (SSE)**    | ✅                   | ❌           |
-| 🛡️ **Error handling**              | ✅                   | 🔶           |
+| Feature                         | @coremcp/client-http | fetch() only |
+| ------------------------------- | -------------------- | ------------ |
+| 🔌 **Transport abstraction**    | ✅                   | ❌           |
+| 🔐 **OAuth 2.1 authentication** | ✅                   | ❌           |
+| 🔄 **Automatic token refresh**  | ✅                   | ❌           |
+| 📡 **Server-Sent Events (SSE)** | ✅                   | ❌           |
+| 🛡️ **Error handling**           | ✅                   | 🔶           |
 
 _Top 3 reasons you'll love it_
 
