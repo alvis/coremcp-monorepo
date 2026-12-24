@@ -102,8 +102,10 @@ export class TokenRefreshManager {
    * gets valid access token, refreshing if expiring soon
    *
    * returns current token if still valid (not expiring within 5 minutes),
-   * otherwise performs refresh operation to obtain new token before returning
-   * @returns valid access token guaranteed not to be expiring soon
+   * otherwise performs refresh operation to obtain new token before returning.
+   * a token that cannot be refreshed is still good until it expires
+   * @returns valid access token
+   * @throws {Error} when the token has expired and cannot be refreshed
    */
   public async getValidToken(): Promise<string> {
     const now = Date.now();
@@ -119,7 +121,15 @@ export class TokenRefreshManager {
       this.#refreshing = undefined;
     });
 
-    return this.#refreshing;
+    try {
+      return await this.#refreshing;
+    } catch (error) {
+      if (this.#expiresAt > Date.now()) {
+        return this.#accessToken;
+      }
+
+      throw error;
+    }
   }
 
   /**

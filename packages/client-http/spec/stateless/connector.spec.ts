@@ -315,6 +315,62 @@ describe('cl:HttpMcpConnector (without a session)', () => {
     );
   });
 
+  describe('replaced tokens', () => {
+    it('should repeat a request whose token was replaced on the way', async () => {
+      const challenge = {
+        authorizationUrl: 'https://auth.example.com/authorize',
+        codeVerifier: 'verifier',
+        issuer: 'https://auth.example.com',
+        scopes: [],
+        authServerMetadata: {
+          issuer: 'https://auth.example.com',
+          token_endpoint: 'https://auth.example.com/token',
+        },
+        resourceMetadata: { resource: URL },
+      };
+      handleAuthorizationChallenge
+        .mockResolvedValueOnce({ ...challenge, state: 'first' })
+        .mockResolvedValueOnce({ ...challenge, state: 'second' });
+      const tokens = ['old', 'new'];
+      vi.stubGlobal('fetch', async () =>
+        Response.json({ access_token: tokens.shift() }),
+      );
+      const refuse = () =>
+        new Response(null, {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Bearer' },
+        });
+      const submit = async (state: string) =>
+        connector.submitAuthResponse(
+          `https://myapp.com/callback?code=code&state=${state}`,
+        );
+      const { connector, onAuth, received } = setup({
+        'resources/list': refuse,
+        'tools/list': async (request) => {
+          if (request.headers.get('Authorization') === 'Bearer new') {
+            return respond(request, { tools: [] });
+          }
+
+          await submit('second');
+
+          return refuse();
+        },
+      });
+      await connector.connect();
+      await expect(connector.listResources()).rejects.toThrow();
+      await submit('first');
+      await expect(connector.listResources()).rejects.toThrow();
+
+      await expect(connector.listTools()).resolves.toEqual([]);
+
+      expect(listMethods(received).slice(-2)).toEqual([
+        'tools/list',
+        'tools/list',
+      ]);
+      expect(onAuth).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('change notifications', () => {
     it('should listen once the user has authorized', async () => {
       handleAuthorizationChallenge.mockResolvedValue({

@@ -40,16 +40,15 @@ const client = new McpClient({
 | ---------------------------------- | -------------------- | ------------ |
 | 🔌 **Transport abstraction**       | ✅                   | ❌           |
 | 🔐 **OAuth 2.1 authentication**    | ✅                   | ❌           |
-| 🎫 **Dynamic client registration** | ✅                   | ❌           |
 | 🔄 **Automatic token refresh**     | ✅                   | ❌           |
 | 📡 **Server-Sent Events (SSE)**    | ✅                   | ❌           |
 | 🛡️ **Error handling**              | ✅                   | 🔶           |
 
 _Top 3 reasons you'll love it_
 
-- **OAuth 2.1 ready** — Full OAuth support with automatic client registration and token management
+- **OAuth 2.1 ready** — Discovery, PKCE and token refresh for a client you have registered
 - **Seamless integration** — Drop-in HTTP connector for @coremcp/client
-- **Standards compliant** — Implements RFC 7591 (dynamic registration), RFC 7636 (PKCE), and RFC 9728 (resource metadata)
+- **Standards compliant** — Implements RFC 7636 (PKCE), and RFC 9728 (resource metadata)
 
 ---
 

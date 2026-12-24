@@ -174,6 +174,31 @@ describe('fn:discoverFromChallenge', () => {
       'https://auth.example.com/issuer/.well-known/openid-configuration',
     );
   });
+
+  it('should skip a web page where metadata was expected', async () => {
+    const documents = new Map<string, object>([
+      [TEST_CONSTANTS.RESOURCE_METADATA_URL, MOCK_RESOURCE_METADATA],
+      [
+        `${TEST_CONSTANTS.AUTH_SERVER_URL}/.well-known/openid-configuration`,
+        MOCK_AUTH_SERVER_METADATA,
+      ],
+    ]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        documents.has(url)
+          ? Response.json(documents.get(url))
+          : new Response('<html></html>'),
+      ),
+    );
+
+    const { authServerMetadata } = await discoverFromChallenge(
+      SAMPLE_AUTH_HEADERS.BASIC_BEARER,
+      TARGET,
+    );
+
+    expect(authServerMetadata).toEqual(MOCK_AUTH_SERVER_METADATA);
+  });
 });
 
 describe('fn:createAuthorizationUrl', () => {
