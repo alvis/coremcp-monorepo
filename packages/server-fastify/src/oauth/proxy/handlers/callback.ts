@@ -12,7 +12,7 @@ import { decodeProxyState, ProxyStateError } from '../state';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { AuthCodeMapping, ProxyStorageAdapter } from '../adapter';
-import type { ProxyHandlerContext } from '../config';
+import type { ProxyResponseContext } from '../config';
 import type { ProxyState } from '../state';
 
 // CONSTANTS //
@@ -35,6 +35,8 @@ interface CallbackQueryWire {
   error_description?: string;
   /** OAuth error URI */
   error_uri?: string;
+  /** issuer the response comes from (RFC 9207) */
+  iss?: string;
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
@@ -47,11 +49,16 @@ interface CallbackQueryWire {
  * @param grant authorization granted by the external AS
  * @param grant.code authorization code from external AS
  * @param grant.proxyState decoded proxy state containing original client info
+ * @param grant.issuer issuer the proxy presents itself as
  */
 async function storeAndRedirect(
   reply: FastifyReply,
   storage: ProxyStorageAdapter,
-  { code, proxyState }: { code: string; proxyState: ProxyState },
+  {
+    code,
+    proxyState,
+    issuer,
+  }: { code: string; proxyState: ProxyState; issuer: string },
 ): Promise<void> {
   const now = Date.now();
   const authCodeMapping: AuthCodeMapping = {
@@ -69,6 +76,7 @@ async function storeAndRedirect(
   // redirect to original client with authorization code
   const clientUrl = new URL(proxyState.redirectUri);
   clientUrl.searchParams.set('code', code);
+  clientUrl.searchParams.set('iss', issuer);
 
   if (proxyState.originalState) {
     clientUrl.searchParams.set('state', proxyState.originalState);
@@ -86,12 +94,13 @@ async function storeAndRedirect(
  * @param context proxy configuration and storage the handler works with
  * @param context.config OAuth proxy configuration
  * @param context.storage proxy storage adapter
+ * @param context.baseUrl issuer the proxy presents itself as
  */
 export async function handleCallback(
   // eslint-disable-next-line @typescript-eslint/naming-convention -- OAuth wire format uses snake_case parameters per RFC 6749
   request: FastifyRequest<{ Querystring: CallbackQueryWire }>,
   reply: FastifyReply,
-  { config, storage }: ProxyHandlerContext,
+  { config, storage, baseUrl }: ProxyResponseContext,
 ): Promise<void> {
   const query = request.query;
   const stateParam = query.state;
@@ -124,11 +133,24 @@ export async function handleCallback(
     throw stateError;
   }
 
+  // a response of another server must not be used, not even its error (RFC 9207)
+  if (query.iss !== undefined && query.iss !== config.externalAS.issuer) {
+    sendErrorRedirect(reply, proxyState.redirectUri, {
+      error: 'server_error',
+      description: 'Authorization response comes from an unexpected issuer',
+      issuer: baseUrl,
+      state: proxyState.originalState,
+    });
+
+    return;
+  }
+
   // if external AS returned an error, forward it to the original client
   if (query.error) {
     sendErrorRedirect(reply, proxyState.redirectUri, {
       error: query.error,
       description: query.error_description ?? 'Authorization failed',
+      issuer: baseUrl,
       state: proxyState.originalState,
     });
 
@@ -140,6 +162,7 @@ export async function handleCallback(
     sendErrorRedirect(reply, proxyState.redirectUri, {
       error: 'server_error',
       description: 'Missing authorization code from authorization server',
+      issuer: baseUrl,
       state: proxyState.originalState,
     });
 
@@ -147,5 +170,9 @@ export async function handleCallback(
   }
 
   // store auth code mapping and redirect to original client
-  await storeAndRedirect(reply, storage, { code: query.code, proxyState });
+  await storeAndRedirect(reply, storage, {
+    code: query.code,
+    proxyState,
+    issuer: baseUrl,
+  });
 }

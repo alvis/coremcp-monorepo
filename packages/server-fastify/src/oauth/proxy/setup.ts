@@ -316,7 +316,7 @@ function registerRoutes(
   const { storage } = proxyConfig;
 
   // get bound handlers for authorization flow
-  const handlers = createProxyHandlers(proxyConfig, storage);
+  const handlers = createProxyHandlers(proxyConfig, storage, getBaseUrl);
 
   void fastify.register(async (instance) => {
     // local client management //

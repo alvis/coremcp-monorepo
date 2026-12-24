@@ -76,6 +76,7 @@ function registerProxyRoutes(
     await handleAuthorize(req as Parameters<typeof handleAuthorize>[0], reply, {
       config,
       storage,
+      baseUrl,
     });
   });
 
@@ -83,6 +84,7 @@ function registerProxyRoutes(
     await handleCallback(req as Parameters<typeof handleCallback>[0], reply, {
       config,
       storage,
+      baseUrl,
     });
   });
 

@@ -58,6 +58,8 @@ export interface BearerChallenge {
   authzServer?: string;
   /** required scope for the resource */
   scope?: string;
+  /** address of the resource metadata, where clients find the authorization server (RFC 9728) */
+  resourceMetadata?: string;
 }
 
 /**
@@ -75,6 +77,7 @@ export function buildWWWAuthenticateHeader(
     errorDescription,
     authzServer,
     scope,
+    resourceMetadata,
   } = challenge;
   const parts = [`Bearer realm="${realm}"`];
 
@@ -90,6 +93,10 @@ export function buildWWWAuthenticateHeader(
 
   if (scope) {
     parts.push(`scope="${scope}"`);
+  }
+
+  if (resourceMetadata) {
+    parts.push(`resource_metadata="${resourceMetadata}"`);
   }
 
   if (authzServer) {
