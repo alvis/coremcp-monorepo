@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 
 import {
   JSONRPC_VERSION,
-  LATEST_PROTOCOL_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
   MCP_ERROR_CODES,
 } from '@coremcp/protocol';
 
@@ -316,7 +316,7 @@ export async function createRawStdioSession(): Promise<RawStdioSession> {
   const session = new RawStdioSession();
 
   await session.send('initialize', {
-    protocolVersion: LATEST_PROTOCOL_VERSION,
+    protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
     capabilities: {
       roots: { listChanged: true },
       sampling: { context: {}, tools: {} },

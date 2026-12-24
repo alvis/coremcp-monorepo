@@ -3,7 +3,7 @@ import { jsonifyError, Session } from '@coremcp/core';
 import {
   getVersionedValidators,
   JSONRPC_VERSION,
-  SUPPORTED_PROTOCOL_VERSIONS,
+  SESSION_PROTOCOL_VERSIONS,
   negotiateProtocolVersion,
 } from '@coremcp/protocol';
 
@@ -146,7 +146,7 @@ export class McpServer {
     // negotiate protocol version - use the highest supported version that the server support if unmatched
     const negotiatedVersion = negotiateProtocolVersion(
       params.protocolVersion,
-      SUPPORTED_PROTOCOL_VERSIONS,
+      SESSION_PROTOCOL_VERSIONS,
     );
 
     // generate session ID using custom generator or default

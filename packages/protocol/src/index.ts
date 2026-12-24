@@ -7,13 +7,16 @@ export type {
   JsonValue,
 } from '#json';
 
-export { SUPPORTED_PROTOCOL_VERSIONS } from '#constants';
-
 export {
-  JSONRPC_VERSION,
-  JsonRpcError,
   LATEST_PROTOCOL_VERSION,
-} from '#jsonrpc';
+  LATEST_SESSION_PROTOCOL_VERSION,
+  META_KEYS,
+  SESSION_PROTOCOL_VERSIONS,
+  STATELESS_PROTOCOL_VERSIONS,
+  SUPPORTED_PROTOCOL_VERSIONS,
+} from '#constants';
+
+export { JSONRPC_VERSION, JsonRpcError } from '#jsonrpc';
 export type {
   JsonRpcErrorData,
   JsonRpcErrorEnvelope,
@@ -46,6 +49,26 @@ export type {
 } from '#primitives';
 
 export type { InitializeRequest, InitializeResult, PingRequest } from '#core';
+
+export type { CacheHint } from '#caching';
+
+export type { DiscoverRequest, DiscoverResult } from '#discovery';
+
+export type {
+  InputRequest,
+  InputRequests,
+  InputRequiredResult,
+  InputResponse,
+  InputResponseParams,
+  InputResponses,
+} from '#input-required';
+
+export type {
+  SubscriptionFilter,
+  SubscriptionsAcknowledgedNotification,
+  SubscriptionsListenRequest,
+  SubscriptionsListenResult,
+} from '#subscriptions';
 
 export type {
   CallToolMessage,

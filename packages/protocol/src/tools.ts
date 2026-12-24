@@ -3,7 +3,9 @@
  * @see https://modelcontextprotocol.io/specification/2025-11-25/server/tools
  */
 
+import type { CacheHint } from '#caching';
 import type { ContentBlock } from '#content';
+import type { InputResponseParams } from '#input-required';
 import type { JsonifibleObject, JsonifibleValue } from '#json';
 import type { JsonRpcRequestData, JsonRpcResultData } from '#jsonrpc';
 import type { Cursor, Icon, JsonSchema } from '#primitives';
@@ -68,7 +70,7 @@ export interface ListToolsRequest extends JsonRpcRequestData {
  * server response containing available tools and optional pagination continuation _(since 2024-11-05)_
  * @see https://modelcontextprotocol.io/specification/2025-11-25/server/tools#listing-tools
  */
-export interface ListToolsResult extends JsonRpcResultData {
+export interface ListToolsResult extends JsonRpcResultData, Partial<CacheHint> {
   /** cursor for fetching additional results if more are available */
   nextCursor?: Cursor;
   /** array of tools available from this server */
@@ -83,7 +85,7 @@ export interface CallToolRequest extends JsonRpcRequestData {
   /** JSON-RPC method name for calling tools */
   method: 'tools/call';
   /** parameters specifying which tool to call and how */
-  params: {
+  params: InputResponseParams & {
     /** task augmentation request metadata */
     task?: {
       ttl?: number;
@@ -104,8 +106,8 @@ export interface CallToolResult extends JsonRpcResultData {
   content: ContentBlock[];
   /** whether the tool execution resulted in an error */
   isError?: boolean;
-  /** structured results matching the tool's output schema _(since 2025-06-18)_ */
-  structuredContent?: Record<string, JsonifibleValue>;
+  /** structured results matching the tool's output schema, an object until 2026-07-28 _(since 2025-06-18)_ */
+  structuredContent?: JsonifibleValue;
   /** optional metadata for protocol-level extensions */
   _meta?: JsonifibleObject;
 }

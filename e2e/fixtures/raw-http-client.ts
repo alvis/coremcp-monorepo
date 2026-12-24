@@ -6,7 +6,10 @@
  * and task lifecycle over HTTP.
  */
 
-import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 
 import { CLIENT_INFO } from './index';
 import { buildMessage, unwrapResult } from './raw-message';
@@ -191,7 +194,7 @@ export class RawHttpSession {
       headers: {
         'Content-Type': JSON_CONTENT_TYPE,
         'Accept': `${JSON_CONTENT_TYPE}, ${SSE_ACCEPT}`,
-        'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
+        'MCP-Protocol-Version': LATEST_SESSION_PROTOCOL_VERSION,
         ...this.#sessionHeader,
       },
       body,
@@ -212,7 +215,7 @@ export async function createRawHttpSession(
   const session = new RawHttpSession(mcpEndpoint);
 
   await session.send('initialize', {
-    protocolVersion: LATEST_PROTOCOL_VERSION,
+    protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
     capabilities: {
       roots: { listChanged: true },
       sampling: { context: {}, tools: {} },

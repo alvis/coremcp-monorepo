@@ -7,7 +7,10 @@
 
 import { spawn } from 'node:child_process';
 
-import { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import {
@@ -154,7 +157,7 @@ describe('server-transport-stdio / ping', () => {
           id: 1,
           method: 'initialize',
           params: {
-            protocolVersion: LATEST_PROTOCOL_VERSION,
+            protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
             capabilities: {},
             clientInfo: CLIENT_INFO,
           },

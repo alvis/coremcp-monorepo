@@ -2,11 +2,13 @@
 
 This document lists all known JSON-RPC methods defined in the Model Context Protocol (MCP) specification.
 
+From 2026-07-28 on, every request carries its protocol version and client capabilities in `_meta`, and every result has a `resultType`. The methods a server used to send to the client arrive inside an `input_required` result instead.
+
 TypeScript interfaces for all methods are available in [`src/methods/`](./src/methods/).
 
 ## Client-to-Server Methods
 
-### initialize _(since 2024-11-05)_
+### initialize _(since 2024-11-05, removed in 2026-07-28)_
 
 Establishes initial connection and protocol negotiation between client and server.
 
@@ -27,7 +29,7 @@ Establishes initial connection and protocol negotiation between client and serve
 
 ---
 
-### ping _(since 2024-11-05)_
+### ping _(since 2024-11-05, removed in 2026-07-28)_
 
 Simple health check to verify connection status.
 
@@ -89,7 +91,7 @@ Read the contents of a specific resource.
 
 ---
 
-### resources/subscribe _(since 2024-11-05)_
+### resources/subscribe _(since 2024-11-05, removed in 2026-07-28)_
 
 Subscribe to updates for a specific resource.
 
@@ -103,7 +105,7 @@ Subscribe to updates for a specific resource.
 
 ---
 
-### resources/unsubscribe _(since 2024-11-05)_
+### resources/unsubscribe _(since 2024-11-05, removed in 2026-07-28)_
 
 Cancel subscription to resource updates.
 
@@ -206,7 +208,7 @@ Request autocompletion for arguments.
 
 ---
 
-### logging/setLevel _(since 2024-11-05)_
+### logging/setLevel _(since 2024-11-05, removed in 2026-07-28)_
 
 Set logging level for server messages.
 
@@ -217,6 +219,37 @@ Set logging level for server messages.
 - `level` (LoggingLevel): Desired logging level
 
 **Response:** Empty result
+
+---
+
+### server/discover _(since 2026-07-28)_
+
+Ask what a server supports. Replaces the `initialize` handshake.
+
+**Documentation:** [Server - Discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
+
+**Parameters:** None beyond the request metadata in `_meta`
+
+**Response:**
+
+- `supportedVersions` (array): Protocol versions the client may choose from
+- `capabilities` (ServerCapabilities): Server's supported capabilities
+- `instructions` (string, optional): Usage instructions for the server
+- `ttlMs` (number) and `cacheScope` (string): Caching hint
+
+---
+
+### subscriptions/listen _(since 2026-07-28)_
+
+Open a stream of change notifications. Replaces `resources/subscribe` and the HTTP GET stream.
+
+**Documentation:** [Patterns - Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+
+**Parameters:**
+
+- `notifications` (SubscriptionFilter): Notifications wanted on the stream
+
+**Response:** Empty result, sent only when the server ends the stream
 
 ---
 
@@ -289,7 +322,7 @@ Request additional user input via client.
 
 ## Bidirectional Methods
 
-### tasks/get _(since 2025-11-25, experimental)_
+### tasks/get _(since 2025-11-25, removed in 2026-07-28, experimental)_
 
 Retrieve the latest status for a task created by a task-augmented request.
 
@@ -311,7 +344,7 @@ Retrieve the latest status for a task created by a task-augmented request.
 
 ---
 
-### tasks/result _(since 2025-11-25, experimental)_
+### tasks/result _(since 2025-11-25, removed in 2026-07-28, experimental)_
 
 Retrieve the final payload for a completed task.
 
@@ -327,7 +360,7 @@ Retrieve the final payload for a completed task.
 
 ---
 
-### tasks/list _(since 2025-11-25, experimental)_
+### tasks/list _(since 2025-11-25, removed in 2026-07-28, experimental)_
 
 List tasks visible to the current MCP peer.
 
@@ -344,7 +377,7 @@ List tasks visible to the current MCP peer.
 
 ---
 
-### tasks/cancel _(since 2025-11-25, experimental)_
+### tasks/cancel _(since 2025-11-25, removed in 2026-07-28, experimental)_
 
 Request cancellation for a previously created task.
 
@@ -368,7 +401,7 @@ Request cancellation for a previously created task.
 
 ## Client-to-Server Notifications
 
-### notifications/initialized _(since 2024-11-05)_
+### notifications/initialized _(since 2024-11-05, removed in 2026-07-28)_
 
 Sent from client to server after initialization is complete.
 
@@ -378,7 +411,7 @@ Sent from client to server after initialization is complete.
 
 ---
 
-### notifications/roots/list_changed _(since 2024-11-05)_
+### notifications/roots/list_changed _(since 2024-11-05, removed in 2026-07-28)_
 
 Client notification that roots list has changed.
 
@@ -446,7 +479,7 @@ Server log message notification to client.
 
 ---
 
-### notifications/elicitation/complete _(since 2025-11-25)_
+### notifications/elicitation/complete _(since 2025-11-25, removed in 2026-07-28)_
 
 Server notification that a URL-based elicitation flow finished outside the JSON-RPC response channel.
 
@@ -455,6 +488,18 @@ Server notification that a URL-based elicitation flow finished outside the JSON-
 **Parameters:**
 
 - `elicitationId` (string): Identifier from the original URL mode `elicitation/create` request
+
+---
+
+### notifications/subscriptions/acknowledged _(since 2026-07-28)_
+
+First message on a `subscriptions/listen` stream.
+
+**Documentation:** [Patterns - Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+
+**Parameters:**
+
+- `notifications` (SubscriptionFilter): Part of the requested filter the server honours
 
 ---
 
@@ -488,7 +533,7 @@ Progress update for long-running requests. Can be sent by either client or serve
 
 ---
 
-### notifications/tasks/status _(since 2025-11-25, experimental)_
+### notifications/tasks/status _(since 2025-11-25, removed in 2026-07-28, experimental)_
 
 Task status change notification for peers that support push-style task updates.
 

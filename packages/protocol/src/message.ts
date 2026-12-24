@@ -1,6 +1,8 @@
 import type { CompleteRequest, CompleteResult } from '#completions';
 import type { InitializeRequest, InitializeResult, PingRequest } from '#core';
+import type { DiscoverRequest, DiscoverResult } from '#discovery';
 import type { ElicitRequest, ElicitResult } from '#elicitation';
+import type { InputRequiredResult } from '#input-required';
 import type { SetLevelRequest } from '#logging';
 import type {
   CancelledNotification,
@@ -34,6 +36,11 @@ import type {
 } from '#resources';
 import type { ListRootsRequest, ListRootsResult } from '#roots';
 import type { CreateMessageRequest, CreateMessageResult } from '#sampling';
+import type {
+  SubscriptionsAcknowledgedNotification,
+  SubscriptionsListenRequest,
+  SubscriptionsListenResult,
+} from '#subscriptions';
 import type {
   CancelTaskRequest,
   CancelTaskResult,
@@ -73,7 +80,9 @@ export type McpClientRequest =
   | GetTaskRequest
   | GetTaskPayloadRequest
   | ListTasksRequest
-  | CancelTaskRequest;
+  | CancelTaskRequest
+  | DiscoverRequest
+  | SubscriptionsListenRequest;
 
 /** union of all possible server-initiated requests to a client */
 export type McpServerRequest =
@@ -98,6 +107,9 @@ export type McpServerReply =
   | GetTaskPayloadResult
   | ListTasksResult
   | CancelTaskResult
+  | DiscoverResult
+  | SubscriptionsListenResult
+  | InputRequiredResult
   | EmptyResult;
 
 /** union of all possible client response types */
@@ -116,6 +128,7 @@ export type McpServerNotification =
   | LoggingMessageNotification
   | ElicitationCompleteNotification
   | TaskStatusNotification
+  | SubscriptionsAcknowledgedNotification
   | McpBidirectionalNotification;
 
 /** union of all possible client-to-server notifications */

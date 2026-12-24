@@ -1,5 +1,12 @@
 import type { JsonifibleObject, JsonifibleValue } from '#json';
-import type { ProgressToken, RequestId, JsonSchema } from '#primitives';
+import type {
+  ClientCapabilities,
+  Implementation,
+  JsonSchema,
+  McpLogLevel,
+  ProgressToken,
+  RequestId,
+} from '#primitives';
 
 /** any valid JSON-RPC object that can be decoded off the wire, or encoded to be sent */
 export type JsonRpcMessage =
@@ -7,9 +14,6 @@ export type JsonRpcMessage =
   | JsonRpcNotificationEnvelope
   | JsonRpcResponseEnvelope
   | JsonRpcErrorEnvelope;
-
-/** latest protocol version supported by this implementation */
-export const LATEST_PROTOCOL_VERSION = '2025-11-25';
 
 /** JSON-RPC version identifier */
 export const JSONRPC_VERSION = '2.0';
@@ -29,6 +33,14 @@ export type JsonRpcRequestData = {
     'io.modelcontextprotocol/related-task'?: {
       taskId: string;
     };
+    /** protocol version this request is written for _(since 2026-07-28)_ */
+    'io.modelcontextprotocol/protocolVersion'?: string;
+    /** name and version of the client _(since 2026-07-28)_ */
+    'io.modelcontextprotocol/clientInfo'?: Implementation;
+    /** capabilities the client offers for this request _(since 2026-07-28)_ */
+    'io.modelcontextprotocol/clientCapabilities'?: ClientCapabilities;
+    /** lowest severity of log messages wanted for this request _(since 2026-07-28)_ */
+    'io.modelcontextprotocol/logLevel'?: McpLogLevel;
     /* eslint-enable @typescript-eslint/naming-convention */
   };
   [key: string]: JsonifibleValue;
@@ -49,6 +61,10 @@ export type JsonRpcResultData = {
    * see [specification/2025-11-25/basic/index#general-fields] for notes on _meta usage.
    */
   _meta?: JsonifibleObject;
+  /**
+   * whether the result is final (`complete`) or asks the client to repeat the request with more input (`input_required`) _(since 2026-07-28)_
+   */
+  resultType?: string;
   [key: string]: JsonifibleValue;
 };
 

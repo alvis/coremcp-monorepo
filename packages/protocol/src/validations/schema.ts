@@ -2,6 +2,7 @@ import type { Ajv } from 'ajv';
 
 import type { CompleteRequest, CompleteResult } from '#completions';
 import type { InitializeRequest, InitializeResult, PingRequest } from '#core';
+import type { DiscoverRequest, DiscoverResult } from '#discovery';
 import type { ElicitRequest, ElicitResult } from '#elicitation';
 import type { JsonRpcMessage } from '#jsonrpc';
 import type { SetLevelRequest } from '#logging';
@@ -36,6 +37,11 @@ import type {
 } from '#resources';
 import type { ListRootsRequest, ListRootsResult } from '#roots';
 import type { CreateMessageRequest, CreateMessageResult } from '#sampling';
+import type {
+  SubscriptionsAcknowledgedNotification,
+  SubscriptionsListenRequest,
+  SubscriptionsListenResult,
+} from '#subscriptions';
 import type {
   CancelTaskRequest,
   CancelTaskResult,
@@ -73,7 +79,10 @@ export function createMessageValidator<M>(
   name: string,
 ): MessageValidator<M> {
   return (message: JsonRpcMessage): M => {
-    const verify = ajv.getSchema(`#/definitions/${name}`);
+    // schemas moved from draft-07 definitions to 2020-12 $defs in 2026-07-28
+    const verify =
+      ajv.getSchema(`#/definitions/${name}`) ??
+      ajv.getSchema(`#/$defs/${name}`);
 
     if (!verify) {
       throw new Error(`Message type ${name} isn't supported in v${version}`);
@@ -149,6 +158,10 @@ export function createRequestValidators(
       version,
       'tasks/cancel',
     ),
+    'server/discover': createValidator<DiscoverRequest>('DiscoverRequest'),
+    'subscriptions/listen': createValidator<SubscriptionsListenRequest>(
+      'SubscriptionsListenRequest',
+    ),
   };
 }
 
@@ -199,6 +212,10 @@ export function createResultValidators(
     'tasks/cancel': createUnsupportedValidator<CancelTaskResult>(
       version,
       'tasks/cancel',
+    ),
+    'server/discover': createValidator<DiscoverResult>('DiscoverResult'),
+    'subscriptions/listen': createValidator<SubscriptionsListenResult>(
+      'SubscriptionsListenResult',
     ),
   };
 }
@@ -258,6 +275,10 @@ export function createNotificationValidators(
       createUnsupportedValidator<TaskStatusNotification>(
         version,
         'notifications/tasks/status',
+      ),
+    'notifications/subscriptions/acknowledged':
+      createValidator<SubscriptionsAcknowledgedNotification>(
+        'SubscriptionsAcknowledgedNotification',
       ),
   };
 }

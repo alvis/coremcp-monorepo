@@ -136,8 +136,8 @@ export interface ElicitRequest extends JsonRpcRequestData {
         task?: {
           ttl?: number;
         };
-        /** opaque identifier for this elicitation */
-        elicitationId: string;
+        /** opaque identifier for this elicitation _(2025-11-25 only)_ */
+        elicitationId?: string;
         /** URL the user should open */
         url: string;
       };

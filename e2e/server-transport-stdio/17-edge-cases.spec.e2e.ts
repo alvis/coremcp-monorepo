@@ -407,7 +407,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
 
       const { spawn } = await import('node:child_process');
       const { getStdioServerConfig } = await import('../fixtures/index');
-      const { JSONRPC_VERSION, LATEST_PROTOCOL_VERSION } =
+      const { JSONRPC_VERSION, LATEST_SESSION_PROTOCOL_VERSION } =
         await import('@coremcp/protocol');
 
       const config = getStdioServerConfig();
@@ -524,7 +524,7 @@ describe('server-transport-stdio / 17-edge-cases', () => {
       try {
         // step 1: perform the initialization handshake
         const initResponse = await sendAndWait(1, 'initialize', {
-          protocolVersion: LATEST_PROTOCOL_VERSION,
+          protocolVersion: LATEST_SESSION_PROTOCOL_VERSION,
           capabilities: { roots: { listChanged: true } },
           clientInfo: { name: 'e2e-edge-001', version: '1.0.0' },
         });
