@@ -7,7 +7,10 @@
 
 import { spawn } from 'node:child_process';
 
-import { JSONRPC_VERSION, LATEST_SESSION_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import {

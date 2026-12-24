@@ -6,7 +6,10 @@
  * and task lifecycle over HTTP.
  */
 
-import { JSONRPC_VERSION, LATEST_SESSION_PROTOCOL_VERSION } from '@coremcp/protocol';
+import {
+  JSONRPC_VERSION,
+  LATEST_SESSION_PROTOCOL_VERSION,
+} from '@coremcp/protocol';
 
 import { CLIENT_INFO } from './index';
 import { buildMessage, unwrapResult } from './raw-message';
