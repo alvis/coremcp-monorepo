@@ -91,7 +91,7 @@ export function interceptWithAbortMidStream(
 export function createInterceptedFetch(
   agent: MockAgent,
 ): typeof globalThis.fetch {
-  return (input, init) => {
+  return async (input, init) => {
     // strip the incompatible dispatcher type from global RequestInit
     // before forwarding to undici, which uses its own Dispatcher type
     const { dispatcher: _, ...options } = { ...init };

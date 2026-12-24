@@ -6,20 +6,21 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
 
 ## 15.1 Protected Resource Metadata Discovery
 
-| Field | Value |
-|-------|-------|
-| **ID** | `AUTH-001` |
-| **Since** | 2025-06-18 |
-| **Transport** | HTTP |
-| **Direction** | Client -> Server |
-| **Capabilities** | None (transport-level, pre-initialization) |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                                      |
+| --------------------- | ------------------------------------------ |
+| **ID**                | `AUTH-001`                                 |
+| **Since**             | 2025-06-18                                 |
+| **Transport**         | HTTP                                       |
+| **Direction**         | Client -> Server                           |
+| **Capabilities**      | None (transport-level, pre-initialization) |
+| **Existing Coverage** | :x: NONE                                   |
 
 **Preconditions:** Client attempts to access a protected MCP server over HTTP without valid credentials.
 
 **Message Sequence:**
 
 1. **Client -> Server**: HTTP POST to MCP endpoint (no auth token)
+
    ```http
    POST /mcp HTTP/1.1
    Host: resource.example.com
@@ -29,12 +30,14 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 2. **Server -> Client**: 401 Unauthorized with resource metadata URL
+
    ```http
    HTTP/1.1 401 Unauthorized
    WWW-Authenticate: Bearer resource_metadata="https://resource.example.com/.well-known/oauth-protected-resource"
    ```
 
 3. **Client -> Metadata URL**: GET protected resource metadata
+
    ```http
    GET /.well-known/oauth-protected-resource HTTP/1.1
    Host: resource.example.com
@@ -51,11 +54,13 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 **Error Cases:**
+
 - Metadata URL returns 404 -> Client tries `.well-known/oauth-protected-resource` at server root
 - Metadata document is malformed -> Client should fail with descriptive error
 - No `authorization_servers` in metadata -> Client cannot proceed with OAuth
 
 **Edge Cases:**
+
 - The `resource_metadata` URL in `WWW-Authenticate` is optional; client MUST support fallback discovery
 - Fallback order: `resource_metadata` header value, then `.well-known/oauth-protected-resource` at the server path, then at root
 - The resource metadata document follows RFC 9728
@@ -64,32 +69,35 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
 
 ## 15.2 Authorization Server Metadata Discovery
 
-| Field | Value |
-|-------|-------|
-| **ID** | `AUTH-002` |
-| **Since** | 2025-06-18 |
-| **Transport** | HTTP |
-| **Direction** | Client -> Authorization Server |
-| **Capabilities** | None (transport-level) |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                          |
+| --------------------- | ------------------------------ |
+| **ID**                | `AUTH-002`                     |
+| **Since**             | 2025-06-18                     |
+| **Transport**         | HTTP                           |
+| **Direction**         | Client -> Authorization Server |
+| **Capabilities**      | None (transport-level)         |
+| **Existing Coverage** | :x: NONE                       |
 
 **Preconditions:** Client has obtained the `authorization_servers` URL from protected resource metadata (AUTH-001).
 
 **Message Sequence:**
 
 1. **Client -> Auth Server**: Discover OAuth metadata (try path-specific first)
+
    ```http
    GET /.well-known/oauth-authorization-server/mcp HTTP/1.1
    Host: auth.example.com
    ```
 
 2. If 404, **Client -> Auth Server**: Try root-level OAuth metadata
+
    ```http
    GET /.well-known/oauth-authorization-server HTTP/1.1
    Host: auth.example.com
    ```
 
 3. If 404, **Client -> Auth Server**: Try OpenID Connect discovery
+
    ```http
    GET /.well-known/openid-configuration HTTP/1.1
    Host: auth.example.com
@@ -111,10 +119,12 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 **Error Cases:**
+
 - All metadata endpoints return 404 -> Client cannot discover authorization server
 - Metadata is missing required endpoints -> Client should fail with descriptive error
 
 **Edge Cases:**
+
 - Client MUST try endpoints in order: path-specific, root, OpenID
 - `registration_endpoint` is optional; only present if server supports dynamic client registration
 - `code_challenge_methods_supported` MUST include `S256` (OAuth 2.1 requirement)
@@ -123,34 +133,38 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
 
 ## 15.3 Client Registration
 
-| Field | Value |
-|-------|-------|
-| **ID** | `AUTH-003` |
-| **Since** | 2025-06-18 |
-| **Transport** | HTTP |
-| **Direction** | Client -> Authorization Server |
-| **Capabilities** | None (transport-level) |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                          |
+| --------------------- | ------------------------------ |
+| **ID**                | `AUTH-003`                     |
+| **Since**             | 2025-06-18                     |
+| **Transport**         | HTTP                           |
+| **Direction**         | Client -> Authorization Server |
+| **Capabilities**      | None (transport-level)         |
+| **Existing Coverage** | :x: NONE                       |
 
 **Preconditions:** Client has discovered authorization server metadata (AUTH-002) and needs to register as an OAuth client.
 
 **Three registration approaches (in priority order):**
 
 **Approach 1: Pre-registered Client**
+
 - Client already has a `client_id` and optional `client_secret` from out-of-band configuration
 - No registration step needed; proceed directly to authorization (AUTH-004)
 
 **Approach 2: Client ID Metadata Documents (since 2025-11-25)**
+
 - Client's `client_id` is an HTTPS URL pointing to a metadata document
 - Authorization server fetches the URL to retrieve client metadata
 - No explicit registration call needed
 
 1. Client sets `client_id` to its metadata document URL:
+
    ```
    client_id=https://myapp.example.com/.well-known/oauth-client
    ```
 
 2. Authorization server fetches the URL:
+
    ```http
    GET /.well-known/oauth-client HTTP/1.1
    Host: myapp.example.com
@@ -169,7 +183,9 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 **Approach 3: Dynamic Registration (RFC 7591)**
+
 1. **Client -> Auth Server**: Register client
+
    ```http
    POST /register HTTP/1.1
    Host: auth.example.com
@@ -197,11 +213,13 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 **Error Cases:**
+
 - Dynamic registration not supported (no `registration_endpoint`) -> Client must use another approach
 - Registration denied -> 400/403 response with error details
 - Client metadata document URL not reachable -> Authorization server rejects the client
 
 **Edge Cases:**
+
 - Client SHOULD persist registration credentials for reuse across sessions
 - Dynamic registration may return a `client_secret` even if not requested
 - Client ID Metadata Documents approach is preferred since 2025-11-25 for public clients
@@ -210,26 +228,28 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
 
 ## 15.4 OAuth 2.1 Authorization Code + PKCE
 
-| Field | Value |
-|-------|-------|
-| **ID** | `AUTH-004` |
-| **Since** | 2025-06-18 |
-| **Transport** | HTTP |
-| **Direction** | Client -> Authorization Server -> Client |
-| **Capabilities** | None (transport-level) |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                                    |
+| --------------------- | ---------------------------------------- |
+| **ID**                | `AUTH-004`                               |
+| **Since**             | 2025-06-18                               |
+| **Transport**         | HTTP                                     |
+| **Direction**         | Client -> Authorization Server -> Client |
+| **Capabilities**      | None (transport-level)                   |
+| **Existing Coverage** | :x: NONE                                 |
 
 **Preconditions:** Client has registered (AUTH-003) and has authorization server metadata (AUTH-002).
 
 **Message Sequence:**
 
 1. **Client**: Generate PKCE code verifier and challenge
+
    ```
    code_verifier = random(43-128 chars, unreserved charset)
    code_challenge = BASE64URL(SHA256(code_verifier))
    ```
 
 2. **Client -> User Agent**: Redirect to authorization endpoint
+
    ```
    https://auth.example.com/authorize?
      response_type=code&
@@ -245,11 +265,13 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
 3. **User Agent**: User authenticates and grants consent
 
 4. **Authorization Server -> Client**: Redirect back with authorization code
+
    ```
    http://localhost:3100/callback?code=AUTH_CODE_123&state=random-state-value
    ```
 
 5. **Client -> Auth Server**: Exchange code for tokens
+
    ```http
    POST /token HTTP/1.1
    Host: auth.example.com
@@ -264,6 +286,7 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 6. **Auth Server -> Client**: Token response
+
    ```json
    {
      "access_token": "eyJ...",
@@ -285,12 +308,14 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 **Error Cases:**
+
 - `state` parameter mismatch on callback -> CSRF detected, abort authorization
 - Authorization code expired -> Request new authorization
 - Invalid `code_verifier` -> Token endpoint returns 400 `invalid_grant`
 - `resource` parameter missing -> Token may not be bound to the correct audience (RFC 8707)
 
 **Edge Cases:**
+
 - PKCE is REQUIRED in OAuth 2.1 (not optional as in OAuth 2.0)
 - `resource` parameter (RFC 8707) MUST be included to bind the token to the MCP server
 - Client SHOULD store `refresh_token` securely for later token refresh (AUTH-005)
@@ -300,32 +325,35 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
 
 ## 15.5 Token Refresh
 
-| Field | Value |
-|-------|-------|
-| **ID** | `AUTH-005` |
-| **Since** | 2025-06-18 |
-| **Transport** | HTTP |
-| **Direction** | Client -> Authorization Server |
-| **Capabilities** | None (transport-level) |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                          |
+| --------------------- | ------------------------------ |
+| **ID**                | `AUTH-005`                     |
+| **Since**             | 2025-06-18                     |
+| **Transport**         | HTTP                           |
+| **Direction**         | Client -> Authorization Server |
+| **Capabilities**      | None (transport-level)         |
+| **Existing Coverage** | :x: NONE                       |
 
 **Preconditions:** Client has a valid `refresh_token` from a prior authorization (AUTH-004).
 
 **Message Sequence:**
 
 1. **Client -> MCP Server**: Request with expired access token
+
    ```http
    POST /mcp HTTP/1.1
    Authorization: Bearer expired-token
    ```
 
 2. **MCP Server -> Client**: 401 Unauthorized
+
    ```http
    HTTP/1.1 401 Unauthorized
    WWW-Authenticate: Bearer error="invalid_token"
    ```
 
 3. **Client -> Auth Server**: Refresh token request
+
    ```http
    POST /token HTTP/1.1
    Host: auth.example.com
@@ -338,6 +366,7 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 4. **Auth Server -> Client**: New token response
+
    ```json
    {
      "access_token": "eyJ-new-token...",
@@ -355,10 +384,12 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 **Error Cases:**
+
 - Refresh token expired or revoked -> 400 `invalid_grant`; must re-authorize from scratch (AUTH-004)
 - Refresh token rotation: new `refresh_token` in response replaces old one; using old one again fails
 
 **Edge Cases:**
+
 - Client SHOULD proactively refresh before token expires (check `expires_in`)
 - Auth server MAY rotate refresh tokens (one-time use)
 - Client MUST store the new `refresh_token` if provided in the response
@@ -368,20 +399,21 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
 
 ## 15.6 Scope Challenge -- Step-Up Authorization
 
-| Field | Value |
-|-------|-------|
-| **ID** | `AUTH-006` |
-| **Since** | 2025-11-25 |
-| **Transport** | HTTP |
-| **Direction** | Client -> Server -> Authorization Server |
-| **Capabilities** | None (transport-level) |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                                    |
+| --------------------- | ---------------------------------------- |
+| **ID**                | `AUTH-006`                               |
+| **Since**             | 2025-11-25                               |
+| **Transport**         | HTTP                                     |
+| **Direction**         | Client -> Server -> Authorization Server |
+| **Capabilities**      | None (transport-level)                   |
+| **Existing Coverage** | :x: NONE                                 |
 
 **Preconditions:** Client has a valid access token but with insufficient scope for the requested operation.
 
 **Message Sequence:**
 
 1. **Client -> MCP Server**: Request requiring elevated scope
+
    ```http
    POST /mcp HTTP/1.1
    Authorization: Bearer eyJ-read-only-token...
@@ -391,12 +423,14 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 2. **MCP Server -> Client**: 403 Forbidden with required scope
+
    ```http
    HTTP/1.1 403 Forbidden
    WWW-Authenticate: Bearer error="insufficient_scope", scope="mcp:admin"
    ```
 
 3. **Client**: Initiates new authorization flow (AUTH-004) with the additional scope
+
    ```
    https://auth.example.com/authorize?
      ...&
@@ -413,10 +447,12 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 **Error Cases:**
+
 - User denies the elevated scope -> Client cannot perform the operation
 - Scope not supported by the auth server -> Authorization fails
 
 **Edge Cases:**
+
 - Client SHOULD present the scope challenge to the user/host for consent
 - The previous token may still be valid for lower-privilege operations
 - Step-up authorization may be needed mid-session (e.g., first `resources/read` succeeds, then `tools/call` needs higher scope)
@@ -425,32 +461,35 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
 
 ## 15.7 Token Expiry -- Re-Authorization
 
-| Field | Value |
-|-------|-------|
-| **ID** | `AUTH-007` |
-| **Since** | 2025-06-18 |
-| **Transport** | HTTP |
-| **Direction** | Client -> Server |
-| **Capabilities** | None (transport-level) |
-| **Existing Coverage** | :x: NONE |
+| Field                 | Value                  |
+| --------------------- | ---------------------- |
+| **ID**                | `AUTH-007`             |
+| **Since**             | 2025-06-18             |
+| **Transport**         | HTTP                   |
+| **Direction**         | Client -> Server       |
+| **Capabilities**      | None (transport-level) |
+| **Existing Coverage** | :x: NONE               |
 
 **Preconditions:** Both access token and refresh token are expired or invalid.
 
 **Message Sequence:**
 
 1. **Client -> MCP Server**: Request with expired token
+
    ```http
    POST /mcp HTTP/1.1
    Authorization: Bearer expired-token
    ```
 
 2. **MCP Server -> Client**: 401 Unauthorized
+
    ```http
    HTTP/1.1 401 Unauthorized
    WWW-Authenticate: Bearer error="invalid_token"
    ```
 
 3. **Client -> Auth Server**: Attempt refresh (fails)
+
    ```http
    POST /token HTTP/1.1
    Content-Type: application/x-www-form-urlencoded
@@ -459,6 +498,7 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
    ```
 
 4. **Auth Server -> Client**: Refresh denied
+
    ```json
    {
      "error": "invalid_grant",
@@ -469,10 +509,12 @@ Authorization in MCP follows the OAuth 2.1 framework and applies only to HTTP tr
 5. **Client**: Must perform full re-authorization (AUTH-001 through AUTH-004)
 
 **Error Cases:**
+
 - User refuses to re-authorize -> Client cannot continue using the MCP server
 - Auth server is unreachable -> Client enters offline/degraded mode
 
 **Edge Cases:**
+
 - MCP session (HTTP Streamable session ID) may still be valid even if auth token expired
 - After re-authorization, client may need to reinitialize the MCP session if it expired during the auth flow
 - Client SHOULD handle this transparently when possible (queue requests, re-auth, replay)

@@ -50,7 +50,10 @@ interface ClientRegistrationResponse {
  * @param oauthBaseUrl base URL for the OAuth authorization server
  * @returns token response with access and refresh tokens
  */
-async function performPkceFlow(clientId: string, oauthBaseUrl: string): Promise<TokenResponse> {
+async function performPkceFlow(
+  clientId: string,
+  oauthBaseUrl: string,
+): Promise<TokenResponse> {
   const codeVerifier =
     'connector-test-code-verifier-that-is-at-least-43-characters-long-here';
   const encoder = new TextEncoder();
@@ -112,7 +115,9 @@ describe('client-connector-http / 15-authorization', () => {
   beforeAll(async () => {
     const authServerPort = await startAuthServer();
     state.oauthBaseUrl = `http://localhost:${authServerPort}`;
-    const { process: proc, port } = await spawnAuthHttpTestServer({ authServerPort });
+    const { process: proc, port } = await spawnAuthHttpTestServer({
+      authServerPort,
+    });
     state.serverProcess = proc;
     state.baseUrl = `http://localhost:${port}`;
     state.mcpEndpoint = `${state.baseUrl}/mcp`;
@@ -248,7 +253,10 @@ describe('client-connector-http / 15-authorization', () => {
       const registration =
         (await regResponse.json()) as ClientRegistrationResponse;
 
-      const tokens = await performPkceFlow(registration.client_id, state.oauthBaseUrl);
+      const tokens = await performPkceFlow(
+        registration.client_id,
+        state.oauthBaseUrl,
+      );
 
       expect(tokens.access_token).toBeTruthy();
       expect(tokens.refresh_token).toBeTruthy();
@@ -281,7 +289,10 @@ describe('client-connector-http / 15-authorization', () => {
       const registration =
         (await regResponse.json()) as ClientRegistrationResponse;
 
-      const initialTokens = await performPkceFlow(registration.client_id, state.oauthBaseUrl);
+      const initialTokens = await performPkceFlow(
+        registration.client_id,
+        state.oauthBaseUrl,
+      );
 
       // refresh the token
       const refreshResponse = await fetch(`${state.oauthBaseUrl}/token`, {
@@ -318,7 +329,6 @@ describe('client-connector-http / 15-authorization', () => {
          * 3. Verify the server returns 403 with error="insufficient_scope"
          * 4. Verify the connector triggers a new authorization flow requesting the missing scope
          * 5. Verify the new token includes the required mcp:write scope and the request succeeds
-         *
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/auth/errors.ts#L89 (OAuthErrorCode.InsufficientScope)
          */
       },

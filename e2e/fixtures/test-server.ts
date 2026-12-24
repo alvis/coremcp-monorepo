@@ -15,7 +15,6 @@ import type {
   Resource,
   ResourceTemplate,
   Tool,
-
   CallToolRequest,
   CallToolResult,
   JsonifibleObject,
@@ -192,7 +191,8 @@ function ensureResponseInterceptor(session: Session): void {
 // TASK STORE TYPES //
 
 /** valid task status values */
-type TaskStatus = 'working' | 'input_required' | 'completed' | 'failed' | 'cancelled';
+type TaskStatus =
+  'working' | 'input_required' | 'completed' | 'failed' | 'cancelled';
 
 /** task entry stored in the in-memory task store */
 interface TaskEntry {
@@ -278,7 +278,9 @@ function getStoredTask(taskId: string): TaskEntry | undefined {
  * @returns true if the status is terminal (completed, failed, or cancelled)
  */
 function isTerminalStatus(status: TaskStatus): boolean {
-  return status === 'completed' || status === 'failed' || status === 'cancelled';
+  return (
+    status === 'completed' || status === 'failed' || status === 'cancelled'
+  );
 }
 
 /**
@@ -311,7 +313,9 @@ async function waitForTerminalState(
       return entry;
     }
 
-    await new Promise((resolve) => setTimeout(resolve, TASK_RESULT_POLL_INTERVAL));
+    await new Promise((resolve) =>
+      setTimeout(resolve, TASK_RESULT_POLL_INTERVAL),
+    );
   }
 
   throw new JsonRpcError({
@@ -335,19 +339,21 @@ function updateTask(
 ): void {
   const entry = taskStore.get(taskId);
 
-  if (entry) {
-    entry.status = status;
-    entry.statusMessage = statusMessage;
-    entry.lastUpdatedAt = new Date().toISOString();
+  if (!entry) {
+    return;
+  }
 
-    if (result) {
-      entry.result = result;
-    }
+  entry.status = status;
+  entry.statusMessage = statusMessage;
+  entry.lastUpdatedAt = new Date().toISOString();
 
-    // clear poll interval for terminal states
-    if (status === 'completed' || status === 'failed' || status === 'cancelled') {
-      entry.pollInterval = undefined;
-    }
+  if (result) {
+    entry.result = result;
+  }
+
+  // clear poll interval for terminal states
+  if (status === 'completed' || status === 'failed' || status === 'cancelled') {
+    entry.pollInterval = undefined;
   }
 }
 
@@ -607,8 +613,7 @@ const tools: Tool[] = [
   },
   {
     name: 'task-operation',
-    description:
-      'Async task tool with optional task support for TASK tests',
+    description: 'Async task tool with optional task support for TASK tests',
     inputSchema: {
       type: 'object',
       properties: {
@@ -687,7 +692,8 @@ const prompts: Prompt[] = [
   },
   {
     name: 'complex_prompt',
-    description: 'Generates a complex message with temperature and style controls',
+    description:
+      'Generates a complex message with temperature and style controls',
     arguments: [
       {
         name: 'temperature',
@@ -781,7 +787,7 @@ async function emitTaskStatusNotification(taskId: string): Promise<void> {
 function extractProgressToken(
   params: CallToolRequest['params'],
 ): ProgressToken | undefined {
-  const meta = (params as Record<string, JsonifibleValue>)['_meta'];
+  const meta = (params as Record<string, JsonifibleValue>)._meta;
 
   if (meta && typeof meta === 'object' && 'progressToken' in meta) {
     const token = (meta as JsonifibleObject).progressToken;
@@ -808,16 +814,12 @@ function extractString(
   key: string,
   defaultValue: string,
 ): string {
-  if (
-    args &&
+  return args &&
     typeof args === 'object' &&
     key in args &&
     typeof args[key] === 'string'
-  ) {
-    return args[key];
-  }
-
-  return defaultValue;
+    ? args[key]
+    : defaultValue;
 }
 
 /**
@@ -832,16 +834,12 @@ function extractNumber(
   key: string,
   defaultValue: number,
 ): number {
-  if (
-    args &&
+  return args &&
     typeof args === 'object' &&
     key in args &&
     typeof args[key] === 'number'
-  ) {
-    return args[key];
-  }
-
-  return defaultValue;
+    ? args[key]
+    : defaultValue;
 }
 
 /**
@@ -856,16 +854,12 @@ function extractBoolean(
   key: string,
   defaultValue: boolean,
 ): boolean {
-  if (
-    args &&
+  return args &&
     typeof args === 'object' &&
     key in args &&
     typeof args[key] === 'boolean'
-  ) {
-    return args[key];
-  }
-
-  return defaultValue;
+    ? args[key]
+    : defaultValue;
 }
 
 /**
@@ -878,18 +872,14 @@ function extractObject(
   args: Record<string, unknown> | undefined,
   key: string,
 ): JsonifibleObject | undefined {
-  if (
-    args &&
+  return args &&
     typeof args === 'object' &&
     key in args &&
     typeof args[key] === 'object' &&
     args[key] !== null &&
     !Array.isArray(args[key])
-  ) {
-    return args[key] as JsonifibleObject;
-  }
-
-  return undefined;
+    ? (args[key] as JsonifibleObject)
+    : undefined;
 }
 
 /**
@@ -901,17 +891,13 @@ function extractObject(
 function extractArray(
   args: Record<string, unknown> | undefined,
   key: string,
-): Array<JsonifibleObject> | undefined {
-  if (
-    args &&
+): JsonifibleObject[] | undefined {
+  return args &&
     typeof args === 'object' &&
     key in args &&
     Array.isArray(args[key])
-  ) {
-    return args[key] as Array<JsonifibleObject>;
-  }
-
-  return undefined;
+    ? (args[key] as JsonifibleObject[])
+    : undefined;
 }
 
 // HANDLER IMPLEMENTATIONS //
@@ -924,6 +910,8 @@ function extractArray(
  * @param context request context with session
  * @param params.task
  * @param context.session
+ * @param context.abort
+ * @param context.channelId
  * @returns tool execution result with content
  * @throws {Error} when the tool name is not recognized
  */
@@ -977,12 +965,17 @@ const callTool = async (
       const abortPromise = new Promise<never>((_, reject) => {
         if (abort.aborted) {
           reject(new Error('Operation cancelled'));
+
           return;
         }
 
-        abort.addEventListener('abort', () => reject(new Error('Operation cancelled')), {
-          once: true,
-        });
+        abort.addEventListener(
+          'abort',
+          () => reject(new Error('Operation cancelled')),
+          {
+            once: true,
+          },
+        );
       });
 
       if (progressToken !== undefined) {
@@ -1083,7 +1076,11 @@ const callTool = async (
         samplingParams.toolChoice = toolChoice;
       }
 
-      const samplingResult = await sendServerRequest(session, 'sampling/createMessage', samplingParams);
+      const samplingResult = await sendServerRequest(
+        session,
+        'sampling/createMessage',
+        samplingParams,
+      );
 
       return {
         content: [
@@ -1096,11 +1093,7 @@ const callTool = async (
     }
 
     case 'trigger-elicitation': {
-      const message = extractString(
-        args,
-        'message',
-        'Please provide input',
-      );
+      const message = extractString(args, 'message', 'Please provide input');
 
       const requestedSchema: JsonifibleObject = {
         type: 'object',
@@ -1114,10 +1107,14 @@ const callTool = async (
         required: ['value'],
       };
 
-      const elicitResult = await sendServerRequest(session, 'elicitation/create', {
-        message,
-        requestedSchema,
-      });
+      const elicitResult = await sendServerRequest(
+        session,
+        'elicitation/create',
+        {
+          message,
+          requestedSchema,
+        },
+      );
 
       return {
         content: [
@@ -1141,7 +1138,11 @@ const callTool = async (
         url,
       };
 
-      const urlElicitResult = await sendServerRequest(session, 'elicitation/create', urlElicitParams);
+      const urlElicitResult = await sendServerRequest(
+        session,
+        'elicitation/create',
+        urlElicitParams,
+      );
 
       // emit elicitation complete notification after receiving the response (6.5)
       const completeParams: JsonifibleObject = {
@@ -1180,8 +1181,7 @@ const callTool = async (
       if (!session.capabilities.client.roots) {
         throw new JsonRpcError({
           code: MCP_ERROR_CODES.INTERNAL_ERROR,
-          message:
-            'Client does not support roots capability',
+          message: 'Client does not support roots capability',
         });
       }
 
@@ -1198,11 +1198,7 @@ const callTool = async (
     }
 
     case 'trigger-list-changed': {
-      const target = extractString(
-        args,
-        'target',
-        'tools',
-      );
+      const target = extractString(args, 'target', 'tools');
 
       const notificationMethod: `notifications/${string}` = `notifications/${target}/list_changed`;
 
@@ -1238,7 +1234,9 @@ const callTool = async (
 
     case 'trigger-log': {
       const level = extractString(args, 'level', 'info') as McpLogLevel;
-      const data = (args?.data !== undefined ? args.data : 'test log') as JsonifibleValue;
+      const data = (
+        args?.data !== undefined ? args.data : 'test log'
+      ) as JsonifibleValue;
       const logger = extractString(args, 'logger', '');
 
       await session.sendLog(level, data, logger || undefined);
@@ -1258,7 +1256,10 @@ const callTool = async (
       // if task parameter is present, create an async task
       if (task) {
         const taskTtl =
-          task && typeof task === 'object' && 'ttl' in task && typeof task.ttl === 'number'
+          task &&
+          typeof task === 'object' &&
+          'ttl' in task &&
+          typeof task.ttl === 'number'
             ? task.ttl
             : DEFAULT_TASK_TTL;
 
@@ -1266,23 +1267,40 @@ const callTool = async (
         taskEntry.session = session;
         taskEntry.originChannelId = channelId;
         const input = extractString(args, 'input', 'default');
-        const shouldTriggerSampling = extractBoolean(args, 'triggerSampling', false);
-        const shouldTriggerElicitation = extractBoolean(args, 'triggerElicitation', false);
+        const shouldTriggerSampling = extractBoolean(
+          args,
+          'triggerSampling',
+          false,
+        );
+        const shouldTriggerElicitation = extractBoolean(
+          args,
+          'triggerElicitation',
+          false,
+        );
 
         // simulate async processing with optional sampling/elicitation triggers
         void (async () => {
-          await new Promise((resolve) => setTimeout(resolve, TASK_PROCESSING_DELAY));
+          await new Promise((resolve) =>
+            setTimeout(resolve, TASK_PROCESSING_DELAY),
+          );
 
           if (shouldTriggerSampling) {
             await sendServerRequest(session, 'sampling/createMessage', {
               messages: [
                 {
                   role: 'user',
-                  content: { type: 'text', text: `Task ${taskEntry.taskId} needs sampling` },
+                  content: {
+                    type: 'text',
+                    text: `Task ${taskEntry.taskId} needs sampling`,
+                  },
                 },
               ] as JsonifibleValue,
               maxTokens: 100,
-              _meta: { 'io.modelcontextprotocol/related-task': { taskId: taskEntry.taskId } },
+              _meta: {
+                'io.modelcontextprotocol/related-task': {
+                  taskId: taskEntry.taskId,
+                },
+              },
             });
           }
 
@@ -1300,18 +1318,27 @@ const callTool = async (
                 },
                 required: ['value'],
               },
-              _meta: { 'io.modelcontextprotocol/related-task': { taskId: taskEntry.taskId } },
+              _meta: {
+                'io.modelcontextprotocol/related-task': {
+                  taskId: taskEntry.taskId,
+                },
+              },
             });
           }
 
-          updateTask(taskEntry.taskId, 'completed', 'Task completed successfully', {
-            content: [
-              {
-                type: 'text',
-                text: `Task processed input: ${input}`,
-              },
-            ],
-          });
+          updateTask(
+            taskEntry.taskId,
+            'completed',
+            'Task completed successfully',
+            {
+              content: [
+                {
+                  type: 'text',
+                  text: `Task processed input: ${input}`,
+                },
+              ],
+            },
+          );
           await emitTaskStatusNotification(taskEntry.taskId);
         })();
 
@@ -1345,18 +1372,17 @@ const callTool = async (
     case 'task-failing': {
       if (task) {
         const taskTtl =
-          task && typeof task === 'object' && 'ttl' in task && typeof task.ttl === 'number'
+          task &&
+          typeof task === 'object' &&
+          'ttl' in task &&
+          typeof task.ttl === 'number'
             ? task.ttl
             : DEFAULT_TASK_TTL;
 
         const taskEntry = createTask(session.id, taskTtl);
         taskEntry.session = session;
         taskEntry.originChannelId = channelId;
-        const reason = extractString(
-          args,
-          'reason',
-          'Simulated failure',
-        );
+        const reason = extractString(args, 'reason', 'Simulated failure');
 
         // simulate async failure
         setTimeout(() => {
@@ -1379,11 +1405,7 @@ const callTool = async (
       }
 
       // synchronous failure
-      const reason = extractString(
-        args,
-        'reason',
-        'Simulated failure',
-      );
+      const reason = extractString(args, 'reason', 'Simulated failure');
 
       return {
         content: [{ type: 'text', text: reason }],
@@ -1421,10 +1443,16 @@ async function sendServerRequest(
 
   const responsePromise = new Promise<unknown>((resolve, reject) => {
     const timer = setTimeout(() => {
-      if (pendingResponses.has(requestId)) {
-        pendingResponses.delete(requestId);
-        reject(new Error(`Server request timed out after ${SERVER_REQUEST_TIMEOUT}ms: ${method}`));
+      if (!pendingResponses.has(requestId)) {
+        return;
       }
+
+      pendingResponses.delete(requestId);
+      reject(
+        new Error(
+          `Server request timed out after ${SERVER_REQUEST_TIMEOUT}ms: ${method}`,
+        ),
+      );
     }, SERVER_REQUEST_TIMEOUT);
 
     pendingResponses.set(requestId, {
@@ -1474,11 +1502,7 @@ const getPrompt: GetPrompt = async ({ name, arguments: args }) => {
     }
 
     case 'greeting-prompt': {
-      const personName = extractString(
-        args,
-        'name',
-        'World',
-      );
+      const personName = extractString(args, 'name', 'World');
 
       return {
         description: `A greeting for ${personName}`,
@@ -1495,16 +1519,8 @@ const getPrompt: GetPrompt = async ({ name, arguments: args }) => {
     }
 
     case 'styled-prompt': {
-      const style = extractString(
-        args,
-        'style',
-        'casual',
-      );
-      const format = extractString(
-        args,
-        'format',
-        'short',
-      );
+      const style = extractString(args, 'style', 'casual');
+      const format = extractString(args, 'format', 'short');
       const isLongFormat = format === 'long';
 
       const messages: Record<string, string> = {
@@ -1536,16 +1552,8 @@ const getPrompt: GetPrompt = async ({ name, arguments: args }) => {
     }
 
     case 'complex_prompt': {
-      const temperature = extractString(
-        args,
-        'temperature',
-        'mild',
-      );
-      const style = extractString(
-        args,
-        'style',
-        'casual',
-      );
+      const temperature = extractString(args, 'temperature', 'mild');
+      const style = extractString(args, 'style', 'casual');
 
       return {
         description: `A complex prompt with temperature ${temperature} and style ${style}`,
@@ -1882,13 +1890,14 @@ const getTaskResult: GetTaskResultPayload = async ({ taskId }) => {
   }
 
   const result = (entry.result ?? {}) as Record<string, JsonifibleValue>;
+
   return {
     ...result,
     _meta: {
-      ...((result._meta as Record<string, JsonifibleValue> | undefined) ?? {}),
+      ...(result._meta as Record<string, JsonifibleValue> | undefined),
       'io.modelcontextprotocol/related-task': { taskId },
     },
-  } as Record<string, JsonifibleValue>;
+  };
 };
 
 /**
@@ -1987,6 +1996,7 @@ function encodeCursor(index: number): string {
  * handles paginated tool listing with PAGE_SIZE items per page
  * @param params request parameters including optional cursor
  * @param context request context containing session and abort signal
+ * @param context.session
  * @returns paginated list of tools with optional nextCursor
  */
 const listTools: ListTools = async (params, { session }) => {
@@ -1997,7 +2007,7 @@ const listTools: ListTools = async (params, { session }) => {
 
   return {
     tools: page,
-    ...(nextIndex < allTools.length ? { nextCursor: encodeCursor(nextIndex) } : {}),
+    ...(nextIndex < allTools.length && { nextCursor: encodeCursor(nextIndex) }),
   };
 };
 
@@ -2005,6 +2015,7 @@ const listTools: ListTools = async (params, { session }) => {
  * handles paginated resource listing with PAGE_SIZE items per page
  * @param params request parameters including optional cursor
  * @param context request context containing session and abort signal
+ * @param context.session
  * @returns paginated list of resources with optional nextCursor
  */
 const listResources: ListResources = async (params, { session }) => {
@@ -2015,7 +2026,9 @@ const listResources: ListResources = async (params, { session }) => {
 
   return {
     resources: page,
-    ...(nextIndex < allResources.length ? { nextCursor: encodeCursor(nextIndex) } : {}),
+    ...(nextIndex < allResources.length && {
+      nextCursor: encodeCursor(nextIndex),
+    }),
   };
 };
 
@@ -2026,6 +2039,7 @@ const PROMPT_PAGE_SIZE = TEST_PROMPTS.length;
  * handles paginated prompt listing with PROMPT_PAGE_SIZE items per page
  * @param params request parameters including optional cursor
  * @param context request context containing session and abort signal
+ * @param context.session
  * @returns paginated list of prompts with optional nextCursor
  */
 const listPrompts: ListPrompts = async (params, { session }) => {
@@ -2036,7 +2050,9 @@ const listPrompts: ListPrompts = async (params, { session }) => {
 
   return {
     prompts: page,
-    ...(nextIndex < allPrompts.length ? { nextCursor: encodeCursor(nextIndex) } : {}),
+    ...(nextIndex < allPrompts.length && {
+      nextCursor: encodeCursor(nextIndex),
+    }),
   };
 };
 

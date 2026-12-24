@@ -225,13 +225,18 @@ describe('server-transport-stdio / resources', () => {
       const secondPage = await ctx.connector.sendRequest<{
         resources: Array<{ uri: string; name: string; mimeType?: string }>;
         nextCursor?: string;
-      }>({ method: 'resources/list', params: { cursor: firstPage.nextCursor } });
+      }>({
+        method: 'resources/list',
+        params: { cursor: firstPage.nextCursor },
+      });
 
       expect(secondPage.resources.length).toBeGreaterThan(0);
 
       // pages must not overlap
       const firstUris = new Set(firstPage.resources.map((r) => r.uri));
-      expect(secondPage.resources.every((r) => !firstUris.has(r.uri))).toBe(true);
+      expect(secondPage.resources.every((r) => !firstUris.has(r.uri))).toBe(
+        true,
+      );
     });
   });
 
@@ -278,12 +283,11 @@ describe('server-transport-stdio / resources', () => {
         expect(updatedNotifications.length).toBeGreaterThanOrEqual(1);
 
         // verify the notification references the correct subscribed URI
-        const params = updatedNotifications[0]!.params as { uri: string };
+        const params = updatedNotifications[0]!.params;
         expect(params.uri).toBe('test://text/1');
 
         // re-read the resource to verify it is still readable after the cycle
-        const result =
-          await notifyCtx.connector.readResource('test://text/1');
+        const result = await notifyCtx.connector.readResource('test://text/1');
         expect(result.contents).toHaveLength(1);
       } finally {
         await notifyCtx.teardown();

@@ -11,8 +11,9 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import { createRawStdioSession } from '../fixtures/index';
 
-import type { RawStdioSession } from '../fixtures/index';
 import type { RequestId } from '@coremcp/protocol';
+
+import type { RawStdioSession } from '../fixtures/index';
 
 // TYPES //
 
@@ -31,7 +32,7 @@ const CANCEL_DELAY_MS = 300;
 const SLOW_DURATION_S = 10;
 
 /** maximum elapsed time in milliseconds that confirms cancellation shortened the operation */
-const CANCELLATION_CUTOFF_MS = 5_000;
+const CANCELLATION_CUTOFF_MS = 5000;
 
 // TEST SUITES //
 
@@ -68,9 +69,11 @@ describe('server-transport-stdio / 12-cancellation', () => {
       });
 
       // allow the request to reach the server before sending cancellation
-      await new Promise<void>((resolve) => setTimeout(resolve, CANCEL_DELAY_MS));
+      await new Promise<void>((resolve) =>
+        setTimeout(resolve, CANCEL_DELAY_MS),
+      );
 
-      const capturedId = rawSession.lastRequestId as RequestId;
+      const capturedId = rawSession.lastRequestId!;
 
       rawSession.sendNotification('notifications/cancelled', {
         requestId: capturedId,
@@ -133,7 +136,7 @@ describe('server-transport-stdio / 12-cancellation', () => {
       expect(echoResult.content[0]?.text).toBe('fast-request');
 
       // capture the ID of the now-completed request
-      const completedId = rawSession.lastRequestId as RequestId;
+      const completedId = rawSession.lastRequestId!;
 
       // send cancellation AFTER the result has already arrived
       rawSession.sendNotification('notifications/cancelled', {
@@ -177,7 +180,7 @@ describe('server-transport-stdio / 12-cancellation', () => {
         setTimeout(resolve, raceDurationMs / 2),
       );
 
-      const capturedId = rawSession.lastRequestId as RequestId;
+      const capturedId = rawSession.lastRequestId!;
 
       rawSession.sendNotification('notifications/cancelled', {
         requestId: capturedId,

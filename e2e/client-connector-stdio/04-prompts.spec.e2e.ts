@@ -44,9 +44,7 @@ describe('client-connector-stdio / prompts', () => {
       expect(prompts.length).toBe(TEST_PROMPTS.length);
 
       const promptNames = prompts.map((prompt: Prompt) => prompt.name);
-      expect(promptNames).toEqual(
-        expect.arrayContaining(TEST_PROMPTS),
-      );
+      expect(promptNames).toEqual(expect.arrayContaining(TEST_PROMPTS));
     });
 
     it('should include prompt argument definitions [PROMPT-001]', async () => {

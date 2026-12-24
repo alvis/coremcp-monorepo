@@ -192,7 +192,7 @@ describe('basic sampling request', () => {
       );
       // verify the sampling response contains all required CreateMessageResult fields
       const responseText = toolResult.content[0]!.text;
-      const jsonMatch = responseText.match(/Sampling result received: (.+)/);
+      const jsonMatch = /Sampling result received: (.+)/.exec(responseText);
       expect(jsonMatch).not.toBeNull();
 
       const samplingResponse = JSON.parse(jsonMatch![1]!) as Record<
@@ -239,7 +239,7 @@ describe('sampling with model preferences', () => {
         },
         onRequest: async (request) => {
           if (request.method === 'sampling/createMessage') {
-            captured.params = (request as CreateMessageRequest).params;
+            captured.params = request.params;
 
             return { result: { ...SAMPLE_RESULT } };
           }
@@ -306,7 +306,7 @@ describe('sampling with tools', () => {
         },
         onRequest: async (request) => {
           if (request.method === 'sampling/createMessage') {
-            captured.params = (request as CreateMessageRequest).params;
+            captured.params = request.params;
 
             return { result: { ...SAMPLE_RESULT } };
           }
@@ -401,8 +401,7 @@ describe('task-augmented sampling', () => {
         // step 4: verify _meta contains the related task ID
         expect(serverRequest.params).toBeDefined();
         const meta = serverRequest.params!._meta as
-          | Record<string, unknown>
-          | undefined;
+          Record<string, unknown> | undefined;
         expect(meta).toBeDefined();
         expect(meta!['io.modelcontextprotocol/related-task']).toBeDefined();
         expect(meta!['io.modelcontextprotocol/related-task']).toEqual({
@@ -427,9 +426,7 @@ describe('task-augmented sampling', () => {
         const responseText = taskResult.content?.[0]?.text;
 
         if (responseText) {
-          const jsonMatch = responseText.match(
-            /Sampling result received: (.+)/,
-          );
+          const jsonMatch = /Sampling result received: (.+)/.exec(responseText);
 
           if (jsonMatch?.[1]) {
             const samplingResponse = JSON.parse(jsonMatch[1]) as Record<

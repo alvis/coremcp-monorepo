@@ -353,7 +353,7 @@ describe('resources/subscribe cycle', () => {
         expect(updatedNotifications.length).toBeGreaterThanOrEqual(1);
 
         // verify the notification references the correct subscribed URI
-        const params = updatedNotifications[0]!.params as { uri: string };
+        const params = updatedNotifications[0]!.params;
         expect(params.uri).toBe('test://text/1');
 
         // re-read the resource to verify it is still readable after the cycle

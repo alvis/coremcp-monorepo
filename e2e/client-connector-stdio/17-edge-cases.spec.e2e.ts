@@ -9,9 +9,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
-import {
-  createClientStdioContext,
-} from '../fixtures/index';
+import { createClientStdioContext } from '../fixtures/index';
 
 import type { ClientStdioContext } from '../fixtures/index';
 
@@ -105,7 +103,10 @@ describe('client-connector-stdio / 17-edge-cases', () => {
 
       expect(result).toBeDefined();
       expect(result.content).toBeDefined();
-      const largeContent = result.content as Array<{ type: string; text: string }>;
+      const largeContent = result.content as Array<{
+        type: string;
+        text: string;
+      }>;
       expect(largeContent.length).toBeGreaterThan(0);
     });
 
@@ -133,7 +134,8 @@ describe('client-connector-stdio / 17-edge-cases', () => {
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#stdio
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/types.ts#L227-L237 (UTF-8 JSON-RPC transport encoding)
        */
-      const unicodeText = 'Hello \u4e16\u754c \u00e9\u00e0\u00fc \u03b1\u03b2\u03b3';
+      const unicodeText =
+        'Hello \u{4E16}\u{754C} \u{E9}\u{E0}\u{FC} \u{3B1}\u{3B2}\u{3B3}';
 
       const result = await ctx.connector.callTool('echo', {
         message: unicodeText,
@@ -151,7 +153,8 @@ describe('client-connector-stdio / 17-edge-cases', () => {
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#stdio
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/types.ts#L227-L237 (UTF-8 JSON-RPC transport encoding)
        */
-      const cjkText = '\u6d4b\u8bd5\u6587\u672c \u30c6\u30b9\u30c8 \ud14c\uc2a4\ud2b8';
+      const cjkText =
+        '\u{6D4B}\u{8BD5}\u{6587}\u{672C} \u{30C6}\u{30B9}\u{30C8} \u{D14C}\u{C2A4}\u{D2B8}';
 
       const result = await ctx.connector.callTool('echo', {
         message: cjkText,
@@ -216,7 +219,10 @@ describe('client-connector-stdio / 17-edge-cases', () => {
       for (const result of results) {
         expect(result).toBeDefined();
         expect(result.content).toBeDefined();
-        const burstContent = result.content as Array<{ type: string; text: string }>;
+        const burstContent = result.content as Array<{
+          type: string;
+          text: string;
+        }>;
         expect(burstContent.length).toBeGreaterThan(0);
       }
     });
@@ -263,9 +269,7 @@ describe('client-connector-stdio / 17-edge-cases', () => {
       await tempCtx.connector.disconnect();
 
       // second disconnect should not throw
-      await expect(
-        tempCtx.connector.disconnect(),
-      ).resolves.toBeUndefined();
+      await expect(tempCtx.connector.disconnect()).resolves.toBeUndefined();
     }, 60_000);
   });
 
@@ -286,7 +290,6 @@ describe('client-connector-stdio / 17-edge-cases', () => {
          * 3. verify the pending promise rejects with a transport or EOF-style error
          * 4. verify the connector transitions to disconnected state without unhandled rejections
          * 5. verify a new stdio context can reconnect and operate normally
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#stdio
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/client/src/client/stdio.ts (StdioClientTransport close() kills child process)
          */

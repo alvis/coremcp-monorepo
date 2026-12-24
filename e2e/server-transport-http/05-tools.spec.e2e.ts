@@ -216,7 +216,7 @@ serverHttpTest(
       expect.unreachable('should have thrown');
     } catch (error: unknown) {
       expect(error).toBeInstanceOf(JsonRpcError);
-      expect((error as JsonRpcError).code).toBe(-32602);
+      expect((error as JsonRpcError).code).toBe(-32_602);
     }
   },
 );

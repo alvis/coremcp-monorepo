@@ -50,7 +50,6 @@ describe('client-connector-http / 14-tasks', () => {
        * 3. verify the response contains taskId, status, createdAt, and lastUpdatedAt
        * 4. repeat polling until status transitions from working to a terminal state
        * 5. verify the client respects any pollInterval hint exposed by the server
-       *
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
        * @ ee https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/stores/inMemory.ts#L95 (getTask)
        */
@@ -73,7 +72,6 @@ describe('client-connector-http / 14-tasks', () => {
          * 3. call tasks/result with the taskId
          * 4. verify the result payload matches the original method shape (for example CallToolResult)
          * 5. verify _meta includes io.modelcontextprotocol/related-task with the same taskId
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0 @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/stores/inMemory.ts#L134-L135 (getTaskResult)
          */
@@ -95,7 +93,6 @@ describe('client-connector-http / 14-tasks', () => {
        * 3. verify the returned tasks array includes the created task ids and status fields
        * 4. if nextCursor is present, request the next page and verify pagination is non-overlapping
        * 5. verify tasks from other sessions are not visible
-       *
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/stores/inMemory.ts#L185-L186 (listTasks)
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/interfaces.ts#L229 (listTasks interface)
@@ -119,7 +116,6 @@ describe('client-connector-http / 14-tasks', () => {
          * 3. verify the response reports status:'cancelled' and an updated timestamp
          * 4. verify any pending tasks/result request fails with a cancellation error
          * 5. verify repeated cancellation of a terminal task returns invalid params
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts#L1949-L1964 (CancelTaskRequest and CancelTaskResult)
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/interfaces.ts#L220 (updateTaskStatus)
@@ -144,7 +140,6 @@ describe('client-connector-http / 14-tasks', () => {
          * 3. verify statusMessage describes the failure
          * 4. call tasks/result and verify it fails with an internal-error style response
          * 5. verify the task remains terminal and cannot transition back to working
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts#L1781-L1786 (TaskStatus including 'failed')
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/experimental/tasks/interfaces.ts#L240-L241 (isTerminal)

@@ -90,12 +90,12 @@ export async function waitForServer(
   url: string,
   options: { timeout?: number; interval?: number } = {},
 ): Promise<void> {
-  const { timeout = 30000, interval = 500 } = options;
+  const { timeout = 30_000, interval = 500 } = options;
   const start = Date.now();
 
   while (Date.now() - start < timeout) {
     try {
-      const response = await fetch(url, { method: 'GET' });
+      const response = await fetch(url);
       // 400 is valid - streamableHttp returns 400 when no session ID provided
       // This proves the server is running and accepting connections
       if (response.ok || response.status === 400 || response.status === 404) {
@@ -151,16 +151,18 @@ async function getAvailablePort(): Promise<number> {
  * @param process child process to terminate
  */
 export async function killServer(process: ChildProcess): Promise<void> {
-  if (!process.killed) {
-    process.kill('SIGTERM');
-    await new Promise<void>((resolve) => {
-      process.once('exit', () => resolve());
-      setTimeout(() => {
-        if (!process.killed) {
-          process.kill('SIGKILL');
-        }
-        resolve();
-      }, 5000);
-    });
+  if (process.killed) {
+    return;
   }
+
+  process.kill('SIGTERM');
+  await new Promise<void>((resolve) => {
+    process.once('exit', () => resolve());
+    setTimeout(() => {
+      if (!process.killed) {
+        process.kill('SIGKILL');
+      }
+      resolve();
+    }, 5000);
+  });
 }

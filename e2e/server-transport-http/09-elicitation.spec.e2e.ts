@@ -577,7 +577,7 @@ describe('task-augmented elicitation', () => {
         const taskCallPromise = rawSession.callToolWithTask(
           'task-operation',
           { input: 'elicitation-meta-test', triggerElicitation: true },
-          { ttl: 60000 },
+          { ttl: 60_000 },
         );
 
         // step 3: read the elicitation/create request from the SSE stream
@@ -590,8 +590,7 @@ describe('task-augmented elicitation', () => {
 
         // step 4: verify the _meta field includes related-task with the task ID
         const meta = serverRequest.params!._meta as
-          | Record<string, unknown>
-          | undefined;
+          Record<string, unknown> | undefined;
         expect(meta).toBeDefined();
         expect(meta!['io.modelcontextprotocol/related-task']).toEqual({
           taskId: expect.any(String),

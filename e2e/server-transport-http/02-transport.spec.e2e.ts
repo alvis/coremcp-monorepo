@@ -290,7 +290,6 @@ describe('GET SSE stream', () => {
       const rawSession = await createRawHttpSession(mcpEndpoint);
 
       const response = await fetch(mcpEndpoint, {
-        method: 'GET',
         headers: {
           'Accept': 'text/event-stream',
           'Mcp-Session-Id': rawSession.sessionId,
@@ -579,7 +578,7 @@ describe('health endpoint', () => {
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/streamableHttp.ts#L346-L361 (handleRequest routes by method)
        */
       // verify the MCP endpoint is reachable (400 is expected without session)
-      const response = await fetch(mcpEndpoint, { method: 'GET' });
+      const response = await fetch(mcpEndpoint);
 
       expect(
         response.ok || response.status === 400 || response.status === 405,

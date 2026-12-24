@@ -55,7 +55,6 @@ describe('client-connector-http / 13-progress', () => {
          * 3. verify progress notifications without total do not cause parse or state errors
          * 4. verify progress values increase monotonically and the final result still resolves
          * 5. verify the connector remains usable for subsequent requests
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/progress
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts#L870-L876 (total?: number)
          */
