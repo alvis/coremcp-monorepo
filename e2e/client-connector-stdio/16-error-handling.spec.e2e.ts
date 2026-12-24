@@ -9,9 +9,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
-import {
-  createServerStdioClientContext,
-} from '../fixtures/index';
+import { createServerStdioClientContext } from '../fixtures/index';
 
 import type { ServerStdioClientContext } from '../fixtures/index';
 
@@ -53,9 +51,7 @@ describe('client-connector-stdio / 16-error-handling', () => {
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/stdio.ts#L88-L92 (error responses remain valid stdio messages)
        */
       // trigger error
-      await expect(
-        ctx.connector.callTool('unknownTool', {}),
-      ).rejects.toThrow();
+      await expect(ctx.connector.callTool('unknownTool', {})).rejects.toThrow();
 
       // connection should still be active
       expect(ctx.connector.info.isConnected).toBe(true);
@@ -122,12 +118,8 @@ describe('client-connector-stdio / 16-error-handling', () => {
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/stdio.ts#L88-L92 (error responses remain valid stdio messages)
        */
       // trigger several errors in sequence
-      await expect(
-        ctx.connector.callTool('bad1', {}),
-      ).rejects.toThrow();
-      await expect(
-        ctx.connector.callTool('bad2', {}),
-      ).rejects.toThrow();
+      await expect(ctx.connector.callTool('bad1', {})).rejects.toThrow();
+      await expect(ctx.connector.callTool('bad2', {})).rejects.toThrow();
       await expect(
         ctx.connector.readResource('test://bad/res'),
       ).rejects.toThrow();

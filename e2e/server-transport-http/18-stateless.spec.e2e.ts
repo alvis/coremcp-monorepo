@@ -22,9 +22,12 @@ interface Exchange {
 const post = async (
   endpoint: string,
   method: string,
-  params: Record<string, unknown> = {},
-  headers: Record<string, string> = {},
+  options: {
+    params?: Record<string, unknown>;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<Exchange> => {
+  const { params = {}, headers = {} } = options;
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
@@ -79,9 +82,11 @@ describe('server-transport-http / 18-stateless', () => {
     'should stream progress ahead of the response',
     async ({ mcpEndpoint }) => {
       const { messages } = await post(mcpEndpoint, 'tools/call', {
-        name: 'slow-operation',
-        arguments: { duration: 0.1 },
-        _meta: { progressToken: 'p' },
+        params: {
+          name: 'slow-operation',
+          arguments: { duration: 0.1 },
+          _meta: { progressToken: 'p' },
+        },
       });
 
       expect(messages.length).toBeGreaterThan(1);
@@ -100,14 +105,18 @@ describe('server-transport-http / 18-stateless', () => {
     'should ask for input and finish once it is given',
     async ({ mcpEndpoint }) => {
       const question = await post(mcpEndpoint, 'tools/call', {
-        name: 'trigger-elicitation',
+        params: {
+          name: 'trigger-elicitation',
+        },
       });
       const { requestState } = question.messages[0]!.result!;
       const answer = await post(mcpEndpoint, 'tools/call', {
-        name: 'trigger-elicitation',
-        requestState,
-        inputResponses: {
-          input: { action: 'accept', content: { value: 'x' } },
+        params: {
+          name: 'trigger-elicitation',
+          requestState,
+          inputResponses: {
+            input: { action: 'accept', content: { value: 'x' } },
+          },
         },
       });
 
@@ -123,15 +132,13 @@ describe('server-transport-http / 18-stateless', () => {
   serverHttpTest(
     'should refuse headers that contradict the body',
     async ({ mcpEndpoint }) => {
-      const { status, messages } = await post(
-        mcpEndpoint,
-        'tools/call',
-        { name: 'echo', arguments: { text: 'hi' } },
-        { 'mcp-name': 'add' },
-      );
+      const { status, messages } = await post(mcpEndpoint, 'tools/call', {
+        params: { name: 'echo', arguments: { text: 'hi' } },
+        headers: { 'mcp-name': 'add' },
+      });
 
       expect(status).toBe(400);
-      expect(messages).toMatchObject([{ id: 1, error: { code: -32020 } }]);
+      expect(messages).toMatchObject([{ id: 1, error: { code: -32_020 } }]);
     },
   );
 
@@ -141,7 +148,7 @@ describe('server-transport-http / 18-stateless', () => {
       const { status, messages } = await post(mcpEndpoint, 'ping');
 
       expect(status).toBe(404);
-      expect(messages).toMatchObject([{ error: { code: -32601 } }]);
+      expect(messages).toMatchObject([{ error: { code: -32_601 } }]);
     },
   );
 });
