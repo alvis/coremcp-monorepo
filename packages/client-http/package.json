@@ -55,8 +55,20 @@
       }
     },
     "imports": {
+      "#connection": {
+        "types": "./lib/connection/index.d.ts",
+        "default": "./lib/connection/index.js"
+      },
+      "#core": {
+        "types": "./lib/core/index.d.ts",
+        "default": "./lib/core/index.js"
+      },
+      "#oauth": {
+        "types": "./lib/oauth/index.d.ts",
+        "default": "./lib/oauth/index.js"
+      },
       "#*": {
-        "type": "./lib/*.d.ts",
+        "types": "./lib/*.d.ts",
         "default": "./lib/*.js"
       }
     }

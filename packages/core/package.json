@@ -45,11 +45,19 @@
       ".": {
         "types": "./lib/index.d.ts",
         "default": "./lib/index.js"
+      },
+      "./session/store/*": {
+        "types": "./lib/session/store/adapters/*.d.ts",
+        "default": "./lib/session/store/adapters/*.js"
       }
     },
     "imports": {
+      "#session": {
+        "types": "./lib/session/index.d.ts",
+        "default": "./lib/session/index.js"
+      },
       "#*": {
-        "type": "./lib/*.d.ts",
+        "types": "./lib/*.d.ts",
         "default": "./lib/*.js"
       }
     }

@@ -60,23 +60,23 @@
     },
     "imports": {
       "#*": {
-        "type": "./lib/*.d.ts",
+        "types": "./lib/*.d.ts",
         "default": "./lib/*.js"
       },
       "#handlers": {
-        "type": "./lib/handlers/index.d.ts",
+        "types": "./lib/handlers/index.d.ts",
         "default": "./lib/handlers/index.js"
       },
       "#stateless": {
-        "type": "./lib/stateless/index.d.ts",
+        "types": "./lib/stateless/index.d.ts",
         "default": "./lib/stateless/index.js"
       },
       "#types": {
-        "type": "./lib/types/index.d.ts",
+        "types": "./lib/types/index.d.ts",
         "default": "./lib/types/index.js"
       },
       "#utilities": {
-        "type": "./lib/utilities/index.d.ts",
+        "types": "./lib/utilities/index.d.ts",
         "default": "./lib/utilities/index.js"
       }
     }
