@@ -9,10 +9,12 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
+import { createServerStdioClientContext } from '../fixtures/index';
 import {
-  createServerStdioClientContext,
-} from '../fixtures/index';
-import { TEST_PROMPTS, TEST_SERVER_INFO, TEST_TOOLS } from '../fixtures/test-server';
+  TEST_PROMPTS,
+  TEST_SERVER_INFO,
+  TEST_TOOLS,
+} from '../fixtures/test-server';
 
 import type { ServerStdioClientContext } from '../fixtures/index';
 
@@ -50,7 +52,9 @@ describe('client-connector-stdio / 01-lifecycle', () => {
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle#initialization
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts (InitializeResult.serverInfo)
        */
-      expect(ctx.connector.info.serverInfo).toEqual(expect.objectContaining(TEST_SERVER_INFO));
+      expect(ctx.connector.info.serverInfo).toEqual(
+        expect.objectContaining(TEST_SERVER_INFO),
+      );
     });
   });
 
@@ -159,7 +163,9 @@ describe('client-connector-stdio / 01-lifecycle', () => {
        * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle#initialization
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts (InitializeResult.serverInfo.version)
        */
-      expect(ctx.connector.info.serverInfo?.version).toBe(TEST_SERVER_INFO.version);
+      expect(ctx.connector.info.serverInfo?.version).toBe(
+        TEST_SERVER_INFO.version,
+      );
     });
   });
 

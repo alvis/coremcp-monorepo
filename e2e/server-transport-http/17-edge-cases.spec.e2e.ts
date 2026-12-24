@@ -145,7 +145,7 @@ describe('server-transport-http / 17-edge-cases', () => {
        */
 
       const unicodeText =
-        'Hello \u4e16\u754c \ud83c\udf1f \u00e9\u00e0\u00fc \u03b1\u03b2\u03b3';
+        'Hello \u{4E16}\u{754C} \u{1F31F} \u{E9}\u{E0}\u{FC} \u{3B1}\u{3B2}\u{3B3}';
 
       const result = await ctx.connector.callTool('echo', {
         text: unicodeText,
@@ -168,7 +168,7 @@ describe('server-transport-http / 17-edge-cases', () => {
        */
 
       const cjkText =
-        '\u6d4b\u8bd5\u6587\u672c \u30c6\u30b9\u30c8 \ud14c\uc2a4\ud2b8';
+        '\u{6D4B}\u{8BD5}\u{6587}\u{672C} \u{30C6}\u{30B9}\u{30C8} \u{D14C}\u{C2A4}\u{D2B8}';
 
       const result = await ctx.connector.callTool('echo', {
         text: cjkText,
@@ -337,7 +337,7 @@ describe('server-transport-http / 17-edge-cases', () => {
         error?: { code: number; message: string };
       };
       expect(body.error).toBeDefined();
-      expect(body.error!.code).toBe(-32700);
+      expect(body.error!.code).toBe(-32_700);
     });
   });
 

@@ -125,7 +125,7 @@ describe('client-connector-http / 17-edge-cases', () => {
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/client/src/connector/tools.ts#L43-L60 (callTool)
        */
       const unicodeText =
-        'Hello \u4e16\u754c \u00e9\u00e0\u00fc \u03b1\u03b2\u03b3';
+        'Hello \u{4E16}\u{754C} \u{E9}\u{E0}\u{FC} \u{3B1}\u{3B2}\u{3B3}';
 
       const result = await ctx.connector.callTool('echo', {
         message: unicodeText,

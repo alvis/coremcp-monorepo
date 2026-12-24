@@ -84,10 +84,7 @@ export interface RawStdioSession {
   /** sends a JSON-RPC request and returns the result */
   send: (method: string, params?: Record<string, unknown>) => Promise<unknown>;
   /** sends a JSON-RPC notification (no id field, fire-and-forget) */
-  sendNotification: (
-    method: string,
-    params?: Record<string, unknown>,
-  ) => void;
+  sendNotification: (method: string, params?: Record<string, unknown>) => void;
   /** sends an arbitrary raw string to the server without JSON parsing or envelope wrapping */
   sendRawMessage: (json: string) => Promise<RawStdioResponse>;
   /** calls a tool with task metadata for async task lifecycle testing */
@@ -110,7 +107,7 @@ export interface RawStdioSession {
 const REQUEST_TIMEOUT_MS = 30_000;
 
 /** grace period before sending SIGKILL in milliseconds */
-const KILL_GRACE_PERIOD_MS = 5_000;
+const KILL_GRACE_PERIOD_MS = 5000;
 
 // FUNCTIONS //
 
@@ -119,7 +116,9 @@ const KILL_GRACE_PERIOD_MS = 5_000;
  * @param message parsed JSON-RPC message
  * @returns true if the message is a response
  */
-function isResponse(message: IncomingMessage): message is JsonRpcIncomingResponse {
+function isResponse(
+  message: IncomingMessage,
+): message is JsonRpcIncomingResponse {
   return (
     'id' in message &&
     message.id !== undefined &&
@@ -217,7 +216,7 @@ export async function createRawStdioSession(): Promise<RawStdioSession> {
               jsonrpc: JSONRPC_VERSION,
               id: message.id,
               error: {
-                code: -32603,
+                code: -32_603,
                 message:
                   error instanceof Error ? error.message : 'Internal error',
               },
@@ -356,11 +355,13 @@ export async function createRawStdioSession(): Promise<RawStdioSession> {
       let resolved = false;
 
       const timeout = setTimeout(() => {
-        if (!resolved) {
-          resolved = true;
-          serverProcess?.stdout?.removeListener('data', onData);
-          resolve({ parsed: null, raw: null });
+        if (resolved) {
+          return;
         }
+
+        resolved = true;
+        serverProcess?.stdout?.removeListener('data', onData);
+        resolve({ parsed: null, raw: null });
       }, REQUEST_TIMEOUT_MS);
 
       const onData = (chunk: Buffer): void => {
@@ -495,7 +496,10 @@ export async function createRawStdioSession(): Promise<RawStdioSession> {
   // perform initialization handshake
   await send('initialize', {
     protocolVersion: LATEST_PROTOCOL_VERSION,
-    capabilities: { roots: { listChanged: true }, sampling: { context: {}, tools: {} } },
+    capabilities: {
+      roots: { listChanged: true },
+      sampling: { context: {}, tools: {} },
+    },
     clientInfo: CLIENT_INFO,
   });
 
@@ -506,6 +510,7 @@ export async function createRawStdioSession(): Promise<RawStdioSession> {
   });
 
   return {
+    /** */
     get lastRequestId() {
       return lastRequestId;
     },

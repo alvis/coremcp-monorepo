@@ -400,9 +400,7 @@ import { McpServer } from '@coremcp/server';
 import { StdioTransport } from '@coremcp/server-stdio';
 import { HttpTransport } from '@coremcp/server-fastify';
 
-const server = new McpServer({
-  /* config */
-});
+const server = new McpServer({/* config */});
 
 // STDIO transport for process communication
 const stdioTransport = new StdioTransport({ server });

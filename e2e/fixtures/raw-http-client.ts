@@ -147,7 +147,7 @@ export async function createRawHttpSession(
   function buildHeaders(): Record<string, string> {
     const headers: Record<string, string> = {
       'Content-Type': JSON_CONTENT_TYPE,
-      Accept: `${JSON_CONTENT_TYPE}, ${SSE_ACCEPT}`,
+      'Accept': `${JSON_CONTENT_TYPE}, ${SSE_ACCEPT}`,
       'MCP-Protocol-Version': LATEST_PROTOCOL_VERSION,
     };
 
@@ -302,7 +302,6 @@ export async function createRawHttpSession(
     }
 
     const response = await fetch(mcpEndpoint, {
-      method: 'GET',
       headers,
     });
 
@@ -338,9 +337,7 @@ export async function createRawHttpSession(
     });
   }
 
-  /**
-   * closes the session by sending a DELETE request to the server
-   */
+  /** closes the session by sending a DELETE request to the server */
   async function close(): Promise<void> {
     if (!sessionId) {
       return;
@@ -359,7 +356,10 @@ export async function createRawHttpSession(
   // perform initialization handshake
   await send('initialize', {
     protocolVersion: LATEST_PROTOCOL_VERSION,
-    capabilities: { roots: { listChanged: true }, sampling: { context: {}, tools: {} } },
+    capabilities: {
+      roots: { listChanged: true },
+      sampling: { context: {}, tools: {} },
+    },
     clientInfo: CLIENT_INFO,
   });
 
@@ -367,6 +367,7 @@ export async function createRawHttpSession(
   await sendNotification('notifications/initialized');
 
   return {
+    /** */
     get lastRequestId() {
       return lastRequestId;
     },

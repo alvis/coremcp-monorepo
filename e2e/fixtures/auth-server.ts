@@ -8,8 +8,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
-import type { AddressInfo } from 'node:net';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
 
 // CONSTANTS //
 
@@ -236,15 +236,13 @@ async function handleRegister(
  * @param req incoming request
  * @param res server response
  */
-function handleAuthorize(
-  req: IncomingMessage,
-  res: ServerResponse,
-): void {
+function handleAuthorize(req: IncomingMessage, res: ServerResponse): void {
   const url = new URL(req.url ?? '/', `http://localhost`);
   const clientId = url.searchParams.get('client_id') ?? '';
   const redirectUri = url.searchParams.get('redirect_uri') ?? '';
   const codeChallenge = url.searchParams.get('code_challenge') ?? '';
-  const codeChallengeMethod = url.searchParams.get('code_challenge_method') ?? 'S256';
+  const codeChallengeMethod =
+    url.searchParams.get('code_challenge_method') ?? 'S256';
   const scope = url.searchParams.get('scope') ?? '';
   const stateParam = url.searchParams.get('state') ?? '';
   const resource = url.searchParams.get('resource') ?? undefined;
@@ -524,9 +522,7 @@ async function handleIntrospect(
  * @param port port to listen on (defaults to 0 for dynamic allocation)
  * @returns promise that resolves with the actual port when the server is listening
  */
-export async function startAuthServer(
-  port?: number,
-): Promise<number> {
+export async function startAuthServer(port?: number): Promise<number> {
   const requestedPort = port ?? 0;
 
   // reset state on each start

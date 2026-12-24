@@ -154,7 +154,7 @@ describe('server-transport-stdio / 14-tasks', () => {
       const result = (await rawSession.callToolWithTask(
         'task-operation',
         { input: 'test' },
-        { ttl: 60000 },
+        { ttl: 60_000 },
       )) as CreateTaskCallResult;
 
       expect(result.task).toBeDefined();
@@ -163,7 +163,7 @@ describe('server-transport-stdio / 14-tasks', () => {
       expect(result.task.statusMessage).toEqual(expect.any(String));
       expect(result.task.createdAt).toEqual(expect.any(String));
       expect(result.task.lastUpdatedAt).toEqual(expect.any(String));
-      expect(result.task.ttl).toBe(60000);
+      expect(result.task.ttl).toBe(60_000);
 
       // store taskId for subsequent tests
       createdTaskId = result.task.taskId;
@@ -284,12 +284,12 @@ describe('server-transport-stdio / 14-tasks', () => {
       await rawSession.callToolWithTask(
         'task-operation',
         { input: 'pagination-1' },
-        { ttl: 60000 },
+        { ttl: 60_000 },
       );
       await rawSession.callToolWithTask(
         'task-operation',
         { input: 'pagination-2' },
-        { ttl: 60000 },
+        { ttl: 60_000 },
       );
 
       // request tasks/list with cursor parameter
@@ -326,21 +326,23 @@ describe('server-transport-stdio / 14-tasks', () => {
       }> = [];
 
       rawSession.onServerNotification((method, params) => {
-        if (method === 'notifications/tasks/status') {
-          const notification = params as {
-            taskId: string;
-            status: string;
-            statusMessage: string;
-          };
-          statusNotifications.push(notification);
+        if (!(method === 'notifications/tasks/status')) {
+          return;
         }
+
+        const notification = params as {
+          taskId: string;
+          status: string;
+          statusMessage: string;
+        };
+        statusNotifications.push(notification);
       });
 
       // create a task that will complete asynchronously
       const createResult = (await rawSession.callToolWithTask(
         'task-operation',
         { input: 'status-notification-test' },
-        { ttl: 60000 },
+        { ttl: 60_000 },
       )) as CreateTaskCallResult;
 
       const taskId = createResult.task.taskId;
@@ -412,7 +414,7 @@ describe('server-transport-stdio / 14-tasks', () => {
         await rawSession.callToolWithTask(
           'echo',
           { text: 'hello' },
-          { ttl: 60000 },
+          { ttl: 60_000 },
         );
       } catch (error: unknown) {
         caughtError = error as Error;
@@ -467,7 +469,7 @@ describe('server-transport-stdio / 14-tasks', () => {
       const createResult = (await rawSession.callToolWithTask(
         'task-operation',
         { input: 'to-cancel' },
-        { ttl: 60000 },
+        { ttl: 60_000 },
       )) as CreateTaskCallResult;
 
       const taskId = createResult.task.taskId;
@@ -500,7 +502,7 @@ describe('server-transport-stdio / 14-tasks', () => {
       const createResult = (await rawSession.callToolWithTask(
         'task-failing',
         { reason: 'test failure' },
-        { ttl: 60000 },
+        { ttl: 60_000 },
       )) as CreateTaskCallResult;
 
       const taskId = createResult.task.taskId;

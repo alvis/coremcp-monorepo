@@ -82,7 +82,9 @@ describe('server-transport-http / 15-authorization', () => {
   beforeAll(async () => {
     const authServerPort = await startAuthServer();
     state.oauthBaseUrl = `http://localhost:${authServerPort}`;
-    const { process: proc, port } = await spawnAuthHttpTestServer({ authServerPort });
+    const { process: proc, port } = await spawnAuthHttpTestServer({
+      authServerPort,
+    });
     state.serverProcess = proc;
     state.baseUrl = `http://localhost:${port}`;
     state.mcpEndpoint = `${state.baseUrl}/mcp`;
@@ -357,9 +359,7 @@ describe('server-transport-http / 15-authorization', () => {
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/auth/errors.ts#L74 (OAuthErrorCode.MethodNotAllowed)
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/client/src/client/auth.ts#L1510-L1540 (registerClient uses POST)
        */
-      const response = await fetch(`${state.oauthBaseUrl}/register`, {
-        method: 'GET',
-      });
+      const response = await fetch(`${state.oauthBaseUrl}/register`);
 
       expect(response.status).toBe(405);
     });
