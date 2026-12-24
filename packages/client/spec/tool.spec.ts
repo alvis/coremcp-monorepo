@@ -223,10 +223,7 @@ describe('ToolManager', () => {
 
       const result = await manager.callTool('server2', 'no-args-tool');
 
-      expect(mockServer2.callTool).toHaveBeenCalledWith(
-        'no-args-tool',
-        undefined,
-      );
+      expect(mockServer2.callTool).toHaveBeenCalledWith('no-args-tool');
       expect(result).toEqual(expectedResult);
     });
 

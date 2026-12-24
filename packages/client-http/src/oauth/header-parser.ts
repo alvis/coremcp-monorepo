@@ -52,15 +52,14 @@ export function parseWWWAuthenticate(headerValue: string): WWWAuthenticateInfo {
 
   const trimmed = headerValue.trim();
 
-  // Extract the authentication scheme (e.g., "Bearer") using regex
-
-  const [, scheme, parametersString] = /^(\S+)\s*(.*)$/.exec(trimmed) ?? [];
-  if (scheme === undefined || parametersString === undefined) {
+  // the authentication scheme (e.g., "Bearer") ends at the first whitespace
+  const [scheme] = trimmed.split(/\s/, 1);
+  if (!scheme) {
     throw new ExternalError('Invalid WWW-Authenticate header format');
   }
 
   // Parse the parameters
-  const parameters = parseAuthParameters(parametersString);
+  const parameters = parseAuthParameters(trimmed.slice(scheme.length));
 
   return {
     scheme,
@@ -79,7 +78,7 @@ export function parseWWWAuthenticate(headerValue: string): WWWAuthenticateInfo {
 /**
  * parses authentication parameters from WWW-Authenticate header
  *
- * handles both quoted and unquoted parameter values with efficient regex matching
+ * handles both quoted and unquoted parameter values
  * properly handles escaped quotes within quoted strings per RFC 6750
  * @param parametersString the parameter portion of WWW-Authenticate header
  * @returns object containing parsed parameters
@@ -93,34 +92,46 @@ function parseAuthParameters(
     return parameters;
   }
 
-  // Parse parameter=value pairs using regex that handles escaped quotes
-  // Matches: key=value or key="quoted value with escaped \"quotes\""
+  for (const pair of splitParameters(parametersString)) {
+    const separator = pair.indexOf('=');
+    const key = pair.slice(0, separator).trim().split(/\s+/).at(-1);
+    const value = pair.slice(separator + 1).trim();
+    const quoted = /^"((?:[^"\\]|\\.)*)"/.exec(value)?.[1];
+    const parsed =
+      quoted === undefined ? value : unescapeQuotedValue(quoted.trim());
 
-  const paramRegex = /([^=,\s]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^,]*))/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = paramRegex.exec(parametersString)) !== null) {
-    const key = match[1]!.trim();
-    let value = match[2] || match[3]; // quoted value or unquoted value
-
-    if (!value) {
-      continue;
-    }
-
-    value = value.trim();
-
-    // Handle quoted values with proper escape sequence processing
-    if (match[2]) {
-      // This was a quoted value, unescape it
-      value = unescapeQuotedValue(value);
-    }
-
-    if (key && value !== '') {
-      parameters[key] = value;
+    if (separator !== -1 && key && parsed) {
+      parameters[key] = parsed;
     }
   }
 
   return parameters;
+}
+
+/**
+ * splits a parameter list at the commas outside quoted strings
+ * @param parametersString the parameter portion of WWW-Authenticate header
+ * @returns one `key=value` string per parameter
+ */
+function splitParameters(parametersString: string): string[] {
+  const pairs: string[] = [];
+  let start = 0;
+  let isQuoted = false;
+
+  for (let index = 0; index < parametersString.length; index++) {
+    const character = parametersString[index];
+
+    if (isQuoted && character === '\\') {
+      index++; // the escaped character cannot end the quoted string
+    } else if (character === '"') {
+      isQuoted = !isQuoted;
+    } else if (character === ',' && !isQuoted) {
+      pairs.push(parametersString.slice(start, index));
+      start = index + 1;
+    }
+  }
+
+  return [...pairs, parametersString.slice(start)];
 }
 
 /**

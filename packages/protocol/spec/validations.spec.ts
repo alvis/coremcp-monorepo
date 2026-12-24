@@ -340,15 +340,17 @@ describe('fn:getVersionedValidators', () => {
             ).not.toThrow();
 
             // test with optional params if provided
-            if (optionalParams) {
-              const messageWithOptional = {
-                ...validMessage,
-                params: { ...validMessage.params, ...optionalParams },
-              };
-              expect(() =>
-                validateFn(messageWithOptional as JsonRpcMessage),
-              ).not.toThrow();
+            if (!optionalParams) {
+              return;
             }
+
+            const messageWithOptional = {
+              ...validMessage,
+              params: { ...validMessage.params, ...optionalParams },
+            };
+            expect(() =>
+              validateFn(messageWithOptional as JsonRpcMessage),
+            ).not.toThrow();
           });
 
           if (invalidMessages) {

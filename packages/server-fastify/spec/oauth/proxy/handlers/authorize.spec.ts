@@ -75,8 +75,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -104,8 +103,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -136,8 +134,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -165,8 +162,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       // should NOT redirect to the unregistered URI
@@ -199,8 +195,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       expect(reply.redirect).toHaveBeenCalled();
@@ -240,8 +235,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       expect(reply.redirect).toHaveBeenCalled();
@@ -282,8 +276,7 @@ describe('fn:handleAuthorize', () => {
           };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       // should redirect to client with error

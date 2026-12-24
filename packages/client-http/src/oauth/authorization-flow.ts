@@ -110,9 +110,9 @@ export async function handleAuthorizationChallenge(
     // Step 3: Generate authorization URL with PKCE
     const { authorizationUrl, codeVerifier } = await createAuthorizationUrl(
       authServerMetadata,
-      config.clientId,
-      config.redirectUri,
       {
+        clientId: config.clientId,
+        redirectUri: config.redirectUri,
         scopes,
         resource: resourceMetadata.resource,
       },

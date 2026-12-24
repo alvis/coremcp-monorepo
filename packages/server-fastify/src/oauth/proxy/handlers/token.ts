@@ -24,10 +24,18 @@ import { validateClientCredentials } from '../registration';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { ProxyStorageAdapter } from '../adapter';
-import type { OAuthProxyConfig } from '../config';
+import type { OAuthProxyConfig, ProxyHandlerContext } from '../config';
 import type { ForwardResult } from '../forwarder';
 import type { ClientCredentials } from '../proxy-crypto';
 import type { ProxyTokenRequestWire, ProxyTokenResponseWire } from '../types';
+
+/** everything a grant handler needs once the client is authenticated */
+interface GrantContext extends ProxyHandlerContext {
+  /** fastify reply the grant is answered on */
+  reply: FastifyReply;
+  /** validated client credentials */
+  credentials: ClientCredentials;
+}
 
 /**
  * stores access and refresh token mappings after successful token exchange.
@@ -83,18 +91,16 @@ async function forwardTokenRequest(
 
 /**
  * processes forward result and stores token mappings if successful.
- * @param reply fastify reply object
  * @param result forward result from external AS
- * @param storage proxy storage adapter
- * @param clientId client identifier for token mapping
- * @returns true if successful, false otherwise
+ * @param context grant being answered
+ * @param context.reply fastify reply object
+ * @param context.storage proxy storage adapter
+ * @param context.credentials client the tokens are mapped to
  */
 async function handleForwardResult(
-  reply: FastifyReply,
   result: ForwardResult<ProxyTokenResponseWire>,
-  storage: ProxyStorageAdapter,
-  clientId: string,
-): Promise<boolean> {
+  { reply, storage, credentials }: GrantContext,
+): Promise<void> {
   if (!result.success || !result.data) {
     const error =
       result.error ??
@@ -106,51 +112,50 @@ async function handleForwardResult(
       });
     void reply.status(result.statusCode).send(error.toWireFormat());
 
-    return false;
+    return;
   }
-  await storeTokenMappings(storage, result.data, clientId);
+  await storeTokenMappings(storage, result.data, credentials.clientId);
   void reply.status(result.statusCode).send(result.data);
-
-  return true;
 }
 
 /**
  * exchanges authorization code for tokens via external AS.
- * @param code authorization code
- * @param redirectUri redirect URI from request
- * @param codeVerifier PKCE code verifier
- * @param reply fastify reply object
- * @param config OAuth proxy configuration
- * @param storage proxy storage adapter
- * @param credentials validated client credentials
- * @returns true if grant succeeded, false otherwise
+ * @param body token request body
+ * @param context authenticated grant context
  */
 async function handleAuthorizationCodeGrant(
-  code: string,
-  redirectUri: string | undefined,
-  codeVerifier: string | undefined,
-  reply: FastifyReply,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
-  credentials: ClientCredentials,
-): Promise<boolean> {
+  body: ProxyTokenRequestWire,
+  context: GrantContext,
+): Promise<void> {
+  const { reply, config, storage, credentials } = context;
+  const { code, redirect_uri: redirectUri, code_verifier: codeVerifier } = body;
+  if (!code) {
+    sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+      error: 'invalid_request',
+      description: 'code is required',
+    });
+
+    return;
+  }
+
   const codeMapping = await storage.consumeAuthCodeMapping(code);
   if (!codeMapping) {
-    sendErrorResponse(
-      reply,
-      HTTP_BAD_REQUEST,
-      'invalid_grant',
-      'invalid or expired authorization code',
-    );
+    sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+      error: 'invalid_grant',
+      description: 'invalid or expired authorization code',
+    });
 
-    return false;
+    return;
   }
+
+  const claim = { clientId: credentials.clientId, redirectUri };
   if (
-    !validateCodeMapping(codeMapping, credentials, redirectUri, reply) ||
+    !validateCodeMapping(codeMapping, claim, reply) ||
     !validateCodeVerifier(codeMapping, codeVerifier, reply)
   ) {
-    return false;
+    return;
   }
+
   const result = await forwardTokenRequest(config, {
     grant_type: 'authorization_code',
     code,
@@ -158,34 +163,36 @@ async function handleAuthorizationCodeGrant(
     code_verifier: codeVerifier,
   });
 
-  return handleForwardResult(reply, result, storage, credentials.clientId);
+  await handleForwardResult(result, context);
 }
 
 /**
  * exchanges refresh token for new tokens via external AS.
- * @param refreshToken refresh token
- * @param scope requested scope
- * @param reply fastify reply object
- * @param config OAuth proxy configuration
- * @param storage proxy storage adapter
- * @param credentials validated client credentials
- * @returns true if grant succeeded, false otherwise
+ * @param body token request body
+ * @param context authenticated grant context
  */
 async function handleRefreshTokenGrant(
-  refreshToken: string,
-  scope: string | undefined,
-  reply: FastifyReply,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
-  credentials: ClientCredentials,
-): Promise<boolean> {
+  body: ProxyTokenRequestWire,
+  context: GrantContext,
+): Promise<void> {
+  const { reply, config } = context;
+  const { refresh_token: refreshToken, scope } = body;
+  if (!refreshToken) {
+    sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+      error: 'invalid_request',
+      description: 'refresh_token is required',
+    });
+
+    return;
+  }
+
   const result = await forwardTokenRequest(config, {
     grant_type: 'refresh_token',
     refresh_token: refreshToken,
     scope,
   });
 
-  return handleForwardResult(reply, result, storage, credentials.clientId);
+  await handleForwardResult(result, context);
 }
 
 /**
@@ -203,12 +210,10 @@ async function validateAndExtractCredentials(
 ): Promise<ClientCredentials | null> {
   const credentials = extractClientCredentials(request);
   if (!credentials) {
-    sendErrorResponse(
-      reply,
-      HTTP_UNAUTHORIZED,
-      'invalid_client',
-      'client authentication required',
-    );
+    sendErrorResponse(reply, HTTP_UNAUTHORIZED, {
+      error: 'invalid_client',
+      description: 'client authentication required',
+    });
 
     return null;
   }
@@ -218,12 +223,10 @@ async function validateAndExtractCredentials(
     storage,
   );
   if (!client) {
-    sendErrorResponse(
-      reply,
-      HTTP_UNAUTHORIZED,
-      'invalid_client',
-      'invalid client credentials',
-    );
+    sendErrorResponse(reply, HTTP_UNAUTHORIZED, {
+      error: 'invalid_client',
+      description: 'invalid client credentials',
+    });
 
     return null;
   }
@@ -232,91 +235,18 @@ async function validateAndExtractCredentials(
 }
 
 /**
- * dispatches authorization_code grant.
- * @param body request body
- * @param reply fastify reply
- * @param config proxy config
- * @param storage storage adapter
- * @param credentials client credentials
- */
-async function dispatchAuthCodeGrant(
-  body: ProxyTokenRequestWire,
-  reply: FastifyReply,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
-  credentials: ClientCredentials,
-): Promise<void> {
-  const { code, redirect_uri: redirectUri, code_verifier: codeVerifier } = body;
-  if (!code) {
-    sendErrorResponse(
-      reply,
-      HTTP_BAD_REQUEST,
-      'invalid_request',
-      'code is required',
-    );
-
-    return;
-  }
-  await handleAuthorizationCodeGrant(
-    code,
-    redirectUri,
-    codeVerifier,
-    reply,
-    config,
-    storage,
-    credentials,
-  );
-}
-
-/**
- * dispatches refresh_token grant.
- * @param body request body
- * @param reply fastify reply
- * @param config proxy config
- * @param storage storage adapter
- * @param credentials client credentials
- */
-async function dispatchRefreshGrant(
-  body: ProxyTokenRequestWire,
-  reply: FastifyReply,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
-  credentials: ClientCredentials,
-): Promise<void> {
-  const { refresh_token: refreshToken, scope } = body;
-  if (!refreshToken) {
-    sendErrorResponse(
-      reply,
-      HTTP_BAD_REQUEST,
-      'invalid_request',
-      'refresh_token is required',
-    );
-
-    return;
-  }
-  await handleRefreshTokenGrant(
-    refreshToken,
-    scope,
-    reply,
-    config,
-    storage,
-    credentials,
-  );
-}
-
-/**
  * proxies token request to external AS, dispatching the appropriate grant handler.
  * @param request fastify request with token body
  * @param reply fastify reply object
- * @param config OAuth proxy configuration
- * @param storage proxy storage adapter
+ * @param context proxy configuration and storage the handler works with
+ * @param context.config OAuth proxy configuration
+ * @param context.storage proxy storage adapter
  */
 export async function handleToken(
   // eslint-disable-next-line @typescript-eslint/naming-convention -- OAuth wire format uses snake_case parameters per RFC 6749
   request: FastifyRequest<{ Body: ProxyTokenRequestWire }>,
   reply: FastifyReply,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
+  { config, storage }: ProxyHandlerContext,
 ): Promise<void> {
   const credentials = await validateAndExtractCredentials(
     request,
@@ -327,32 +257,19 @@ export async function handleToken(
     return;
   }
 
+  const grant = { reply, config, storage, credentials };
   const { grant_type: grantType } = request.body;
   switch (grantType) {
     case 'authorization_code':
-      await dispatchAuthCodeGrant(
-        request.body,
-        reply,
-        config,
-        storage,
-        credentials,
-      );
+      await handleAuthorizationCodeGrant(request.body, grant);
       break;
     case 'refresh_token':
-      await dispatchRefreshGrant(
-        request.body,
-        reply,
-        config,
-        storage,
-        credentials,
-      );
+      await handleRefreshTokenGrant(request.body, grant);
       break;
     default:
-      sendErrorResponse(
-        reply,
-        HTTP_BAD_REQUEST,
-        'unsupported_grant_type',
-        `unsupported grant_type: ${grantType}`,
-      );
+      sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+        error: 'unsupported_grant_type',
+        description: `unsupported grant_type: ${grantType}`,
+      });
   }
 }

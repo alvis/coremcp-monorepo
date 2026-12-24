@@ -5,7 +5,6 @@ import { vi } from 'vitest';
 import type { Log, SessionContext, SessionData } from '@coremcp/core';
 import type {
   CallToolRequest,
-  ClientCapabilities,
   CompleteRequest,
   Implementation,
   InitializeRequest,

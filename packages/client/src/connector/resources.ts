@@ -42,7 +42,6 @@ export async function listResources(
     sendRequest,
     'resources/list',
     (result) => result.resources,
-    (result) => result.nextCursor,
   );
 }
 
@@ -58,7 +57,6 @@ export async function listResourceTemplates(
     sendRequest,
     'resources/templates/list',
     (result) => result.resourceTemplates,
-    (result) => result.nextCursor,
   );
 }
 

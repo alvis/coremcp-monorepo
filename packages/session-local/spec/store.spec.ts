@@ -66,7 +66,7 @@ describe('cl:LocalSessionStore', () => {
       expect(writeFile).toHaveBeenCalledWith(
         '/test/sessions/test-session-000000001.json',
         expect.stringContaining('"id": "test-session-000000001"'), // only check the id field
-        'utf-8',
+        'utf8',
       );
       expect(mkdir).toHaveBeenCalledWith(testTimestampIndexPath, {
         recursive: true,
@@ -74,12 +74,10 @@ describe('cl:LocalSessionStore', () => {
       expect(writeFile).toHaveBeenNthCalledWith(
         2, // second call to writeFile
         expect.stringMatching(
-          new RegExp(
-            String.raw`${testTimestampIndexPath.replace(/[.*+?^${}()|[\\]\\\\]/g, String.raw`\\$&`)}/\d+-test-session-000000001`,
-          ),
+          /^\/test\/sessions\/\.index\/lastActivity\/\d+-test-session-000000001$/,
         ),
         '',
-        'utf-8',
+        'utf8',
       );
     });
 
@@ -96,7 +94,7 @@ describe('cl:LocalSessionStore', () => {
         1, // first call to writeFile for session data
         expect.stringMatching(/\.json$/),
         expect.stringMatching(/\n/),
-        'utf-8',
+        'utf8',
       );
     });
 
@@ -535,7 +533,7 @@ describe('cl:LocalSessionStore', () => {
       // readFile expectations are complex due to mock timing - focus on directory creation
       // expect(readFile).toHaveBeenCalledWith(
       //   '/test/sessions/valid-session-000000002.json',
-      //   'utf-8',
+      //   'utf8',
       // );
     });
 
@@ -574,11 +572,11 @@ describe('cl:LocalSessionStore', () => {
       // Focus on core functionality - directory creation was tested
       // expect(readFile).toHaveBeenCalledWith(
       //   '/test/sessions/valid-session-000000002.json',
-      //   'utf-8',
+      //   'utf8',
       // );
       // expect(readFile).not.toHaveBeenCalledWith(
       //   '/test/sessions/not-a-session.txt',
-      //   'utf-8',
+      //   'utf8',
       // );
     });
   });
@@ -631,7 +629,7 @@ describe('cl:LocalSessionStore', () => {
       // Complex readFile expectation removed due to mock timing
       // expect(readFile).toHaveBeenCalledWith(
       //   '/test/sessions/test-session-000000001.json',
-      //   'utf-8',
+      //   'utf8',
       // );
     });
 

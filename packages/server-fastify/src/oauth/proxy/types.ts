@@ -262,7 +262,7 @@ export interface ProxyAuthValidationResult {
   error?: ProxyOAuthError;
 }
 
-/** result of proxy token exchange */
+/** outcome of redeeming a grant at the external AS */
 export interface ProxyTokenExchangeResult {
   /** whether exchange succeeded */
   success: boolean;
@@ -279,7 +279,7 @@ export interface ProxyTokenExchangeResult {
 
 /** internal error representation */
 export interface ProxyOAuthError {
-  /** error code */
+  /** machine-readable reason defined by RFC 6749 */
   code: OAuthErrorCode;
 
   /** human-readable error description */
@@ -714,7 +714,7 @@ export interface ProxyAuthServerMetadataWire {
 
 // ROUTE HANDLER TYPES //
 
-/** proxy route handler options */
+/** dependencies injected into every proxy route handler */
 export interface ProxyRouteHandlerOptions {
   /** proxy configuration */
   config: ProxyAuthServerConfig;

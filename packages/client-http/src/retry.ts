@@ -192,7 +192,7 @@ export async function retry<R>(
  * @param params execution parameters
  * @param params.fn function to execute
  * @param params.meta metadata for logging
- * @param params.abortSignal abort signal
+ * @param params.abortSignal stops waiting and retrying once aborted
  * @param params.log logger function
  * @returns promise resolving to function result
  */

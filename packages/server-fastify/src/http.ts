@@ -403,7 +403,6 @@ export class HTTPTransport extends ServerTransport {
         resolveUserId = this.#setupExternalAuth(this.#options.auth);
         break;
 
-      case 'anonymous':
       default:
         resolveUserId = this.#setupAnonymousAuth();
         break;

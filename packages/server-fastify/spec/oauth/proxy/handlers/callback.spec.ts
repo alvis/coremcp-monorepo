@@ -62,8 +62,7 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -87,8 +86,7 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       expect(reply.status).toHaveBeenCalledWith(400);
@@ -124,8 +122,7 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       expect(reply.redirect).toHaveBeenCalled();
@@ -170,8 +167,7 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       // should redirect to original client
@@ -220,8 +216,7 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       expect(reply.redirect).toHaveBeenCalled();
@@ -256,8 +251,7 @@ describe('fn:handleCallback', () => {
           Querystring: { code?: string; state?: string };
         }>,
         reply,
-        config,
-        storage,
+        { config, storage },
       );
 
       // should redirect with error

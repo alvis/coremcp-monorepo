@@ -6,42 +6,14 @@
 
 import { HTTP_BAD_REQUEST } from '#constants/http';
 
-import { sendErrorResponse } from '../proxy-crypto';
+import { sendErrorRedirect, sendErrorResponse } from '../proxy-crypto';
 import { encodeProxyState } from '../state';
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { ProxyStorageAdapter } from '../adapter';
-import type { OAuthProxyConfig } from '../config';
+import type { OAuthProxyConfig, ProxyHandlerContext } from '../config';
 import type { ProxyAuthorizeRequestWire } from '../types';
-
-// ERROR RESPONSE HELPERS //
-
-/**
- * sends an OAuth error response by redirecting to the client's redirect_uri.
- * @param reply fastify reply object
- * @param redirectUri client redirect URI
- * @param error OAuth error code
- * @param errorDescription human readable error description
- * @param state optional client state parameter
- */
-function sendErrorRedirect(
-  reply: FastifyReply,
-  redirectUri: string,
-  error: string,
-  errorDescription: string,
-  state?: string,
-): void {
-  const url = new URL(redirectUri);
-  url.searchParams.set('error', error);
-  url.searchParams.set('error_description', errorDescription);
-
-  if (state) {
-    url.searchParams.set('state', state);
-  }
-
-  void reply.redirect(url.toString());
-}
 
 // VALIDATION HELPERS //
 
@@ -59,24 +31,20 @@ function validateAuthRequest(
 
   // validate client_id is provided
   if (!clientId) {
-    sendErrorResponse(
-      reply,
-      HTTP_BAD_REQUEST,
-      'invalid_request',
-      'client_id is required',
-    );
+    sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+      error: 'invalid_request',
+      description: 'client_id is required',
+    });
 
     return null;
   }
 
   // validate redirect_uri is provided
   if (!redirectUri) {
-    sendErrorResponse(
-      reply,
-      HTTP_BAD_REQUEST,
-      'invalid_request',
-      'redirect_uri is required',
-    );
+    sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+      error: 'invalid_request',
+      description: 'redirect_uri is required',
+    });
 
     return null;
   }
@@ -136,36 +104,32 @@ function buildExternalAuthUrl(
  * validates the client exists and the redirect_uri is registered.
  * @param reply fastify reply object
  * @param storage proxy storage adapter
- * @param clientId client identifier to look up
- * @param redirectUri redirect URI to validate
+ * @param claim client and redirect URI presented with the request
+ * @param claim.clientId client identifier to look up
+ * @param claim.redirectUri redirect URI to validate
  * @returns true if valid, false if an error response was sent
  */
 async function validateClient(
   reply: FastifyReply,
   storage: ProxyStorageAdapter,
-  clientId: string,
-  redirectUri: string,
+  { clientId, redirectUri }: { clientId: string; redirectUri: string },
 ): Promise<boolean> {
   const client = await storage.findClient(clientId);
 
   if (!client) {
-    sendErrorResponse(
-      reply,
-      HTTP_BAD_REQUEST,
-      'invalid_client',
-      'Client not found',
-    );
+    sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+      error: 'invalid_client',
+      description: 'Client not found',
+    });
 
     return false;
   }
 
   if (!client.redirect_uris.includes(redirectUri)) {
-    sendErrorResponse(
-      reply,
-      HTTP_BAD_REQUEST,
-      'invalid_redirect_uri',
-      'redirect_uri not registered for this client',
-    );
+    sendErrorResponse(reply, HTTP_BAD_REQUEST, {
+      error: 'invalid_redirect_uri',
+      description: 'redirect_uri not registered for this client',
+    });
 
     return false;
   }
@@ -179,15 +143,15 @@ async function validateClient(
  * handles GET /oauth/authorize - proxies authorization to external AS.
  * @param request fastify request with authorization query parameters
  * @param reply fastify reply object
- * @param config OAuth proxy configuration
- * @param storage proxy storage adapter
+ * @param context proxy configuration and storage the handler works with
+ * @param context.config OAuth proxy configuration
+ * @param context.storage proxy storage adapter
  */
 export async function handleAuthorize(
   // eslint-disable-next-line @typescript-eslint/naming-convention -- OAuth wire format uses snake_case parameters per RFC 6749
   request: FastifyRequest<{ Querystring: ProxyAuthorizeRequestWire }>,
   reply: FastifyReply,
-  config: OAuthProxyConfig,
-  storage: ProxyStorageAdapter,
+  { config, storage }: ProxyHandlerContext,
 ): Promise<void> {
   const query = request.query;
 
@@ -202,7 +166,7 @@ export async function handleAuthorize(
   const state = query.state;
 
   // validate client and redirect_uri
-  if (!(await validateClient(reply, storage, clientId, redirectUri))) {
+  if (!(await validateClient(reply, storage, validated))) {
     return;
   }
 
@@ -214,13 +178,11 @@ export async function handleAuthorize(
     );
 
     if (invalidScopes.length > 0) {
-      sendErrorRedirect(
-        reply,
-        redirectUri,
-        'invalid_scope',
-        `Invalid scope(s): ${invalidScopes.join(', ')}`,
+      sendErrorRedirect(reply, redirectUri, {
+        error: 'invalid_scope',
+        description: `Invalid scope(s): ${invalidScopes.join(', ')}`,
         state,
-      );
+      });
 
       return;
     }
@@ -244,5 +206,5 @@ export async function handleAuthorize(
   // build and redirect to external AS
   const externalAuthUrl = buildExternalAuthUrl(config, proxyState, query);
 
-  void reply.redirect(externalAuthUrl.toString());
+  void reply.redirect(externalAuthUrl.href);
 }

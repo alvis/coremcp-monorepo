@@ -192,10 +192,12 @@ export class HttpMcpConnector extends McpConnector {
     // Exchange authorization code for tokens using flow coordinator
     const result = await exchangeCodeForTokens(
       authServerMetadata,
-      clientId,
-      callbackUri,
-      code,
-      this.#codeVerifier,
+      {
+        clientId,
+        redirectUri: callbackUri,
+        code,
+        codeVerifier: this.#codeVerifier,
+      },
       async () =>
         refreshAccessToken(
           authServerMetadata,

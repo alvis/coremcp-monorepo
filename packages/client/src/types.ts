@@ -38,7 +38,7 @@ export interface McpConnectorParams {
 
 /** unified connector information snapshot */
 export interface ConnectorInfo {
-  /** name of the connector */
+  /** label identifying the server in logs and lookups */
   name: string;
   /** server implementation details received during initialization */
   serverInfo: Implementation | null;

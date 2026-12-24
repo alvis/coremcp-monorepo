@@ -10,7 +10,6 @@ vi.useFakeTimers();
 vi.setSystemTime(new Date('2024-01-01T12:00:00Z'));
 
 const mockAccessToken = 'current-access-token';
-const mockRefreshToken = 'refresh-token';
 const fiveMinutesInSeconds = 300;
 const oneHourInSeconds = 3600;
 
@@ -22,7 +21,6 @@ describe('cl:TokenRefreshManager', () => {
       const mockRefreshFn = createMockRefreshFn();
       const manager = new TokenRefreshManager(
         mockAccessToken,
-        mockRefreshToken,
         mockRefreshFn,
         oneHourInSeconds,
       );
@@ -46,7 +44,6 @@ describe('cl:TokenRefreshManager', () => {
 
       const manager = new TokenRefreshManager(
         mockAccessToken,
-        mockRefreshToken,
         mockRefreshFn,
         fiveMinutesInSeconds - 1,
       );
@@ -70,7 +67,6 @@ describe('cl:TokenRefreshManager', () => {
 
       const manager = new TokenRefreshManager(
         mockAccessToken,
-        mockRefreshToken,
         mockRefreshFn,
         fiveMinutesInSeconds,
       );
@@ -91,7 +87,6 @@ describe('cl:TokenRefreshManager', () => {
 
       const manager = new TokenRefreshManager(
         mockAccessToken,
-        mockRefreshToken,
         mockRefreshFn,
         fiveMinutesInSeconds - 1,
       );
@@ -108,11 +103,7 @@ describe('cl:TokenRefreshManager', () => {
         exp: Math.floor(Date.now() / 1000) + oneHourInSeconds,
       });
 
-      const manager = new TokenRefreshManager(
-        jwtToken,
-        mockRefreshToken,
-        mockRefreshFn,
-      );
+      const manager = new TokenRefreshManager(jwtToken, mockRefreshFn);
 
       const token = await manager.getValidToken();
 
@@ -126,7 +117,6 @@ describe('cl:TokenRefreshManager', () => {
 
       const manager = new TokenRefreshManager(
         nonJwtToken,
-        mockRefreshToken,
         mockRefreshFn,
         oneHourInSeconds,
       );
@@ -143,7 +133,6 @@ describe('cl:TokenRefreshManager', () => {
 
       const manager = new TokenRefreshManager(
         nonJwtToken,
-        mockRefreshToken,
         mockRefreshFn,
         undefined,
       );
@@ -173,7 +162,6 @@ describe('cl:TokenRefreshManager', () => {
 
       const manager = new TokenRefreshManager(
         mockAccessToken,
-        mockRefreshToken,
         mockRefreshFn,
         fiveMinutesInSeconds - 1,
       );

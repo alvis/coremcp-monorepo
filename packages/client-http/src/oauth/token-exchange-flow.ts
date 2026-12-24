@@ -13,6 +13,7 @@ import { ExternalError } from '#errors';
 import { exchangeAuthorizationCode } from './openid-client-adapter';
 import { TokenRefreshManager } from './token-refresh-manager';
 
+import type { AuthorizationCodeGrant } from './openid-client-adapter';
 import type { RefreshFunction } from './token-refresh-manager';
 import type { AuthorizationServerMetadata } from './types';
 
@@ -50,10 +51,7 @@ export interface TokenExchangeResult {
  * - single responsibility (token exchange only)
  * - comprehensive error handling (wraps all failures)
  * @param authServerMetadata authorization server configuration from discovery
- * @param clientId OAuth client identifier
- * @param callbackUri redirect URI from OAuth callback
- * @param authorizationCode authorization code from OAuth callback
- * @param codeVerifier PKCE code verifier from authorization flow
+ * @param grant client and authorization code to exchange
  * @param refreshCallback callback function to refresh tokens
  * @returns token exchange result with tokens and manager
  * @throws {ExternalError} when token exchange fails or response invalid
@@ -61,10 +59,12 @@ export interface TokenExchangeResult {
  * ```typescript
  * const result = await exchangeCodeForTokens(
  *   authServerMetadata,
- *   'client-id',
- *   'https://myapp.com/callback?code=abc&state=xyz',
- *   'authorization-code',
- *   'pkce-code-verifier',
+ *   {
+ *     clientId: 'client-id',
+ *     redirectUri: 'https://myapp.com/callback',
+ *     code: 'authorization-code',
+ *     codeVerifier: 'pkce-code-verifier',
+ *   },
  *   async () => refreshAccessToken(authServerMetadata, 'client-id', refreshToken)
  * );
  *
@@ -74,20 +74,14 @@ export interface TokenExchangeResult {
  */
 export async function exchangeCodeForTokens(
   authServerMetadata: AuthorizationServerMetadata,
-  clientId: string,
-  callbackUri: string,
-  authorizationCode: string,
-  codeVerifier: string,
+  grant: AuthorizationCodeGrant,
   refreshCallback: RefreshFunction,
 ): Promise<TokenExchangeResult> {
   try {
     // Step 1: Exchange authorization code for tokens using openid-client adapter
     const tokenResponse = await exchangeAuthorizationCode(
       authServerMetadata,
-      clientId,
-      callbackUri,
-      authorizationCode,
-      codeVerifier,
+      grant,
     );
 
     // Step 2: Extract tokens from response
@@ -98,7 +92,6 @@ export async function exchangeCodeForTokens(
     // Manager will proactively refresh tokens 5 minutes before expiration
     const tokenManager = new TokenRefreshManager(
       accessToken,
-      refreshToken ?? '', // Pass empty string if no refresh token
       refreshCallback,
       tokenResponse.expires_in,
     );

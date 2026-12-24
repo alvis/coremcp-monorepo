@@ -28,7 +28,6 @@ import {
   unknownNotificationMessage,
 } from './fixtures';
 
-import type { Session } from '@coremcp/core';
 import type {
   JsonRpcNotificationEnvelope,
   JsonRpcRequestEnvelope,
@@ -613,9 +612,9 @@ describe('cl:McpServer', () => {
     it('should clean up subscriptions when pausing session', async () => {
       await baseServer.pauseSession(sessionWithSubscriptions);
 
-      expect(async () =>
+      await expect(
         baseServer.notifyResourceUpdate('test://resource1'),
-      ).not.toThrow();
+      ).resolves.not.toThrow();
     });
   });
 
@@ -1931,16 +1930,14 @@ describe('cl:McpServer', () => {
     });
   });
 
-  describe('Line 313 coverage - subscriptions at initialization', () => {
-    it('should handle session with pre-existing subscriptions (defensive code)', async () => {
-      // This test exercises line 313 which is currently defensive code
-      // In the current implementation, subscriptions are always empty at initialization
-      // But this test ensures the code works if that changes in the future
+  describe('subscriptions at initialization', () => {
+    it('should start a new session without subscriptions', async () => {
+      const session = await baseServer.initializeSession(
+        basicInitParams,
+        connectionContext,
+      );
 
-      // To exercise this, we'd need to modify how initializeSession works
-      // Since it always sets subscriptions: [], this is currently unreachable
-      // Mark this as known defensive code
-      expect(true).toBe(true);
+      expect(session.subscriptions).toEqual([]);
     });
   });
 

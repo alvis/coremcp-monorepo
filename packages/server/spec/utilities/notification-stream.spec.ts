@@ -45,16 +45,13 @@ const responseMessage: JsonRpcMessage = {
 const createTestSession = (): Session =>
   new Session(sessionData, sessionContext);
 
-const createTestContext = (
-  overrides: Partial<ConnectionContext> = {},
-): ConnectionContext => ({
+const createTestContext = (): ConnectionContext => ({
   channelId: 'test-channel',
   sessionId: 'test-session',
   transport: 'sse',
   abortSignal: new AbortController().signal,
   waitUntilClosed: new Promise(() => {}),
   write: vi.fn(async () => {}),
-  ...overrides,
 });
 
 // MOCKS //

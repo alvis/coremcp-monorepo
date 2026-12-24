@@ -1,13 +1,8 @@
-import type {
-  CallToolResult,
-  CreateTaskResult,
-  JsonifibleObject,
-  TaskMetadata,
-  Tool,
-} from '@coremcp/protocol';
+import type { CallToolResult, CreateTaskResult, Tool } from '@coremcp/protocol';
 
 import type { CacheManager } from '#cache';
 import type { ConnectionManager } from '#connection';
+import type { McpConnector } from '#connector';
 
 /** client-side representation of a tool */
 export interface ClientTool extends Tool {
@@ -38,17 +33,13 @@ export class ToolManager {
   /**
    * calls a tool on a specific server
    * @param serverName name of the server hosting the tool
-   * @param toolName name of the tool to execute
-   * @param args optional key-value arguments for tool execution
-   * @param task
+   * @param call tool name, optional arguments and optional task metadata, in that order
    * @returns promise resolving to tool execution results
    * @throws {Error} if server not found or not connected
    */
   public async callTool(
     serverName: string,
-    toolName: string,
-    args?: JsonifibleObject,
-    task?: TaskMetadata,
+    ...call: Parameters<McpConnector['callTool']>
   ): Promise<CallToolResult | CreateTaskResult> {
     const server = this.#connectionManager.connectors.get(serverName);
 
@@ -56,9 +47,7 @@ export class ToolManager {
       throw new Error(`Server ${serverName} not found`);
     }
 
-    return task
-      ? server.callTool(toolName, args, task)
-      : server.callTool(toolName, args);
+    return server.callTool(...call);
   }
 
   /**

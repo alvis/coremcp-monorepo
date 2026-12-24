@@ -95,5 +95,10 @@ export interface CreateMessageResult extends JsonRpcResultData {
   /** role of the generated message */
   role: Role;
   /** reason why generation stopped (if known) */
-  stopReason?: 'endTurn' | 'stopSequence' | 'maxTokens' | 'toolUse' | string;
+  stopReason?:
+    | 'endTurn'
+    | 'stopSequence'
+    | 'maxTokens'
+    | 'toolUse'
+    | (string & Record<never, never>);
 }

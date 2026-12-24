@@ -5,7 +5,11 @@ import type { ProtectedResourceMetadata } from './types';
 const PROTECTED_RESOURCE_METADATA_PATH =
   '/.well-known/oauth-protected-resource';
 
-/** @param resourceUrl */
+/**
+ * builds the well-known URLs resource metadata may live at
+ * @param resourceUrl address clients reach the protected resource at
+ * @returns path-level URL, and the origin-level one when the resource has a path
+ */
 function buildProtectedResourceMetadataUrl(resourceUrl: URL): {
   primary: string;
   fallback?: string;
@@ -21,7 +25,11 @@ function buildProtectedResourceMetadataUrl(resourceUrl: URL): {
   };
 }
 
-/** @param metadataUrl */
+/**
+ * fetches one protected resource metadata document
+ * @param metadataUrl well-known URL to read
+ * @returns protected resource metadata document
+ */
 async function fetchMetadataUrl(
   metadataUrl: string,
 ): Promise<ProtectedResourceMetadata> {
@@ -51,7 +59,7 @@ export async function fetchResourceMetadataFromUrl(
   }
 
   try {
-    return await fetchMetadataUrl(url.toString());
+    return await fetchMetadataUrl(url.href);
   } catch (error) {
     if (error instanceof ExternalError) {
       throw error;

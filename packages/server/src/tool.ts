@@ -53,18 +53,16 @@ export class ServerTool<Input, Output> implements Tool {
     const verifyInput = ajv.compile(params.inputSchema);
 
     this.#verifyInput = (data: unknown) => {
-      const isValid = verifyInput(data);
-
-      if (!isValid) {
-        const errors = verifyInput.errors
-          ? verifyInput.errors
-              .map(
-                (error) => `${error.instancePath || 'root'}: ${error.message}`,
-              )
-              .join(', ')
-          : 'validation failed';
-        throw new Error(`Invalid input data: ${errors}`);
+      if (verifyInput(data)) {
+        return;
       }
+
+      const errors = verifyInput.errors
+        ? verifyInput.errors
+            .map((error) => `${error.instancePath || 'root'}: ${error.message}`)
+            .join(', ')
+        : 'validation failed';
+      throw new Error(`Invalid input data: ${errors}`);
     };
   }
 
@@ -143,10 +141,8 @@ export class ServerTool<Input, Output> implements Tool {
           // annotations added in 2025-03-26
           annotations: this.annotations,
         };
-      case '2025-06-18':
-      case '2025-11-25':
       default:
-        // return latest spec for unknown versions
+        // 2025-06-18 and later share the same shape; also return latest spec for unknown versions
         return {
           ...base,
           // annotations added in 2025-03-26

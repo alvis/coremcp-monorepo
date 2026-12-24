@@ -29,9 +29,9 @@ export interface CreateSessionDataOptions {
   clientInfo: Implementation;
   /** server application information */
   serverInfo: Implementation;
-  /** client capabilities */
+  /** features the client declared during the handshake */
   clientCapabilities: ClientCapabilities;
-  /** server capabilities */
+  /** features the server declared during the handshake */
   serverCapabilities: ServerCapabilities;
   /** optional usage instructions for the server */
   instructions?: string;

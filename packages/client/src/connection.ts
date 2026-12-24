@@ -114,7 +114,7 @@ export class ConnectionManager {
 
   /** disconnects from all connected servers and cleans up resources */
   public async disconnectAll(): Promise<void> {
-    const promises = Array.from(this.#connectors.values()).map(async (server) =>
+    const promises = Array.from(this.#connectors.values(), async (server) =>
       server.disconnect(),
     );
     await Promise.all(promises);
@@ -143,7 +143,7 @@ export class ConnectionManager {
    * @param level the log level to set
    */
   public async setLogLevel(level: McpLogLevel): Promise<void> {
-    const promises = Array.from(this.#connectors.values()).map(async (server) =>
+    const promises = Array.from(this.#connectors.values(), async (server) =>
       server.setLogLevel(level),
     );
     await Promise.all(promises);

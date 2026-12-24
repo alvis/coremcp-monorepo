@@ -8,7 +8,7 @@ import type { TestServerInstance } from './setup';
 export interface RequestOptions {
   /** http method */
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'OPTIONS';
-  /** request headers */
+  /** extra header fields to send */
   headers?: Record<string, string>;
   /** request body (will be JSON stringified if object) */
   body?: unknown;
@@ -22,7 +22,7 @@ export interface RequestOptions {
 export interface RequestResponse<T = unknown> {
   /** http status code */
   status: number;
-  /** response headers */
+  /** header fields sent back by the server */
   headers: IncomingHttpHeaders;
   /** parsed json response body */
   data: T;
@@ -56,7 +56,7 @@ export interface SSEEvent {
  * makes an http request to the test server using undici
  * @param server test server instance
  * @param path request path (relative to server base url)
- * @param options request options
+ * @param options method, body, headers and token to send
  * @returns parsed response with status, headers, and data
  */
 export async function makeRequest<T = unknown>(
@@ -100,8 +100,8 @@ export async function makeRequest<T = unknown>(
   let data: T;
   try {
     if (text.startsWith('data:')) {
-      const sseMatch = /^data:\s*([^\n]+)(?:\n\n|$)/.exec(text);
-      data = sseMatch ? (JSON.parse(sseMatch[1]!) as T) : ({} as T);
+      const [event = ''] = text.slice('data:'.length).split('\n\n', 1);
+      data = event.trim() ? (JSON.parse(event) as T) : ({} as T);
     } else {
       data = text ? (JSON.parse(text) as T) : ({} as T);
     }
@@ -278,7 +278,7 @@ export async function waitForSSEEvent(
 /**
  * creates a valid access token for testing
  * @param clientId oauth client id
- * @param scopes token scopes
+ * @param scopes permissions to grant, all of them by default
  * @returns access token string
  */
 export function getValidToken(

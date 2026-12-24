@@ -22,8 +22,6 @@ import {
   testInitializeResult,
 } from './fixtures/test-data';
 
-import type { JsonRpcMessage } from '@coremcp/protocol';
-
 // TEST SUITES //
 
 describe('cl:McpConnector', () => {

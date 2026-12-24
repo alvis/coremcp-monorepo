@@ -108,7 +108,7 @@ class LRUCache<K, V> {
 
     // scan cache to find entry with oldest timestamp
     for (const [key, entry] of this.#cache) {
-      if (!(entry.timestamp < oldestTime)) {
+      if (entry.timestamp >= oldestTime) {
         continue;
       }
 

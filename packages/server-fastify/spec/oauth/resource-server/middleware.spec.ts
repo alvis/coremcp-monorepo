@@ -10,6 +10,27 @@ const HOUR_IN_SECONDS = 3600;
 
 describe('OAuth Resource Server Middleware', () => {
   describe('fn:createRequireAuth', () => {
+    let mockTokenVerifier: ((token: string) => Promise<TokenInfo>) | undefined;
+    let issuer: string | undefined;
+    let mockRequest: Partial<FastifyRequest>;
+    let mockReply: Partial<FastifyReply>;
+
+    beforeEach(() => {
+      mockTokenVerifier = undefined;
+      issuer = undefined;
+      mockRequest = {
+        headers: {},
+        log: {
+          error: vi.fn(),
+        } as unknown as FastifyRequest['log'],
+      };
+      mockReply = {
+        code: vi.fn().mockReturnThis(),
+        header: vi.fn().mockReturnThis(),
+        send: vi.fn().mockReturnThis(),
+      };
+    });
+
     it('should reject requests without authorization header', async () => {
       const request: Partial<FastifyRequest> = {
         headers: {},
@@ -75,27 +96,6 @@ describe('OAuth Resource Server Middleware', () => {
         'WWW-Authenticate',
         expect.stringContaining('error="invalid_request"'),
       );
-    });
-
-    let mockTokenVerifier: ((token: string) => Promise<TokenInfo>) | undefined;
-    let issuer: string | undefined;
-    let mockRequest: Partial<FastifyRequest>;
-    let mockReply: Partial<FastifyReply>;
-
-    beforeEach(() => {
-      mockTokenVerifier = undefined;
-      issuer = undefined;
-      mockRequest = {
-        headers: {},
-        log: {
-          error: vi.fn(),
-        } as unknown as FastifyRequest['log'],
-      };
-      mockReply = {
-        code: vi.fn().mockReturnThis(),
-        header: vi.fn().mockReturnThis(),
-        send: vi.fn().mockReturnThis(),
-      };
     });
 
     it('should validate token using token verifier', async () => {

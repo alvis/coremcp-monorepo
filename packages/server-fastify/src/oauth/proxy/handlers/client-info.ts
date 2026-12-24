@@ -7,6 +7,8 @@
 import { HTTP_NOT_FOUND } from '#constants/http';
 import { MS_PER_SECOND } from '#constants/time';
 
+import { sendErrorResponse } from '../proxy-crypto';
+
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type { ProxyStorageAdapter } from '../adapter';
@@ -21,27 +23,6 @@ interface ClientInfoParams {
   client_id: string;
 }
 /* eslint-enable @typescript-eslint/naming-convention */
-
-// ERROR RESPONSE HELPERS //
-
-/**
- * sends an error response as JSON
- * @param reply fastify reply object
- * @param statusCode HTTP status code
- * @param error OAuth error code
- * @param errorDescription human readable error description
- */
-function sendErrorResponse(
-  reply: FastifyReply,
-  statusCode: number,
-  error: string,
-  errorDescription: string,
-): void {
-  void reply.status(statusCode).send({
-    error,
-    error_description: errorDescription,
-  });
-}
 
 // CLIENT INFO HANDLER //
 
@@ -62,12 +43,10 @@ export async function handleClientInfo(
 
   // validate client_id is provided
   if (!clientId) {
-    sendErrorResponse(
-      reply,
-      HTTP_NOT_FOUND,
-      'invalid_request',
-      'client_id is required',
-    );
+    sendErrorResponse(reply, HTTP_NOT_FOUND, {
+      error: 'invalid_request',
+      description: 'client_id is required',
+    });
 
     return;
   }
@@ -76,12 +55,10 @@ export async function handleClientInfo(
   const client = await storage.findClient(clientId);
 
   if (!client) {
-    sendErrorResponse(
-      reply,
-      HTTP_NOT_FOUND,
-      'invalid_client',
-      'Client not found',
-    );
+    sendErrorResponse(reply, HTTP_NOT_FOUND, {
+      error: 'invalid_client',
+      description: 'Client not found',
+    });
 
     return;
   }

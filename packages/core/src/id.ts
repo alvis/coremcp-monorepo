@@ -4,13 +4,13 @@ const DIGIT_COUNT = 10;
 const LETTER_COUNT = 26;
 
 const DIGITS = Array.from({ length: DIGIT_COUNT }, (_, i) =>
-  String.fromCharCode('0'.charCodeAt(0) + i),
+  String.fromCodePoint('0'.codePointAt(0)! + i),
 ).join('');
 const UPPER_LETTERS = Array.from({ length: LETTER_COUNT }, (_, i) =>
-  String.fromCharCode('A'.charCodeAt(0) + i),
+  String.fromCodePoint('A'.codePointAt(0)! + i),
 ).join('');
 const LOWER_LETTERS = Array.from({ length: LETTER_COUNT }, (_, i) =>
-  String.fromCharCode('a'.charCodeAt(0) + i),
+  String.fromCodePoint('a'.codePointAt(0)! + i),
 ).join('');
 
 const BASE62_CHARS = `${DIGITS}${UPPER_LETTERS}${LOWER_LETTERS}`;
