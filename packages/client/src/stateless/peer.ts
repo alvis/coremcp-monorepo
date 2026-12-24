@@ -14,6 +14,7 @@ import {
   STATELESS_PROTOCOL_VERSIONS,
 } from '@coremcp/protocol';
 
+import { AuthorizationRequiredError } from '#connector/error';
 import { completeRequest } from '#stateless/input';
 import { createRequestMetadata } from '#stateless/metadata';
 import { SubscriptionStream } from '#stateless/subscription';
@@ -130,6 +131,10 @@ export class StatelessPeer {
         toolsListChanged: capabilities.tools?.listChanged,
       }));
     } catch (error) {
+      if (error instanceof AuthorizationRequiredError) {
+        return; // the stream opens once the user has authorized
+      }
+
       log?.('warn', 'Changes to lists will not be noticed', {
         error: jsonifyError(error),
       });
@@ -187,6 +192,11 @@ export class StatelessPeer {
    */
   public receive(notification: McpServerNotification): boolean {
     return this.#subscription.receive(notification);
+  }
+
+  /** opens the stream that had to wait until the user authorized */
+  public resume(): void {
+    void this.#subscription.resume();
   }
 
   /** stops listening to the server */

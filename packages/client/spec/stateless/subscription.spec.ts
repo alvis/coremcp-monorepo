@@ -1,6 +1,7 @@
 import { JsonRpcError } from '@coremcp/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AuthorizationRequiredError } from '#connector/error';
 import {
   MAX_REOPEN_DELAY,
   REOPEN_DELAY,
@@ -200,6 +201,50 @@ describe('cl:SubscriptionStream', () => {
           params: { requestId: 7 },
         }),
       ).toBe(false);
+    });
+  });
+
+  describe('mt:resume', () => {
+    it('should wait for the user to authorize before reopening', async () => {
+      const { context, stream, requests } = await setupOpen();
+
+      requests[0]!.reject(new AuthorizationRequiredError('expired'));
+      await vi.advanceTimersByTimeAsync(MAX_REOPEN_DELAY);
+      expect(context.listen).toHaveBeenCalledOnce();
+
+      void stream.resume();
+      await vi.advanceTimersByTimeAsync(0);
+      stream.receive(acknowledge(2, tools));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenCalledTimes(2);
+      expect(context.onReopen).toHaveBeenCalledExactlyOnceWith(tools);
+    });
+
+    it('should remember a change that needs authorization', async () => {
+      const { context, stream, requests } = await setupOpen();
+      const refused = expect(stream.update(() => prompts)).rejects.toThrow(
+        AuthorizationRequiredError,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      requests[1]!.reject(new AuthorizationRequiredError('more scopes'));
+      await refused;
+
+      void stream.resume();
+      await vi.advanceTimersByTimeAsync(0);
+      stream.receive(acknowledge(3, prompts));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(context.listen).toHaveBeenLastCalledWith(prompts);
+      expect(context.cancel).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    it('should leave a stream alone that waits for nothing', async () => {
+      const { context, stream } = await setupOpen();
+
+      await stream.resume();
+
+      expect(context.listen).toHaveBeenCalledOnce();
     });
   });
 

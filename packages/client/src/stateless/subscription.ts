@@ -7,6 +7,8 @@
 import { jsonifyError } from '@coremcp/core';
 import { JsonRpcError, META_KEYS } from '@coremcp/protocol';
 
+import { AuthorizationRequiredError } from '#connector/error';
+
 import type { Log } from '@coremcp/core';
 import type {
   McpServerNotification,
@@ -82,6 +84,8 @@ export class SubscriptionStream {
   /** time the stream in use was opened */
   #openedAt = 0;
   #reopenTimer?: ReturnType<typeof setTimeout>;
+  /** whether the stream has to wait until the user authorizes */
+  #needsAuthorization = false;
   #isClosed = false;
 
   /**
@@ -96,6 +100,7 @@ export class SubscriptionStream {
    * changes what the stream carries
    * @param revise returns the notifications wanted, given those wanted so far
    * @returns notifications the server agreed to send
+   * @throws {AuthorizationRequiredError} when the change only applies once the user has authorized
    * @throws {Error} when the server refuses the stream, leaving the previous wish in place
    */
   public async update(
@@ -108,6 +113,12 @@ export class SubscriptionStream {
       try {
         return await this.#replace();
       } catch (error) {
+        if (error instanceof AuthorizationRequiredError) {
+          this.#needsAuthorization = true;
+
+          throw error;
+        }
+
         this.#filter = previous;
 
         if (!this.#current && !isEmpty(previous)) {
@@ -150,6 +161,15 @@ export class SubscriptionStream {
     }
 
     return !stream; // drop what arrives late on a stream already given up
+  }
+
+  /** opens the stream that had to wait until the user authorized */
+  public async resume(): Promise<void> {
+    await this.#enqueue(async () => {
+      if (this.#needsAuthorization && !this.#isClosed) {
+        await this.#restore();
+      }
+    });
   }
 
   /** stops listening for good */
@@ -222,6 +242,7 @@ export class SubscriptionStream {
 
     this.#current = stream;
     this.#openedAt = Date.now();
+    this.#needsAuthorization = false;
 
     return accepted;
   }
@@ -264,6 +285,13 @@ export class SubscriptionStream {
       return;
     }
 
+    if (reason instanceof AuthorizationRequiredError) {
+      // asking again would send the user to the sign-in page every time
+      this.#needsAuthorization = true;
+
+      return;
+    }
+
     if (reason instanceof JsonRpcError) {
       log?.('warn', 'Server refuses to send change notifications', {
         error: jsonifyError(reason),
@@ -283,20 +311,23 @@ export class SubscriptionStream {
     }, delay);
   }
 
-  /** gets a lost stream back, trying again later when that fails */
+  /** gets a lost stream back unless a change of the wanted notifications did */
   async #reopen(): Promise<void> {
     await this.#enqueue(async () => {
-      if (this.#current || this.#isClosed) {
-        return; // a change of the wanted notifications got there first
-      }
-
-      try {
-        await this.#replace();
-        this.#context.onReopen(this.#filter);
-      } catch (error) {
-        this.#scheduleReopen(error);
+      if (!this.#current && !this.#isClosed) {
+        await this.#restore();
       }
     });
+  }
+
+  /** opens the wanted stream, trying again later when that fails */
+  async #restore(): Promise<void> {
+    try {
+      await this.#replace();
+      this.#context.onReopen(this.#filter);
+    } catch (error) {
+      this.#scheduleReopen(error);
+    }
   }
 }
 
