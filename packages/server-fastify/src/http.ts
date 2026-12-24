@@ -84,7 +84,12 @@ export interface HTTPTransportOptions extends ServerTransportOptions {
   /** host address for the HTTP server (default: '0.0.0.0') */
   host?: string;
 
-  /** base url of the server (default: dynamically extracted from the incoming request) */
+  /**
+   * address clients reach the server at (default: dynamically extracted from the incoming request)
+   *
+   * set it in proxy mode, where it is the issuer clients sign in with. it
+   * otherwise falls back to the host and port the server listens on.
+   */
   baseUrl?: string;
 
   /**
@@ -194,6 +199,12 @@ export class HTTPTransport extends ServerTransport {
           : undefined,
       },
     });
+
+    if (hasProxyMode && !this.#baseUrl) {
+      this.log?.('warn', 'Set baseUrl so that clients elsewhere can sign in', {
+        issuer: this.#issuer,
+      });
+    }
   }
 
   /**
@@ -216,13 +227,16 @@ export class HTTPTransport extends ServerTransport {
     }
   }
 
+  /** address clients reach the server at, ready to have a path appended */
+  get #baseUrl(): string | undefined {
+    return this.#options.baseUrl?.replace(/\/$/, '');
+  }
+
   /** address clients know the server by when it acts as authorization server */
   get #issuer(): string {
-    const { baseUrl, host, port } = this.#options;
+    const { host = DEFAULT_HOST, port = DEFAULT_HTTP_PORT } = this.#options;
 
-    return (
-      baseUrl ?? `http://${host ?? DEFAULT_HOST}:${port ?? DEFAULT_HTTP_PORT}`
-    );
+    return this.#baseUrl ?? `http://${host}:${port}`;
   }
 
   /**
@@ -243,9 +257,7 @@ export class HTTPTransport extends ServerTransport {
    */
   #setupExternalAuth(auth: ExternalAuthOptions): ResolveUserId {
     // register well-known routes for resource server discovery
-    this.#fastify.register(
-      registerWellKnownRoutes(auth, this.#options.baseUrl),
-    );
+    this.#fastify.register(registerWellKnownRoutes(auth, this.#baseUrl));
 
     // create caching token introspector for external AS
     const introspect = createCachingTokenIntrospector(auth.config, {

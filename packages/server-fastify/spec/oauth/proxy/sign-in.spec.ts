@@ -4,9 +4,11 @@
  */
 
 import { McpServer } from '@coremcp/server';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { HTTPTransport } from '#http';
+
+import type { HTTPTransportOptions } from '#http';
 
 const PORT = 8097;
 const SERVER = `http://127.0.0.1:${PORT}`;
@@ -14,10 +16,13 @@ const ISSUER = 'https://mcp.example.com'; // where clients reach the server
 const EXTERNAL_ISSUER = 'https://auth.example.com';
 const REDIRECT_URI = 'http://localhost:3000/callback';
 
-const transport = new HTTPTransport({
+const log = vi.fn();
+
+const options: HTTPTransportOptions = {
   host: '127.0.0.1',
   port: PORT,
-  baseUrl: ISSUER,
+  baseUrl: `${ISSUER}/`,
+  log,
   mcpServer: new McpServer({
     serverInfo: { name: 'server', version: '1.0.0' },
   }),
@@ -34,7 +39,9 @@ const transport = new HTTPTransport({
       stateJwt: { secret: 'a-very-long-secret-key-at-least-32-chars' },
     },
   },
-});
+};
+
+const transport = new HTTPTransport(options);
 
 /**
  * reads a json document of the server
@@ -83,6 +90,20 @@ describe('OAuth proxy', () => {
   beforeAll(async () => transport.start());
 
   afterAll(async () => transport.stop());
+
+  it('should warn when it does not know its public address', async () => {
+    const port = PORT + 1000;
+    const local = new HTTPTransport({ ...options, port, baseUrl: undefined });
+
+    await local.start();
+    await local.stop();
+
+    expect(log).toHaveBeenCalledWith(
+      'warn',
+      expect.stringContaining('baseUrl'),
+      { issuer: `http://127.0.0.1:${port}` },
+    );
+  });
 
   it('should lead a client without a token to the authorization server', async () => {
     const response = await fetch(`${SERVER}/mcp?a=b`, { method: 'POST' });
