@@ -1,0 +1,42 @@
+.notFound {
+  padding: 140px 0 40px;
+  background: var(--cream);
+}
+
+.message {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px 60px;
+  align-items: center;
+}
+
+.message h1 {
+  font-size: clamp(48px, 6.4vw, 96px);
+  letter-spacing: -0.075em;
+  line-height: 0.92;
+}
+
+.message p {
+  max-width: 30em;
+  margin-top: 24px;
+}
+
+.message img {
+  width: 100%;
+  height: auto;
+  border: 5px solid var(--ink);
+  border-radius: 44px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 30px;
+}
+
+@media (max-width: 900px) {
+  .message {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,9 @@
+.section {
+  padding: 20px 0 34px;
+}
+
+@media (max-width: 900px) {
+  .section {
+    padding: 26px 0 34px;
+  }
+}

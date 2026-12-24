@@ -1,42 +1,32 @@
 import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
 
 const sidebars: SidebarsConfig = {
-  docsSidebar: [
-    'index',
-    'why-coremcp',
-    'distributed-mcp',
-    'architecture',
+  docs: [
     {
       type: 'category',
-      label: 'Choose a deployment path',
+      label: 'Start',
+      collapsible: false,
+      items: ['index', 'quick-start'],
+    },
+    {
+      type: 'category',
+      label: 'Guides',
+      collapsible: false,
       items: [
-        'deploy/remote-http',
-        'deploy/aws-lambda-api-gateway',
-        'deploy/state-and-sessions',
+        'guides/stateless-servers',
+        'guides/handlers-and-events',
+        'guides/sign-in',
+        'guides/connect-to-servers',
+        'guides/build-a-gateway',
+        'guides/pass-questions-across',
+        'guides/run-on-aws',
       ],
-    },
-    {
-      type: 'category',
-      label: 'Understand the protocol',
-      items: [
-        'protocol/versions-and-negotiation',
-        'protocol/feature-coverage',
-      ],
-    },
-    {
-      type: 'category',
-      label: 'Use a transport',
-      items: ['transports/http-oauth', 'transports/stdio'],
-    },
-    {
-      type: 'category',
-      label: 'Integrate with gateways',
-      items: ['integrations/agentcore-gateway'],
     },
     {
       type: 'category',
       label: 'Reference',
-      items: ['package-reference'],
+      collapsible: false,
+      items: ['reference/protocol-versions'],
     },
   ],
 };
