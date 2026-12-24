@@ -22,6 +22,7 @@ import { getStatelessRequest, readRequestMetadata } from './metadata';
 import { createRequestSession } from './request-session';
 import { finalizeResult } from './result';
 import { selectSupported, SubscriptionHub } from './subscription-hub';
+import { lookupTool } from './tool-lookup';
 
 import type { Log } from '@coremcp/core';
 import type {
@@ -163,24 +164,10 @@ export class StatelessDispatcher {
       // the client did not ask for this list, so it hears nothing about it
       context: { ...context, write: async () => undefined },
     });
-    let cursor: string | undefined;
 
-    do {
-      const { tools, nextCursor } = await this.#handlers.listTools(
-        { cursor },
-        handlerContext,
-      );
-      const tool = tools.find((candidate) => candidate.name === name);
-
-      if (tool) {
-        return tool;
-      }
-
-      // a server repeating its cursor would keep this going forever
-      cursor = nextCursor === cursor ? undefined : nextCursor;
-    } while (cursor !== undefined);
-
-    return undefined;
+    return lookupTool(name, async (cursor) =>
+      this.#handlers.listTools({ cursor }, handlerContext),
+    );
   }
 
   /** ends open streams and waits until their clients have been told */
