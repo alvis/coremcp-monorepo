@@ -20,6 +20,9 @@ export const REOPEN_DELAY = 1000;
 /** longest pause between attempts to reopen a lost stream, in milliseconds */
 export const MAX_REOPEN_DELAY = 30_000;
 
+/** milliseconds a stream has to last for the pauses to start over */
+export const STABLE_AFTER = 10_000;
+
 /** request in flight */
 export interface PendingExchange<T> {
   /** id the request was sent with */
@@ -74,8 +77,10 @@ export class SubscriptionStream {
   #current?: Stream;
   /** settles when every change asked for so far has been applied */
   #changes: Promise<unknown> = Promise.resolve();
-  /** attempts to reopen a lost stream since it last worked */
+  /** attempts to reopen a lost stream since one last stayed open */
   #attempts = 0;
+  /** time the stream in use was opened */
+  #openedAt = 0;
   #reopenTimer?: ReturnType<typeof setTimeout>;
   #isClosed = false;
 
@@ -216,7 +221,7 @@ export class SubscriptionStream {
     }
 
     this.#current = stream;
-    this.#attempts = 0;
+    this.#openedAt = Date.now();
 
     return accepted;
   }
@@ -239,6 +244,12 @@ export class SubscriptionStream {
     }
 
     this.#current = undefined;
+
+    // a server ending every stream right away must not be asked in a loop
+    if (Date.now() - this.#openedAt >= STABLE_AFTER) {
+      this.#attempts = 0;
+    }
+
     this.#scheduleReopen(reason);
   }
 

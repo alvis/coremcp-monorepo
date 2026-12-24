@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_REOPEN_DELAY,
   REOPEN_DELAY,
+  STABLE_AFTER,
   SubscriptionStream,
 } from '#stateless/subscription';
 
@@ -252,6 +253,34 @@ describe('cl:SubscriptionStream', () => {
       expect(context.listen).toHaveBeenCalledTimes(2);
 
       await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      expect(context.listen).toHaveBeenCalledTimes(3);
+    });
+
+    it('should wait longer for a server that ends every stream it opens', async () => {
+      const { context, stream, requests } = await setupOpen();
+
+      requests[0]!.resolve({});
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      stream.receive(acknowledge(2));
+      await vi.advanceTimersByTimeAsync(0);
+      requests[1]!.resolve({});
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      expect(context.listen).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      expect(context.listen).toHaveBeenCalledTimes(3);
+    });
+
+    it('should start over with short pauses once a stream has lasted', async () => {
+      const { context, stream, requests } = await setupOpen();
+
+      requests[0]!.resolve({});
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+      stream.receive(acknowledge(2));
+      await vi.advanceTimersByTimeAsync(STABLE_AFTER);
+      requests[1]!.resolve({});
+      await vi.advanceTimersByTimeAsync(REOPEN_DELAY);
+
       expect(context.listen).toHaveBeenCalledTimes(3);
     });
 
