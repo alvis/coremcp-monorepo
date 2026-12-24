@@ -15,7 +15,7 @@ import type { ServerStdioClientContext } from '../fixtures/index';
 
 // TYPES //
 
-/** text content item */
+/** item of a tool result that these tests expect to hold text */
 interface TextContentItem {
   type: 'text';
   text: string;
@@ -419,13 +419,6 @@ describe('server-transport-stdio / 17-edge-cases', () => {
       /** buffer for accumulating partial JSON messages from stdout */
       let stdoutBuffer = '';
 
-      /** parsed JSON-RPC messages received from stdout */
-      const receivedMessages: Array<{
-        id?: number;
-        result?: unknown;
-        error?: { code: number; message: string };
-      }> = [];
-
       /** resolves when a response arrives for a specific request ID */
       const responseWaiters = new Map<
         number,
@@ -458,7 +451,6 @@ describe('server-transport-stdio / 17-edge-cases', () => {
               result?: unknown;
               error?: { code: number; message: string };
             };
-            receivedMessages.push(message);
 
             if (message.id !== undefined) {
               const waiter = responseWaiters.get(message.id);

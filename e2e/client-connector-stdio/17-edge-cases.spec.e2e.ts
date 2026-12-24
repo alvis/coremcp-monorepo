@@ -15,7 +15,7 @@ import type { ClientStdioContext } from '../fixtures/index';
 
 // TYPES //
 
-/** text content item */
+/** item of a tool result that these tests expect to hold text */
 interface TextContentItem {
   type: 'text';
   text: string;
@@ -277,7 +277,7 @@ describe('client-connector-stdio / 17-edge-cases', () => {
     it.todo(
       'should detect pipe closure when server process is killed mid-request [EDGE-001]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing mid-request stdio pipe closure while a request is pending.
          * this is a transport resilience scenario rather than a formal MCP method requirement,

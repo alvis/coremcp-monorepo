@@ -26,7 +26,7 @@ import type { ServerHttpClientContext } from '../fixtures/index';
 
 // TYPES //
 
-/** text content item */
+/** item of a tool result that these tests expect to hold text */
 interface TextContentItem {
   type: 'text';
   text: string;

@@ -10,11 +10,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import { createServerStdioClientContext } from '../fixtures/index';
 
-import type {
-  LoggingMessageNotification,
-  McpLogLevel,
-  McpServerNotification,
-} from '@coremcp/protocol';
+import type { McpLogLevel, McpServerNotification } from '@coremcp/protocol';
 
 import type { ServerStdioClientContext } from '../fixtures/index';
 
@@ -178,8 +174,7 @@ describe('server-transport-stdio / logging', () => {
 
         // verify the error-level notification is present
         const errorNotifications = logNotifications.filter(
-          (n) =>
-            n.method === 'notifications/message' && n.params.level === 'error',
+          (n) => n.params.level === 'error',
         );
         expect(errorNotifications.length).toBeGreaterThanOrEqual(1);
 
@@ -288,7 +283,7 @@ describe('server-transport-stdio / logging', () => {
 
         const logNotifications = notifications.filter(
           (n) => n.method === 'notifications/message',
-        ) as LoggingMessageNotification[];
+        );
 
         const receivedLevels = logNotifications.map((n) => n.params.level);
 

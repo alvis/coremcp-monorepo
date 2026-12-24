@@ -44,7 +44,7 @@ describe('client-connector-http / 13-progress', () => {
     clientHttpTest.todo(
       'should handle progress notifications without total field [PROGRESS-002]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing connector handling of progress notifications where total is omitted.
          * per spec, receivers MAY omit total when unknown, but server-everything's

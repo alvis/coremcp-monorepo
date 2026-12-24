@@ -234,7 +234,7 @@ describe('client-connector-http / 17-edge-cases', () => {
     it.todo(
       'should reject pending requests when connection drops mid-request [EDGE-001]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing mid-request connection loss on the HTTP connector.
          * this is a transport resilience scenario rather than a formal MCP method requirement,
@@ -257,7 +257,7 @@ describe('client-connector-http / 17-edge-cases', () => {
     it.todo(
       'should cancel request when timeout expires and send notifications/cancelled [EDGE-005]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing client-side request timeout handling on the HTTP connector.
          * this requires per-request timeout configuration plus a way to observe that the client

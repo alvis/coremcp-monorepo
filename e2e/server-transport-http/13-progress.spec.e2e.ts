@@ -179,7 +179,7 @@ describe('progress resets timeout', () => {
       ' -- requires per-request timeout configuration in HttpMcpConnector' +
       ' (e.g., 3s timeout with a 6s operation; progress keeps it alive)',
     async () => {
-      // SPEC ALIGNMENT: TODO
+      // SPEC ALIGNMENT: PENDING
       /**
        * The spec states senders and receivers SHOULD track active progress tokens and
        * recommends implementation of timeout management. This is a client-side behavior

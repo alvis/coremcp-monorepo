@@ -133,11 +133,10 @@ describe('server-transport-stdio / resources', () => {
       expect('text' in content && content.text).toBeDefined();
 
       // verify it's valid JSON with expected server info
-      if ('text' in content) {
-        const jsonParsed = JSON.parse(content.text) as Record<string, unknown>;
-        expect(jsonParsed.name).toBe(TEST_SERVER_INFO.name);
-        expect(jsonParsed.version).toBe(TEST_SERVER_INFO.version);
-      }
+      const { text } = content as { text: string };
+      const jsonParsed = JSON.parse(text) as Record<string, unknown>;
+      expect(jsonParsed.name).toBe(TEST_SERVER_INFO.name);
+      expect(jsonParsed.version).toBe(TEST_SERVER_INFO.version);
     });
   });
 

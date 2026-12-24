@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 
+import { HTTP_STATUS } from './http-status';
+
 import type { ChildProcess } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 
@@ -138,9 +140,9 @@ export async function waitForHttpTestServer(
       // any of these prove the server is running and accepting connections
       if (
         response.ok ||
-        response.status === 400 ||
-        response.status === 401 ||
-        response.status === 404
+        response.status === HTTP_STATUS.BAD_REQUEST ||
+        response.status === HTTP_STATUS.UNAUTHORIZED ||
+        response.status === HTTP_STATUS.NOT_FOUND
       ) {
         return;
       }
@@ -195,7 +197,7 @@ export async function killTestServer(process: ChildProcess): Promise<void> {
  *
  * the mock auth server must be started separately via auth-server.ts
  * before spawning this server.
- * @param options
+ * @param options where to find the authorization server
  * @param options.authServerPort port of the running auth server for issuer URL
  * @returns child process handle and the allocated port number
  */
