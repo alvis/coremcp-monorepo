@@ -12,7 +12,7 @@
     "clear": "docusaurus clear",
     "typecheck": "tsc --noEmit",
     "audit:design": "node ./scripts/design-audit-cli.mjs",
-    "test": "vitest run"
+    "test": "vitest run --configLoader runner"
   },
   "dependencies": {
     "@docusaurus/core": "^3.10.2",

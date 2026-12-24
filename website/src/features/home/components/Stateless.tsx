@@ -99,7 +99,7 @@ const FACTS: Fact[] = [
   },
   {
     title: 'Tested through three restarts',
-    text: 'We replaced the servers three times during one session. The next copy answered in under 50 ms and no entry was lost.',
+    text: 'On 24 December 2026 we replaced the servers three times during one session. The next copy answered in under 50 ms and no entry was lost.',
   },
 ];
 

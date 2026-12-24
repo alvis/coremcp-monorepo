@@ -18,6 +18,7 @@ export default preset(packageJson.name, {
       include: [
         'src/**/*.ts',
         'src/**/*.tsx',
+        'spec/**/*.ts',
         'docs/**/*.md',
         'docs/**/*.mdx',
         'docusaurus.config.ts',

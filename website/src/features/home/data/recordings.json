@@ -43,7 +43,7 @@
     "2026-07-28": {
       "agent": [
         "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2026_07_28\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
-        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28:hi\"}]\n}"
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28:hi\"}],\n  \"resultType\": \"complete\"\n}"
       ],
       "server": [
         "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2026_07_28\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
@@ -95,7 +95,7 @@
     "2026-07-28": {
       "agent": [
         "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2026_07_28\",\n  \"arguments\": {\"text\": \"hi\"}\n}",
-        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28:hi\"}]\n}"
+        "\"result\": {\n  \"content\": [{\"type\": \"text\", \"text\": \"2026-07-28:hi\"}],\n  \"resultType\": \"complete\"\n}"
       ],
       "server": [
         "\"method\": \"tools/call\",\n\"params\": {\n  \"name\": \"tool_2026_07_28\",\n  \"arguments\": {\"text\": \"hi\"}\n}",

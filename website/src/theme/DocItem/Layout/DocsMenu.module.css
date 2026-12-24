@@ -81,7 +81,7 @@
 }
 
 .menu :global(.navbar__search-input):focus {
-  outline: 4px solid var(--orange);
+  outline: 4px solid var(--focus);
   outline-offset: 0;
 }
 

@@ -131,6 +131,12 @@ mark {
   overflow: clip;
 }
 
+/* the rounded frame cuts off anything outside it, so the outline goes inside */
+.theme-code-block pre:focus-visible {
+  border-radius: 30px;
+  outline-offset: -4px;
+}
+
 :where(.theme-code-block) pre {
   border-radius: 0;
   background: none;

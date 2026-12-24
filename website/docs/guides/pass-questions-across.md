@@ -110,4 +110,4 @@ Open calls are kept in this program’s memory, so the second call must reach th
 
 ## What was tested
 
-Clients and tools from the three versions that have questions, in all nine pairs, five times each. All 45 questions came back with the right answer.
+Clients and tools from the three versions that have questions, in all nine pairs, five times each, on 24 December 2026. All 45 questions came back with the right answer.
