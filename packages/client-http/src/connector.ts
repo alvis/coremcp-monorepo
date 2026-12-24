@@ -30,6 +30,7 @@ import {
 import {
   HTTP_STATUS_METHOD_NOT_ALLOWED,
   HTTP_STATUS_UNAUTHORIZED,
+  HTTP_STATUSES_UNAVAILABLE,
 } from '#constants/http';
 import { READY_TIMEOUT_MS } from '#constants/time';
 import { OAuthSession } from '#oauth';
@@ -125,10 +126,10 @@ export class HttpMcpConnector extends McpConnector {
   #sessionId?: string;
   /** tracked stream handler promises for coordinated shutdown */
   #streamHandlers: Array<Promise<void>> = [];
-  /** settles once the first attempt to open the event stream is over */
-  #streamOpened: Promise<void> = Promise.resolve();
   /** settles once the server is ready for requests, or is unlikely to be */
   #ready?: Promise<void>;
+  /** marks the server as aware that this client is initialized */
+  #markIntroduced?: () => void;
   /** exchanges requests with servers that need no session */
   readonly #exchange: StatelessExchange;
 
@@ -233,6 +234,9 @@ export class HttpMcpConnector extends McpConnector {
       this.#abortController.abort();
       this.#abortController = undefined;
     }
+    this.#markIntroduced?.();
+    this.#markIntroduced = undefined;
+    this.#ready = undefined;
 
     this.#exchange.close();
 
@@ -255,7 +259,6 @@ export class HttpMcpConnector extends McpConnector {
 
     // 4. forget the session
     this.#sessionId = undefined;
-    this.#ready = undefined;
   }
 
   /**
@@ -273,15 +276,18 @@ export class HttpMcpConnector extends McpConnector {
       // requests travel on connections of their own, so one sent right away
       // could arrive before the server knows the client is initialized, or
       // before it can send notifications and requests of its own
+      const connection = this.#abortController;
       await this.#ready;
+
+      // the id of the request may be in use again on a newer connection
+      if (this.#abortController !== connection) {
+        throw new Error(`Disconnected from ${this.info.name}`);
+      }
     }
 
     const delivery = this.#deliver(message);
     if ('method' in message && message.method === 'notifications/initialized') {
-      this.#ready = settleWithin(
-        [this.#streamOpened, delivery],
-        READY_TIMEOUT_MS,
-      );
+      void delivery.then(this.#markIntroduced, this.#markIntroduced);
     }
 
     await delivery;
@@ -482,6 +488,8 @@ export class HttpMcpConnector extends McpConnector {
    * establishes SSE connection for receiving messages
    * @param lastEventId event to resume after
    * @param signal closes the connection once aborted
+   * @returns the stream, or null when there is no point in trying again
+   * @throws {Error} when the server is unavailable for now
    */
   private async connectToStream(
     lastEventId: string | undefined,
@@ -507,6 +515,12 @@ export class HttpMcpConnector extends McpConnector {
 
     if (response.ok) {
       return response.body;
+    }
+
+    if (HTTP_STATUSES_UNAVAILABLE.includes(response.status)) {
+      // the server is likely to be back soon, for example after a restart
+      await response.body?.cancel();
+      throw new Error(`Server is unavailable: HTTP ${response.status}`);
     }
 
     const authHeader = response.headers.get('WWW-Authenticate');
@@ -538,8 +552,13 @@ export class HttpMcpConnector extends McpConnector {
 
   /** sets up event stream after connection established */
   async #onInitialized(): Promise<void> {
-    const { promise, resolve } = Promise.withResolvers<void>();
-    this.#streamOpened = promise;
+    const streamOpened = Promise.withResolvers<void>();
+    const introduced = Promise.withResolvers<void>();
+    this.#markIntroduced = introduced.resolve;
+    this.#ready = settleWithin(
+      [streamOpened.promise, introduced.promise],
+      READY_TIMEOUT_MS,
+    );
 
     // establish event stream for server messages
     const streamPromise = handleStream({
@@ -547,13 +566,14 @@ export class HttpMcpConnector extends McpConnector {
         try {
           return await this.connectToStream(lastEventId, abortSignal);
         } finally {
-          resolve();
+          streamOpened.resolve();
         }
       },
       onMessage: this[onMessage].bind(this),
       abortSignal: this.#abortController?.signal,
+      isPersistent: true,
     });
-    void streamPromise.then(resolve, resolve);
+    void streamPromise.then(streamOpened.resolve, streamOpened.resolve);
     this.#streamHandlers.push(streamPromise);
   }
 }

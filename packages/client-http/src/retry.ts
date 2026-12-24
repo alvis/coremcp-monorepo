@@ -73,6 +73,14 @@ export const INITIAL_RETRY_DELAY = 50;
 /** maximum delay in milliseconds for exponential backoff to prevent excessive waits */
 export const MAX_RETRY_DELAY = 1000;
 
+/**
+ * waits twice as long after every attempt, up to a limit
+ * @param meta metadata about current retry attempt
+ * @returns delay in milliseconds before next retry attempt
+ */
+export const backOff: RetryDelayFunction = (meta) =>
+  Math.min(INITIAL_RETRY_DELAY * 2 ** meta.attempt, MAX_RETRY_DELAY);
+
 /** error class to indicate operation should not be retried */
 export class NonRetryableError extends Error {}
 
@@ -112,8 +120,7 @@ export async function retry<R>(
     maxRetries = DEFAULT_MAX_RETRIES,
     maxTimeout = Infinity,
     onRetry,
-    retryDelay = ({ attempt }: RetryMeta) =>
-      Math.min(INITIAL_RETRY_DELAY * 2 ** attempt, MAX_RETRY_DELAY),
+    retryDelay = backOff,
     shouldRetry = (meta: RetryMeta) =>
       !(meta.error instanceof NonRetryableError),
     timeout = Infinity,

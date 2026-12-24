@@ -589,6 +589,33 @@ describe('fn:handleStream', () => {
     await handlerPromise;
   });
 
+  it('should reconnect to a persistent stream when the server asks for it', async () => {
+    vi.useFakeTimers();
+    const abortController = new AbortController();
+    const getStream = vi.fn<GetStream>(async () =>
+      new Blob(['retry: 5000\nid: 1\ndata: {}\n\n']).stream(),
+    );
+
+    const handler = handleStream({
+      getStream,
+      onMessage: vi.fn(),
+      abortSignal: abortController.signal,
+      isPersistent: true,
+    });
+    await vi.advanceTimersByTimeAsync(4999);
+    const early = getStream.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(1);
+    abortController.abort();
+    await handler;
+    vi.useRealTimers();
+
+    expect(early).toBe(1);
+    expect(getStream).toHaveBeenCalledTimes(2);
+    expect(getStream).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lastEventId: '1' }),
+    );
+  });
+
   it('should close the stream when aborted', async () => {
     const cancel = vi.fn();
     const abortController = new AbortController();

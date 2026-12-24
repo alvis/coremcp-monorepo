@@ -1,6 +1,6 @@
 import { jsonifyError } from '@coremcp/core';
 
-import { NonRetryableError, retry } from '#retry';
+import { backOff, NonRetryableError, retry } from '#retry';
 
 import type { OnMessage } from '@coremcp/client/connector';
 import type { Log } from '@coremcp/core';
@@ -61,6 +61,7 @@ export const DEFAULT_SSE_MAX_RETRIES = Infinity; // keep retrying until explicit
  * @param params.getStream function to obtain readable stream for processing
  * @param params.onMessage callback function for processing messages
  * @param params.abortSignal external abort signal to stop reconnect loop
+ * @param params.isPersistent whether to reconnect when the server ends the stream
  * @param params.log optional logging function
  * @param params.maxDelayMs maximum backoff delay in milliseconds
  * @param params.maxRetries maximum consecutive reconnect attempts
@@ -71,13 +72,15 @@ export async function handleStream(params: {
   onMessage: OnMessage;
   /** external abort signal to stop the reconnect loop */
   abortSignal?: AbortSignal;
+  /** whether to reconnect when the server ends the stream, false by default */
+  isPersistent?: boolean;
   log?: Log;
   /** maximum backoff delay (ms) */
   maxDelayMs?: number;
   /** maximum number of consecutive reconnect attempts before giving up; default Infinity */
   maxRetries?: number;
 }): Promise<void> {
-  const { getStream, onMessage, abortSignal, log } = params;
+  const { getStream, onMessage, abortSignal, isPersistent, log } = params;
   const {
     maxDelayMs = DEFAULT_MAX_DELAY_MS,
     maxRetries = DEFAULT_SSE_MAX_RETRIES,
@@ -90,10 +93,6 @@ export async function handleStream(params: {
   await retry(
     async ({ attempt, abortSignal }) => {
       const { lastEventId } = metadata;
-
-      if (abortSignal.aborted) {
-        throw new Error('Aborted');
-      }
 
       // Try to get a new stream
       const stream = await getStream({ attempt, lastEventId, abortSignal });
@@ -110,15 +109,21 @@ export async function handleStream(params: {
         abortSignal,
         log,
       });
+
+      if (isPersistent) {
+        // a server ends its streams when it stops, and may be back soon
+        throw new Error('Stream ended by the server');
+      }
     },
     {
       name: 'SSE Stream',
       maxRetries,
+      retryDelay: (meta) => metadata.serverRetryMs ?? backOff(meta),
       abortSignal,
       log,
-      onRetry: (meta) => {
+      onRetry: ({ attempt }) => {
         log?.('info', 'Attempting reconnection', {
-          attempt: meta.attempt,
+          attempt,
           maxRetries,
           lastEventId: metadata.lastEventId,
           serverRetryMs: metadata.serverRetryMs,

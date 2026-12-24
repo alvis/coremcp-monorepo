@@ -48,15 +48,17 @@ const fetch: typeof globalThis.fetch = async (_, init) => {
 
 /**
  * creates a client for the server above
+ * @param onConnect called once the client is connected
  * @returns client that is not connected yet
  */
-function createConnector(): HttpMcpConnector {
+function createConnector(onConnect?: () => void): HttpMcpConnector {
   return new HttpMcpConnector({
     name: 'test',
     url: 'https://mcp.example.com/mcp',
     clientInfo: { name: 'test-client', version: '1.0.0' },
     capabilities: {},
     protocol: 'session',
+    onConnect,
     oauth: {
       redirectUri: 'https://app.example.com',
       onAuth: vi.fn(),
@@ -147,6 +149,66 @@ describe('cl:HttpMcpConnector / event stream', () => {
     await connector.disconnect();
 
     expect(result).toEqual({ content: [] });
+  });
+
+  it('should hold requests sent as soon as it is connected', async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    openStream.mockReturnValue(promise);
+    const results: Array<Promise<unknown>> = [];
+    const connector: HttpMcpConnector = createConnector(() => {
+      results.push(connector.callTool('test'));
+    });
+    await connector.connect();
+
+    // gives the client the time to send the request
+    await new Promise((proceed) => setTimeout(proceed, 50));
+    const receivedEarly = receive.mock.calls.flat();
+    resolve(respondWithStream());
+    await Promise.all(results);
+    await connector.disconnect();
+
+    expect(receivedEarly).toEqual(['initialize', 'notifications/initialized']);
+    expect(receive).toHaveBeenCalledWith('tools/call');
+  });
+
+  it('should drop a waiting request when disconnecting', async () => {
+    openStream.mockImplementation(async () => respondWithStream());
+    const { promise, resolve } = Promise.withResolvers<void>();
+    receive.mockImplementation(async (method) =>
+      method === 'notifications/initialized' ? promise : undefined,
+    );
+    const connector = createConnector();
+    await connector.connect();
+    const dropped = expect(connector.callTool('old')).rejects.toThrow(
+      'Disconnected',
+    );
+
+    await connector.disconnect();
+    await connector.connect();
+    const pending = connector.callTool('new');
+    resolve();
+    await pending;
+    await dropped;
+    await connector.disconnect();
+
+    const calls = receive.mock.calls.flat();
+    expect(calls.filter((method) => method === 'tools/call')).toHaveLength(1);
+  });
+
+  it.each([
+    ['ends the stream', async () => new Response(new Blob([]).stream())],
+    ['is unavailable', async () => new Response(null, { status: 503 })],
+  ])('should reconnect when the server %s', async (_, respond) => {
+    openStream
+      .mockImplementationOnce(respond)
+      .mockResolvedValue(respondWithStream());
+    const connector = createConnector();
+    await connector.connect();
+
+    await vi.waitFor(() => expect(openStream).toHaveBeenCalledTimes(2));
+    await connector.disconnect();
+
+    expect(openStream).toHaveBeenCalledTimes(2);
   });
 
   it('should close the stream when disconnecting', async () => {
