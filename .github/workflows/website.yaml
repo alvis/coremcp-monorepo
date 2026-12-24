@@ -1,6 +1,11 @@
 name: Website
 
 on:
+  pull_request:
+    paths:
+      - website/**
+      - pnpm-lock.yaml
+      - .github/workflows/website.yaml
   push:
     branches: [master]
   workflow_dispatch:
@@ -8,14 +13,16 @@ on:
 permissions:
   contents: read
 
-# finish a deployment that has started, and skip to the newest one waiting
+# a newer push replaces a running check, but a deployment that has started always finishes
 concurrency:
-  group: website
-  cancel-in-progress: false
+  group: website-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # a pull request only proves that the site builds; the later steps publish it from master
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pages: read # lets the build read the address the site is served from
@@ -37,22 +44,26 @@ jobs:
 
       - id: pages
         name: Site Address Detection
+        if: github.ref == 'refs/heads/master'
         uses: actions/configure-pages@v6
 
       - name: Website Build
         env:
-          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+          SITE_ORIGIN: https://${{ steps.pages.outputs.host || 'coremcp.dev' }}
           SITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: pnpm website:build
 
       - name: Artifact Upload
+        if: github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v5
         with:
           path: website/build
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write # publishes the site
       id-token: write # proves to GitHub Pages which workflow is publishing
