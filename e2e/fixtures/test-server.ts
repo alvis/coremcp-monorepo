@@ -24,6 +24,7 @@ import {
   listTasks,
 } from './server/task-handlers';
 import { callTool, tools } from './server/tools';
+import { withStatelessTools } from './server/tools/stateless';
 
 import type { Log } from '@coremcp/core';
 
@@ -41,7 +42,7 @@ export {
  * @returns configured MCP server with tools, prompts, resources, and handlers
  */
 export function createTestMcpServer(log?: Log): McpServer {
-  return new McpServer({
+  const server: McpServer = new McpServer({
     serverInfo: TEST_SERVER_INFO,
     log,
     instructions:
@@ -51,7 +52,7 @@ export function createTestMcpServer(log?: Log): McpServer {
     resources,
     resourceTemplates,
     handlers: {
-      callTool,
+      callTool: withStatelessTools(callTool, () => server),
       getPrompt,
       readResource,
       subscribe,
@@ -66,4 +67,6 @@ export function createTestMcpServer(log?: Log): McpServer {
       cancelTask,
     },
   });
+
+  return server;
 }

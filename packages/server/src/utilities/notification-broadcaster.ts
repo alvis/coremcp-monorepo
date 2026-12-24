@@ -8,6 +8,8 @@
 
 import type { Session } from '@coremcp/core';
 
+import type { ListName } from '#stateless/subscription-hub';
+
 import type { SubscriptionMap } from './subscription-manager';
 
 /**
@@ -41,5 +43,21 @@ export async function broadcastResourceUpdate(
         params: { uri },
       });
     }),
+  );
+}
+
+/**
+ * tells every active session that a list has new content
+ * @param activeSessions map of active sessions keyed by session id
+ * @param list list that changed
+ */
+export async function broadcastListChanged(
+  activeSessions: Map<string, Session>,
+  list: ListName,
+): Promise<void> {
+  await Promise.allSettled(
+    [...activeSessions.values()].map(async (session) =>
+      session.notify({ method: `notifications/${list}/list_changed` }),
+    ),
   );
 }

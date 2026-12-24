@@ -22,7 +22,10 @@ export {
   validateSessionOwnership,
 } from './session-authorization';
 
-export { broadcastResourceUpdate } from './notification-broadcaster';
+export {
+  broadcastListChanged,
+  broadcastResourceUpdate,
+} from './notification-broadcaster';
 
 export { processNotification } from './notification-handler';
 
