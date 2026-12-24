@@ -14,11 +14,14 @@ import {
 import { MCP_ERROR_TO_HTTP_STATUS } from '#constants/mcp';
 import { HTTPError } from '#errors';
 import { extractConnectionContext } from '#request-context';
+import { isStatelessExchange } from '#stateless/detection';
+import { handleStatelessPost } from '#stateless/handler';
 import {
   validateAcceptHeader,
   validateContentType,
   validateOrigin,
   validateProtocolVersion,
+  validateSessionMethod,
 } from '#validators';
 
 import type { JsonRpcMessage } from '@coremcp/protocol';
@@ -43,9 +46,28 @@ export function registerMcpRoutes(
   resolveUserId: ResolveUserId,
 ): FastifyPluginAsync {
   return async (fastify) => {
+    const closing = new AbortController();
+
+    // a client still being identified when the server closed its streams can
+    // open another one, which would keep the connection open for good
+    fastify.addHook('preClose', async () => {
+      closing.abort();
+      await mcpServer.close();
+    });
+
+    // a connection kept alive after its response would delay the shutdown
+    fastify.addHook('onSend', async (_, reply) => {
+      if (closing.signal.aborted) {
+        reply.header('connection', 'close');
+      }
+    });
+
     fastify.get('/mcp', createMcpGetHandler(mcpServer, resolveUserId));
 
-    fastify.post('/mcp', createMcpPostHandler(mcpServer, resolveUserId));
+    fastify.post(
+      '/mcp',
+      createMcpPostHandler(mcpServer, resolveUserId, closing.signal),
+    );
 
     fastify.delete('/mcp', createMcpDeleteHandler(mcpServer, resolveUserId));
   };
@@ -63,6 +85,8 @@ function createMcpDeleteHandler(
 ): RouteHandlerMethod {
   return async (request, reply): Promise<void> => {
     try {
+      validateSessionMethod(request);
+
       const context = await extractConnectionContext(
         request,
         reply,
@@ -96,6 +120,8 @@ function createMcpGetHandler(
     // NOTE: GET is for resuming a broken connection or as a side channel to receive global notifications
 
     try {
+      validateSessionMethod(request);
+
       const context = await extractConnectionContext(
         request,
         reply,
@@ -209,15 +235,27 @@ function sendHijackedError(reply: FastifyReply, error: unknown): void {
  * @description processes all json-rpc requests including initialization and session-based operations
  * @param mcpServer the mcp server instance for message handling
  * @param resolveUserId function to resolve user identifier from request context
+ * @param closing aborted once the http server stops taking requests
  * @returns route handler method for request processing
  */
 function createMcpPostHandler(
   mcpServer: McpServer,
   resolveUserId: ResolveUserId,
+  closing: AbortSignal,
 ): RouteHandlerMethod {
   // NOTE: POST is for all requests
   return async (request, reply): Promise<void> => {
     try {
+      if (isStatelessExchange(request)) {
+        return await handleStatelessPost({
+          request,
+          reply,
+          mcpServer,
+          resolveUserId,
+          closing,
+        });
+      }
+
       const context = await extractConnectionContext(
         request,
         reply,
