@@ -27,36 +27,32 @@ describe('client-connector-stdio / 12-cancellation', () => {
   });
 
   describe('cancel in-flight request', () => {
-    it.todo(
-      'should cancel an in-flight tool call [CANCEL-001]',
-      async () => {
-        // SPEC ALIGNMENT: TODO
-        /**
-         * placeholder for testing connector-driven cancellation of an in-flight tools/call request.
-         * per spec, either side may send notifications/cancelled for a previously-issued request,
-         * but the current StdioConnector API does not expose the requestId or an AbortController-
-         * style hook needed to emit that notification while callTool is pending.
-         *
-         * pseudo-code:
-         * 1. create a stdio client context and start a long-running tool call without awaiting it
-         * 2. capture the outbound JSON-RPC requestId or expose a connector cancellation API
-         * 3. trigger connector-side cancellation so it sends notifications/cancelled for that requestId
-         * 4. verify the pending promise rejects or settles early instead of waiting full duration
-         * 5. verify a subsequent request still succeeds after the cancellation path
-         *
-         * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/cancellation#cancellation-flow
-         * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/types.ts#L313-L338 (CancelledNotificationParamsSchema & CancelledNotificationSchema)
-         * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/shared/protocol.ts#L635-L642 (_oncancel aborts request processing)
-         */
-      },
-    );
+    it.todo('should cancel an in-flight tool call [CANCEL-001]', async () => {
+      // SPEC ALIGNMENT: PENDING
+      /**
+       * placeholder for testing connector-driven cancellation of an in-flight tools/call request.
+       * per spec, either side may send notifications/cancelled for a previously-issued request,
+       * but the current StdioConnector API does not expose the requestId or an AbortController-
+       * style hook needed to emit that notification while callTool is pending.
+       *
+       * pseudo-code:
+       * 1. create a stdio client context and start a long-running tool call without awaiting it
+       * 2. capture the outbound JSON-RPC requestId or expose a connector cancellation API
+       * 3. trigger connector-side cancellation so it sends notifications/cancelled for that requestId
+       * 4. verify the pending promise rejects or settles early instead of waiting full duration
+       * 5. verify a subsequent request still succeeds after the cancellation path
+       * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/cancellation#cancellation-flow
+       * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/types.ts#L313-L338 (CancelledNotificationParamsSchema & CancelledNotificationSchema)
+       * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/shared/protocol.ts#L635-L642 (_oncancel aborts request processing)
+       */
+    });
   });
 
   describe('cancellation notification format', () => {
     it.todo(
       'should send cancellation with requestId and optional reason [CANCEL-002]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * placeholder for testing cancellation of a server-initiated request sent to the client.
          * per spec, either side can cancel requests like sampling/createMessage or elicitation/create,
@@ -69,7 +65,6 @@ describe('client-connector-stdio / 12-cancellation', () => {
          * 3. add or use a fixture tool that sends a server-to-client request and then immediately sends notifications/cancelled for the same id
          * 4. verify the client observes the cancellation before completing its normal response path
          * 5. verify the session remains healthy and no late response is surfaced as success
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/cancellation#cancellation-flow
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/shared/protocol.ts#L445-L447 (notifications/cancelled handler registered for both sides)
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/types.ts#L313-L338 (CancelledNotificationParamsSchema & CancelledNotificationSchema)

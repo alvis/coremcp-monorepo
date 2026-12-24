@@ -7,7 +7,7 @@
  * @see /e2e/interactions/08-sampling.md for interaction specifications
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 
 import {
   createServerStdioClientContext,
@@ -60,7 +60,10 @@ describe('server-transport-stdio / 08-sampling', () => {
 
     beforeAll(async () => {
       ctx = createServerStdioClientContext({
-        capabilities: { roots: { listChanged: true }, sampling: { context: {}, tools: {} } },
+        capabilities: {
+          roots: { listChanged: true },
+          sampling: { context: {}, tools: {} },
+        },
         onRequest: async (request) => {
           if (request.method === 'sampling/createMessage') {
             return { result: { ...SAMPLE_RESULT } };
@@ -104,9 +107,7 @@ describe('server-transport-stdio / 08-sampling', () => {
       const responseText = (
         result.content![0] as { type: string; text: string }
       ).text;
-      const jsonMatch = responseText.match(
-        /Sampling result received: (.+)/,
-      );
+      const jsonMatch = /Sampling result received: (.+)/.exec(responseText);
       expect(jsonMatch).not.toBeNull();
 
       const samplingResponse = JSON.parse(jsonMatch![1]!) as Record<
@@ -133,11 +134,13 @@ describe('server-transport-stdio / 08-sampling', () => {
 
     beforeAll(async () => {
       ctx = createServerStdioClientContext({
-        capabilities: { roots: { listChanged: true }, sampling: { context: {}, tools: {} } },
+        capabilities: {
+          roots: { listChanged: true },
+          sampling: { context: {}, tools: {} },
+        },
         onRequest: async (request) => {
           if (request.method === 'sampling/createMessage') {
-            capturedParams = (request as CreateMessageRequest)
-              .params;
+            capturedParams = request.params;
 
             return { result: { ...SAMPLE_RESULT } };
           }
@@ -202,11 +205,13 @@ describe('server-transport-stdio / 08-sampling', () => {
 
     beforeAll(async () => {
       ctx = createServerStdioClientContext({
-        capabilities: { roots: { listChanged: true }, sampling: { context: {}, tools: {} } },
+        capabilities: {
+          roots: { listChanged: true },
+          sampling: { context: {}, tools: {} },
+        },
         onRequest: async (request) => {
           if (request.method === 'sampling/createMessage') {
-            capturedParams = (request as CreateMessageRequest)
-              .params;
+            capturedParams = request.params;
 
             return { result: { ...SAMPLE_RESULT } };
           }
@@ -281,17 +286,15 @@ describe('server-transport-stdio / 08-sampling', () => {
       rawSession = await createRawStdioSession();
 
       // register handler for server-initiated sampling requests
-      rawSession.onServerRequest(
-        async (method: string, params: unknown) => {
-          if (method === 'sampling/createMessage') {
-            capturedParams = params as Record<string, unknown>;
+      rawSession.onServerRequest(async (method: string, params: unknown) => {
+        if (method === 'sampling/createMessage') {
+          capturedParams = params as Record<string, unknown>;
 
-            return { ...SAMPLE_RESULT };
-          }
+          return { ...SAMPLE_RESULT };
+        }
 
-          throw new Error(`Unexpected server request: ${method}`);
-        },
-      );
+        throw new Error(`Unexpected server request: ${method}`);
+      });
     }, 30_000);
 
     afterAll(async () => {
@@ -322,28 +325,21 @@ describe('server-transport-stdio / 08-sampling', () => {
       expect(taskResult.task.taskId).toBeDefined();
 
       // wait for the async task processing to trigger the sampling request
-      const maxWait = 5_000;
-      const interval = 100;
-      let waited = 0;
-
-      while (capturedParams === null && waited < maxWait) {
-        await new Promise((resolve) => setTimeout(resolve, interval));
-        waited += interval;
-      }
+      await vi.waitFor(() => expect(capturedParams).not.toBeNull(), {
+        timeout: 5000,
+        interval: 100,
+      });
 
       // verify the sampling request arrived with _meta containing related task ID
-      expect(capturedParams).not.toBeNull();
-      const meta = capturedParams!._meta as
-        | Record<string, unknown>
-        | undefined;
+      const meta = capturedParams!._meta as Record<string, unknown> | undefined;
       expect(meta).toBeDefined();
-      expect(
-        meta!['io.modelcontextprotocol/related-task'],
-      ).toBeDefined();
+      expect(meta!['io.modelcontextprotocol/related-task']).toBeDefined();
       expect(meta!['io.modelcontextprotocol/related-task']).toEqual({
         taskId: expect.any(String),
       });
-      expect(meta!['io.modelcontextprotocol/related-task']).toEqual({ taskId: taskResult.task.taskId });
+      expect(meta!['io.modelcontextprotocol/related-task']).toEqual({
+        taskId: taskResult.task.taskId,
+      });
 
       // verify the sampling request contains required CreateMessageRequest fields
       expect(capturedParams).toHaveProperty('messages');
@@ -368,7 +364,10 @@ describe('server-transport-stdio / 08-sampling', () => {
 
     beforeAll(async () => {
       ctx = createServerStdioClientContext({
-        capabilities: { roots: { listChanged: true }, sampling: { context: {}, tools: {} } },
+        capabilities: {
+          roots: { listChanged: true },
+          sampling: { context: {}, tools: {} },
+        },
         onRequest: async (request) => {
           if (request.method === 'sampling/createMessage') {
             return { result: { ...SAMPLE_RESULT } };

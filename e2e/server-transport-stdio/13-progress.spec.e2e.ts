@@ -60,9 +60,7 @@ describe('server-transport-stdio / 13-progress', () => {
       const progressCtx = createServerStdioClientContext({
         onNotification: async (notification: McpServerNotification) => {
           if (notification.method === 'notifications/progress') {
-            progressNotifications.push(
-              notification.params as ProgressNotificationParams,
-            );
+            progressNotifications.push(notification.params);
           }
         },
       });
@@ -105,8 +103,7 @@ describe('server-transport-stdio / 13-progress', () => {
         }
 
         // verify total is present (server sends total = 5)
-        const lastNotification =
-          progressNotifications[progressNotifications.length - 1]!;
+        const lastNotification = progressNotifications.at(-1)!;
         expect(lastNotification.total).toBeDefined();
         expect(lastNotification.total).toBe(5);
       } finally {
@@ -131,9 +128,7 @@ describe('server-transport-stdio / 13-progress', () => {
       const progressCtx = createServerStdioClientContext({
         onNotification: async (notification: McpServerNotification) => {
           if (notification.method === 'notifications/progress') {
-            progressNotifications.push(
-              notification.params as ProgressNotificationParams,
-            );
+            progressNotifications.push(notification.params);
           }
         },
       });
@@ -181,7 +176,7 @@ describe('server-transport-stdio / 13-progress', () => {
         ' — requires per-request timeout configuration in StdioConnector' +
         ' (e.g., 3s timeout with a 6s operation; progress keeps it alive)',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * The spec states senders and receivers SHOULD track active progress tokens and
          * recommends implementation of timeout management. This is a client-side behavior
@@ -192,7 +187,6 @@ describe('server-transport-stdio / 13-progress', () => {
          * 2. Call slow-operation tool that takes 6s but sends progress notifications every 1s
          * 3. Verify the request completes successfully (timeout was reset by each progress notification)
          * 4. Verify that without progress notifications, the same timeout causes the request to fail
-         *
          * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/progress
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/types/spec.types.ts#L859-L893
          */

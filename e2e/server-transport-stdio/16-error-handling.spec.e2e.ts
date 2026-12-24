@@ -46,7 +46,7 @@ describe('server-transport-stdio / 16-error-handling', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32601);
+        expect((error as JsonRpcError).code).toBe(-32_601);
       }
     });
 
@@ -63,7 +63,7 @@ describe('server-transport-stdio / 16-error-handling', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32601);
+        expect((error as JsonRpcError).code).toBe(-32_601);
       }
     });
   });
@@ -86,7 +86,7 @@ describe('server-transport-stdio / 16-error-handling', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32602);
+        expect((error as JsonRpcError).code).toBe(-32_602);
       }
     });
   });
@@ -108,7 +108,7 @@ describe('server-transport-stdio / 16-error-handling', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32001);
+        expect((error as JsonRpcError).code).toBe(-32_001);
       }
     });
   });
@@ -149,7 +149,7 @@ describe('server-transport-stdio / 16-error-handling', () => {
 
         expect(response.parsed).not.toBeNull();
         expect(response.parsed!.error).toBeDefined();
-        expect(response.parsed!.error!.code).toBe(-32700);
+        expect(response.parsed!.error!.code).toBe(-32_700);
       } finally {
         await rawSession.close();
       }
@@ -171,7 +171,7 @@ describe('server-transport-stdio / 16-error-handling', () => {
         expect.unreachable('should have thrown');
       } catch (error: unknown) {
         expect(error).toBeInstanceOf(JsonRpcError);
-        expect((error as JsonRpcError).code).toBe(-32603);
+        expect((error as JsonRpcError).code).toBe(-32_603);
 
         // the error message should not contain a stack trace
         const errorMessage = (error as JsonRpcError).message;
@@ -260,7 +260,7 @@ describe('server-transport-stdio / 16-error-handling', () => {
 
         if (body.error) {
           // server rejected the unsupported version outright
-          expect(body.error.code).toBe(-32602);
+          expect(body.error.code).toBe(-32_602);
         } else {
           // server negotiated a different (supported) version
           expect(body.result).toBeDefined();

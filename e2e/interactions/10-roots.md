@@ -4,20 +4,21 @@ Roots represent filesystem directories or file URIs that the client exposes to t
 
 ## 10.1 List Roots
 
-| Field | Value |
-|-------|-------|
-| **ID** | `ROOTS-001` |
-| **Since** | 2024-11-05 |
-| **Transport** | both |
-| **Direction** | Server -> Client |
-| **Capabilities** | Client must declare `capabilities.roots` |
-| **Existing Coverage** | NONE |
+| Field                 | Value                                    |
+| --------------------- | ---------------------------------------- |
+| **ID**                | `ROOTS-001`                              |
+| **Since**             | 2024-11-05                               |
+| **Transport**         | both                                     |
+| **Direction**         | Server -> Client                         |
+| **Capabilities**      | Client must declare `capabilities.roots` |
+| **Existing Coverage** | NONE                                     |
 
 **Preconditions:** Client and server have completed the initialization handshake. Client advertises `capabilities.roots`.
 
 **Message Sequence:**
 
 1. **Server -> Client**: `roots/list`
+
    ```json
    {
      "jsonrpc": "2.0",
@@ -49,11 +50,13 @@ Roots represent filesystem directories or file URIs that the client exposes to t
 **Params:** None
 
 **Result Schema:**
+
 - `roots` (array, required): Array of root objects
   - `uri` (string, required): URI of the root (typically `file://` scheme)
   - `name` (string, optional): Human-readable name for the root
 
 **Error Cases:**
+
 - Client does not support roots -> method not found error:
   ```json
   {
@@ -67,6 +70,7 @@ Roots represent filesystem directories or file URIs that the client exposes to t
   ```
 
 **Edge Cases:**
+
 - Empty roots array - client has no roots to expose
   ```json
   {
@@ -87,20 +91,21 @@ Roots represent filesystem directories or file URIs that the client exposes to t
 
 ## 10.2 Roots List Changed Notification
 
-| Field | Value |
-|-------|-------|
-| **ID** | `ROOTS-002` |
-| **Since** | 2024-11-05 |
-| **Transport** | both |
-| **Direction** | Client -> Server |
-| **Capabilities** | Client must declare `capabilities.roots.listChanged` |
-| **Existing Coverage** | NONE |
+| Field                 | Value                                                |
+| --------------------- | ---------------------------------------------------- |
+| **ID**                | `ROOTS-002`                                          |
+| **Since**             | 2024-11-05                                           |
+| **Transport**         | both                                                 |
+| **Direction**         | Client -> Server                                     |
+| **Capabilities**      | Client must declare `capabilities.roots.listChanged` |
+| **Existing Coverage** | NONE                                                 |
 
 **Preconditions:** Client and server have completed the initialization handshake. Client advertises `capabilities.roots` with `listChanged: true`.
 
 **Message Sequence:**
 
 1. **Client -> Server**: `notifications/roots/list_changed` (notification, no id)
+
    ```json
    {
      "jsonrpc": "2.0",
@@ -109,6 +114,7 @@ Roots represent filesystem directories or file URIs that the client exposes to t
    ```
 
 2. **Server -> Client** (typical follow-up): `roots/list` to get updated roots
+
    ```json
    {
      "jsonrpc": "2.0",
@@ -140,9 +146,11 @@ Roots represent filesystem directories or file URIs that the client exposes to t
 **Params:** None
 
 **Error Cases:**
+
 - Not applicable (notifications have no response)
 
 **Edge Cases:**
+
 - Server receives notification but chooses not to re-request roots (allowed)
 - Rapid succession of list_changed notifications - server should debounce or coalesce
 - Client sends notification before server has requested roots the first time
