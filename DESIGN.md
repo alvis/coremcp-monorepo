@@ -14,7 +14,7 @@ A visitor should leave the homepage knowing three things:
 
 Rules for claims:
 
-- Back every number with a test or with the code. The demo replays recorded calls from `website/src/features/home/data/recordings.json`.
+- Back every number with a test run or with the code, and put the date of the run next to it. The demo replays recorded calls from `website/src/features/home/data/recordings.json`.
 - Compare kinds of tools, such as a pass-through proxy. Never attack a named project.
 - Say who should pick something else. The "You may not need it" section stays.
 
@@ -39,13 +39,13 @@ Write short sentences in plain words. Say "question" before "elicitation", and m
 | ---------- | --------- | ------------------------------------ |
 | `--ink`    | `#0c182b` | Outlines, night sky, code background |
 | `--navy`   | `#142844` | Text on light, dark sections         |
-| `--blue`   | `#2b609e` | Sections, focus                      |
+| `--blue`   | `#2b609e` | Sections, focus on light             |
 | `--steel`  | `#406f97` | Shapes in the art                    |
 | `--mist`   | `#8fb0cc` | Quiet text on dark                   |
 | `--sky`    | `#a9cae6` | Daytime sky, table headers           |
 | `--cream`  | `#f6ecd6` | Page background, text on dark        |
 | `--white`  | `#fffaf0` | Cards                                |
-| `--orange` | `#fe9a22` | Main action, the character's face    |
+| `--orange` | `#fe9a22` | Main action, face, focus on dark     |
 | `--yellow` | `#f2b41b` | Sun, highlighted cards               |
 
 Orange and yellow are backgrounds for navy text. On cream they are too light to be text.

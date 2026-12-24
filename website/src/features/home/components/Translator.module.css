@@ -1,4 +1,6 @@
 .translator {
+  --focus: var(--orange);
+
   background: var(--navy);
   color: var(--cream);
 }
@@ -12,6 +14,8 @@
 }
 
 .pickers {
+  --focus: var(--blue);
+
   display: grid;
   grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr);
   align-items: end;

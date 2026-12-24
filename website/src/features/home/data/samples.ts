@@ -1,4 +1,4 @@
-/** the code samples on the homepage, tested against the packages like the ones in the docs */
+/** the code samples on the homepage, shortened from the ones in the docs */
 export const samples = {
   server: `import { McpServer } from '@coremcp/server';
 import { HTTPTransport } from '@coremcp/server-fastify';
@@ -40,8 +40,11 @@ await new HTTPTransport({ mcpServer, port: 3000 }).start();`,
   serverInfo: { name: 'company-tools', version: '1.0.0' },
   tools,
   handlers: {
-    // every call is written down, whoever made it
+    // refuse it, or write it down and run it
     callTool: async (call, { session, abort }) => {
+      if (!mayUse(session.userId, call)) {
+        throw new Error(\`No tool called \${call.name}\`);
+      }
       await audit(session.userId, call.name);
 
       return run(call, abort);
@@ -105,7 +108,7 @@ const mcpServer = new McpServer({
       tools: allowed(session.userId, await tools.listTools()),
     }),
     callTool: async (call, { session }) => {
-      audit(session.userId, call);
+      check(session.userId, call); // may they use it?
       return tools.callTool(
         ownerOf(call), call.name, call.arguments,
       );

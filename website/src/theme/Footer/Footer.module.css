@@ -1,4 +1,6 @@
 .footer {
+  --focus: var(--orange);
+
   padding: 10px 0;
   background: var(--ink);
   color: var(--white);

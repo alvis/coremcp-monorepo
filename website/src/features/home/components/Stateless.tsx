@@ -142,18 +142,20 @@ export const Stateless: FC = () => {
             ))}
           </div>
         </div>
-        <ol aria-live="polite" className={styles.hops} key={label}>
-          {hops.map(({ title, copy, text, isDeploy }, position) => (
-            <li
-              className={clsx(isDeploy && styles.deploy)}
-              key={copy}
-              style={{ animationDelay: `${position * STEP_DELAY}s` }}>
-              <strong>{title}</strong>
-              <span className={styles.copy}>{copy}</span>
-              <span className={styles.text}>{text}</span>
-            </li>
-          ))}
-        </ol>
+        <div aria-live="polite">
+          <ol className={styles.hops} key={label}>
+            {hops.map(({ title, copy, text, isDeploy }, position) => (
+              <li
+                className={clsx(isDeploy && styles.deploy)}
+                key={copy}
+                style={{ animationDelay: `${position * STEP_DELAY}s` }}>
+                <strong>{title}</strong>
+                <span className={styles.copy}>{copy}</span>
+                <span className={styles.text}>{text}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
       <Facts facts={FACTS} />
     </Section>

@@ -82,8 +82,8 @@ export const Translator: FC = () => {
         <div>
           <b>25 of 25</b>
           <p>
-            pairs of versions completed a tool call through one Core MCP
-            endpoint.
+            pairs of versions completed a tool call with the same Core MCP
+            gateway in between.
           </p>
         </div>
         <div>
@@ -95,7 +95,8 @@ export const Translator: FC = () => {
         </div>
         <p>
           Tested on 24 December 2026 with five real releases of the official SDK
-          as the agents and the servers.
+          as the agents and the servers. The oldest agent connected over stdio,
+          the others over HTTP.
         </p>
       </div>
     </Section>

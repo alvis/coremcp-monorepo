@@ -8,6 +8,8 @@
 }
 
 .onDark {
+  --focus: var(--orange);
+
   color: var(--cream);
 }
 

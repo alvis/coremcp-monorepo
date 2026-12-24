@@ -51,8 +51,8 @@ export const Learn: FC = () => (
       <div>
         <h2>Your first server fits on one screen.</h2>
         <p>
-          This is all of it. It answers clients from all five versions, and you
-          write the tool once.
+          This is all of it. It answers old and new clients alike, and you write
+          the tool once.
         </p>
         <div className={styles.actions}>
           <Button to="/docs/quick-start">Follow the quick start</Button>

@@ -3,13 +3,18 @@ title: Quick start
 description: Write a server with one tool, serve it over HTTP, and call it from a client.
 ---
 
-You need Node.js 22.13 or later.
+You need Node.js 22.18 or later, which runs TypeScript files as they are.
 
 ## 1. Install
 
 ```bash title="Terminal"
-npm install @coremcp/server @coremcp/server-fastify
+npm init -y
+npm pkg set type=module
+npm install @coremcp/server @coremcp/server-fastify @coremcp/server-stdio
+npm install @coremcp/client @coremcp/client-stdio
 ```
+
+The first two packages are enough for a server on HTTP. The others are for steps 3 and 4.
 
 ## 2. Write the server
 
@@ -42,11 +47,17 @@ const mcpServer = new McpServer({
 await new HTTPTransport({ mcpServer, port: 3000 }).start();
 ```
 
-The server now answers at `http://localhost:3000/mcp`. Clients from all five versions can use it, and there is a health check at `/health`.
+Start it:
+
+```bash title="Terminal"
+node server.ts
+```
+
+The server now answers at `http://localhost:3000/mcp`, and there is a health check at `/health`. Clients from version 2025-03-26 on can use the address. Clients from 2024-11-05 connect as in step 3, because this way of using HTTP came later.
 
 ## 3. Or run it on your own machine
 
-Desktop agents often start a server as a program instead of calling an address. Change the transport and keep everything else.
+Desktop agents often start a server as a program instead of calling an address. Change the transport and keep everything else: replace the `HTTPTransport` import and the last line of `server.ts`.
 
 ```ts title="server.ts"
 import { McpStdioServerTransport } from '@coremcp/server-stdio';
@@ -70,12 +81,19 @@ await client.connect(
       ...params,
       name: 'greeter',
       command: 'node',
-      args: ['server.js'],
+      args: ['server.ts'],
     }),
 );
 
 const tools = await client.listTools();
 const result = await client.callTool('greeter', 'greet', { who: 'Ada' });
+console.log(tools, result);
+
+await client.disconnectAll();
+```
+
+```bash title="Terminal"
+node client.ts
 ```
 
 :::tip[Before you open it to the internet]

@@ -16,7 +16,7 @@ const EXAMPLES = [
   {
     title: 'Show each person their own tools',
     name: 'listTools',
-    text: 'The list is made for the person who asks, so an intern and an admin can share one address.',
+    text: 'The list is made for the person who asks, so an intern and an admin can share one address. Check again in callTool, because hiding a tool does not block it.',
     sample: samples.listTools,
   },
   {

@@ -53,7 +53,7 @@ await new HTTPTransport({ mcpServer, port: 3000 }).start();
 
 ## What this does
 
-- Agents from all five versions connect to one address.
+- Agents from version 2025-03-26 on connect to one address. Older agents can start the gateway as a program, with the [stdio transport](../quick-start.md#3-or-run-it-on-your-own-machine).
 - Each person sees only the tools that `mayUse` allows, and can’t call the others by guessing a name.
 - Every call is written down before it is made.
 

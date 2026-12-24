@@ -16,8 +16,11 @@ const mcpServer = new McpServer({
     listTools: async (_, { session }) => ({
       tools: session.tools.filter((tool) => mayUse(session.userId, tool)),
     }),
-    // every call is written down, whoever made it
+    // hiding a tool does not block it, so check again before it runs
     callTool: async (call, { session, abort }) => {
+      if (!mayUse(session.userId, call)) {
+        throw new Error(`No tool called ${call.name}`);
+      }
       await audit(session.userId, call.name);
 
       return run(call, abort);
@@ -32,13 +35,13 @@ const mcpServer = new McpServer({
 
 ## What a handler is told
 
-| Value                     | What it is                               |
-| ------------------------- | ---------------------------------------- |
-| `session.userId`          | Who is calling, once they have signed in |
-| `session.protocolVersion` | The version they speak                   |
-| `session.clientInfo`      | The name and version of their app        |
-| `session.notify()`        | Sends them a message while you work      |
-| `abort`                   | Tells you when they stop waiting         |
+| Value                     | What it is                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `session.userId`          | Who is calling, as your [sign-in mode](./sign-in.md#choose-a-mode) reports it |
+| `session.protocolVersion` | The version they speak                                                        |
+| `session.clientInfo`      | The name and version of their app                                             |
+| `session.notify()`        | Sends them a message while you work                                           |
+| `abort`                   | Tells you when they stop waiting                                              |
 
 ## Server methods
 

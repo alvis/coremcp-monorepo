@@ -30,6 +30,6 @@ Amazon Bedrock AgentCore Gateway gives agents one managed address for many tools
 
 :::tip[Which one to choose]
 
-Pick AgentCore Gateway when you want AWS to run the gateway and its access rules. [Build your own](./build-a-gateway.md) when you need the oldest version, questions between versions, or rules written in code.
+Pick AgentCore Gateway when you want AWS to run the gateway and its access rules. [Build your own](./build-a-gateway.md) when you need to reach tools on the oldest version, pass questions between versions, or write your rules in code.
 
 :::

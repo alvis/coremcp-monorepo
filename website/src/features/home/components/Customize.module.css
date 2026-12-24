@@ -1,4 +1,6 @@
 .customize {
+  --focus: var(--orange);
+
   background: var(--ink);
   color: var(--cream);
 }

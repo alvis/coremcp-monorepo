@@ -60,9 +60,11 @@ const mcpServer = new McpServer({
 });
 ```
 
-:::tip[Get two things right]
+:::tip[Get three things right]
 
-Add log entries in one step, so that two copies writing at once can’t erase each other. And use the entry’s id to skip one that is already there.
+- Add log entries in one step, so that two copies writing at once can’t erase each other.
+- Use the entry’s id to skip one that is already there.
+- When `pullEvents` gets an id that isn’t in the log, return the whole log. Otherwise a copy can miss what another one wrote.
 
 :::
 

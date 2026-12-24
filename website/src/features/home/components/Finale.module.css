@@ -1,4 +1,6 @@
 .finale {
+  --focus: var(--orange);
+
   position: relative;
   isolation: isolate;
   height: max(836px, calc(64.45vw - 204px));

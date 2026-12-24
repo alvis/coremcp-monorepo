@@ -13,7 +13,22 @@ Tools sometimes stop to ask: which region, are you sure, who approved this. The 
 A gateway can translate between them. The trick is to keep the tool’s call open on one side while the client’s call ends on the other.
 
 ```js title="questions.js"
+import { StdioConnector } from '@coremcp/client-stdio';
+
 const parked = new Map();
+
+// connects to the server that has the tool, and sends its questions to `ask`
+const open = async (tool, ask) => {
+  const connector = new StdioConnector({
+    ...servers[tool],
+    clientInfo: { name: 'gateway', version: '1.0.0' },
+    capabilities: { elicitation: { form: {} } },
+    onRequest: async ({ params }) => ({ result: await ask(params) }),
+  });
+  await connector.connect();
+
+  return connector;
+};
 
 // clients from 2025 hear the question while the call is still open
 const askNow = async (session, question) => {
@@ -22,7 +37,8 @@ const askNow = async (session, question) => {
     const stop = session.addListener((event) => {
       if (event.type === 'client-message' && event.message.id === id) {
         stop();
-        resolve(event.message.result);
+        // an error means that nobody answered
+        resolve(event.message.result ?? { action: 'cancel' });
       }
     });
   });
@@ -60,9 +76,14 @@ const callTool = async (request, { session }) => {
 
   const call = { id: crypto.randomUUID(), reply: Promise.withResolvers() };
   const isNew = session.protocolVersion === '2026-07-28';
-  const server = await open(request.name, ({ mode, ...question }) =>
-    isNew ? askLater(call, question) : askNow(session, question),
-  );
+  const canAsk = session.capabilities.client?.elicitation;
+  const server = await open(request.name, ({ mode, ...question }) => {
+    if (!canAsk) {
+      return { action: 'cancel' };
+    }
+
+    return isNew ? askLater(call, question) : askNow(session, question);
+  });
   server
     .callTool(request.name, request.arguments)
     .then(
@@ -79,7 +100,7 @@ const callTool = async (request, { session }) => {
 };
 ```
 
-`open` is your function that connects to the server with that tool. It gives your callback to the connector as `onRequest`.
+`servers` is yours: the `name`, `command` and `args` that start the server of each tool. A client that can’t show questions never sees one. The tool is told that the question was cancelled.
 
 :::tip[This one has to stay put]
 

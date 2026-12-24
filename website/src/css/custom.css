@@ -36,6 +36,7 @@
   --white: #fffaf0;
   --orange: #fe9a22;
   --yellow: #f2b41b;
+  --focus: var(--blue);
   --mono: 'Ioskeley Mono', ui-monospace, Menlo, Consolas, monospace;
 
   --ifm-font-family-base: var(--mono);
@@ -54,7 +55,6 @@
 }
 
 /* --- BASE --- */
-/* `:where` keeps these weaker than any component class, whatever the load order */
 html {
   font-weight: 500;
 }
@@ -63,6 +63,7 @@ html {
   overflow-x: clip;
 }
 
+/* `:where` keeps these weaker than any component class, whatever the load order */
 :where(.main-wrapper) :is(h1, h2, h3, p, ul, ol, figure) {
   margin: 0;
   padding: 0;
@@ -99,7 +100,7 @@ img {
 }
 
 :focus-visible {
-  outline: 4px solid var(--orange);
+  outline: 4px solid var(--focus);
   outline-offset: 4px;
 }
 
@@ -120,6 +121,8 @@ mark {
 
 /* --- CODE --- */
 .theme-code-block {
+  --focus: var(--orange);
+
   margin: 0;
   border-radius: 30px;
   box-shadow: none;
