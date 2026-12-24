@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { GRACEFUL_TIMEOUT_MS, SIGTERM_TIMEOUT_MS } from '#constants';
@@ -451,6 +453,20 @@ describe('cl:StdioConnector', () => {
           ),
         ]),
       ).rejects.toThrow('Timeout');
+    });
+
+    it('should report a process the system has no room for', async () => {
+      const serverProcess = new EventEmitter();
+      spawn.mockReturnValueOnce(serverProcess as FakeProcess);
+      const connector = new StdioConnector(createTestParams());
+
+      const connected = expect(connector.connect()).rejects.toThrow(
+        'spawn EMFILE',
+      );
+      serverProcess.emit('error', new Error('spawn EMFILE'));
+
+      await connected;
+      expect(connector.info.isConnected).toBe(false);
     });
 
     it('should handle process crash before initialization', async () => {

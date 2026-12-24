@@ -46,9 +46,28 @@ export function registerMcpRoutes(
   resolveUserId: ResolveUserId,
 ): FastifyPluginAsync {
   return async (fastify) => {
+    const closing = new AbortController();
+
+    // a client still being identified when the server closed its streams can
+    // open another one, which would keep the connection open for good
+    fastify.addHook('preClose', async () => {
+      closing.abort();
+      await mcpServer.close();
+    });
+
+    // a connection kept alive after its response would delay the shutdown
+    fastify.addHook('onSend', async (_, reply) => {
+      if (closing.signal.aborted) {
+        reply.header('connection', 'close');
+      }
+    });
+
     fastify.get('/mcp', createMcpGetHandler(mcpServer, resolveUserId));
 
-    fastify.post('/mcp', createMcpPostHandler(mcpServer, resolveUserId));
+    fastify.post(
+      '/mcp',
+      createMcpPostHandler(mcpServer, resolveUserId, closing.signal),
+    );
 
     fastify.delete('/mcp', createMcpDeleteHandler(mcpServer, resolveUserId));
   };
@@ -216,11 +235,13 @@ function sendHijackedError(reply: FastifyReply, error: unknown): void {
  * @description processes all json-rpc requests including initialization and session-based operations
  * @param mcpServer the mcp server instance for message handling
  * @param resolveUserId function to resolve user identifier from request context
+ * @param closing aborted once the http server stops taking requests
  * @returns route handler method for request processing
  */
 function createMcpPostHandler(
   mcpServer: McpServer,
   resolveUserId: ResolveUserId,
+  closing: AbortSignal,
 ): RouteHandlerMethod {
   // NOTE: POST is for all requests
   return async (request, reply): Promise<void> => {
@@ -231,6 +252,7 @@ function createMcpPostHandler(
           reply,
           mcpServer,
           resolveUserId,
+          closing,
         });
       }
 
