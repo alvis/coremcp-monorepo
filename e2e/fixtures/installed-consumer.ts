@@ -52,13 +52,21 @@ const mcpServer = new McpServer({
 
 if (mode === 'serve-stdio') {
   await new McpStdioServerTransport({ mcpServer, log: ignore }).start();
-} else {
-  await exchange(
-    mode === 'http' ? await connectOverHttp() : connectOverStdio(),
-  );
+} else if (mode === 'http') {
+  const port = await getAvailablePort();
+  const server = new HTTPTransport({
+    mcpServer,
+    port,
+    log: ignore,
+    auth: { mode: 'anonymous' },
+  });
+  await server.start();
+  await exchange(createHttpConnector(port));
 
-  // a stream the client leaves open would keep the http server running
-  process.exit();
+  // the process only ends by itself once every connection is closed
+  await server.stop();
+} else {
+  await exchange(createStdioConnector());
 }
 
 /**
@@ -74,18 +82,11 @@ async function exchange(connector: McpConnector): Promise<void> {
 }
 
 /**
- * starts an http server in this process
+ * prepares a client for the http server in this process
+ * @param port port the server listens on
  * @returns connector for the server
  */
-async function connectOverHttp(): Promise<McpConnector> {
-  const port = await getAvailablePort();
-  await new HTTPTransport({
-    mcpServer,
-    port,
-    log: ignore,
-    auth: { mode: 'anonymous' },
-  }).start();
-
+function createHttpConnector(port: number): McpConnector {
   return new HttpMcpConnector({
     ...options,
     url: `http://localhost:${port}/mcp`,
@@ -109,7 +110,7 @@ async function connectOverHttp(): Promise<McpConnector> {
  * prepares a server in a process of its own
  * @returns connector that starts the server
  */
-function connectOverStdio(): McpConnector {
+function createStdioConnector(): McpConnector {
   return new StdioConnector({
     ...options,
     command: process.execPath,

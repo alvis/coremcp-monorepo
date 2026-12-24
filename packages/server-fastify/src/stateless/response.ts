@@ -7,6 +7,7 @@ import { MCP_ERROR_CODES } from '@coremcp/protocol';
 
 import { HTTP_BAD_REQUEST, HTTP_NOT_FOUND, HTTP_OK } from '#constants/http';
 import { MS_PER_SECOND } from '#constants/time';
+import { endStream } from '#stream';
 
 import type { OutgoingHttpHeaders } from 'node:http';
 
@@ -119,21 +120,7 @@ export class RequestResponse {
 
     clearInterval(this.#keepAlive);
     this.#writeEvent(message);
-
-    // nothing ends a connection that is gone already
-    if (this.#reply.raw.destroyed) {
-      return;
-    }
-
-    await new Promise<void>((resolve) => {
-      this.#reply.raw.once('close', resolve);
-      this.#reply.raw.end(resolve);
-    });
-
-    // kept alive, the connection would delay the shutdown
-    if (this.#closing.aborted) {
-      this.#reply.request.socket.end();
-    }
+    await endStream(this.#reply, this.#closing);
   }
 
   /** turns the response into a stream, if it is not one already */

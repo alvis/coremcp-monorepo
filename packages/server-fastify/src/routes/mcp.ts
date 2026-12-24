@@ -10,12 +10,14 @@ import {
   HTTP_BAD_REQUEST,
   HTTP_INTERNAL_SERVER_ERROR,
   HTTP_OK,
+  HTTP_SERVICE_UNAVAILABLE,
 } from '#constants/http';
 import { MCP_ERROR_TO_HTTP_STATUS } from '#constants/mcp';
 import { HTTPError } from '#errors';
 import { extractConnectionContext } from '#request-context';
 import { isStatelessExchange } from '#stateless/detection';
 import { handleStatelessPost } from '#stateless/handler';
+import { endStream } from '#stream';
 import {
   validateAcceptHeader,
   validateContentType,
@@ -62,7 +64,10 @@ export function registerMcpRoutes(
       }
     });
 
-    fastify.get('/mcp', createMcpGetHandler(mcpServer, resolveUserId));
+    fastify.get(
+      '/mcp',
+      createMcpGetHandler(mcpServer, resolveUserId, closing.signal),
+    );
 
     fastify.post(
       '/mcp',
@@ -110,11 +115,13 @@ function createMcpDeleteHandler(
  * @description handles session resumption after connection loss and provides side channel for global notifications
  * @param mcpServer the mcp server instance for session management
  * @param resolveUserId function to resolve user identifier from request context
+ * @param closing aborted once the http server stops taking requests
  * @returns route handler method for session resumption
  */
 function createMcpGetHandler(
   mcpServer: McpServer,
   resolveUserId: ResolveUserId,
+  closing: AbortSignal,
 ): RouteHandlerMethod {
   return async (request, reply): Promise<void> => {
     // NOTE: GET is for resuming a broken connection or as a side channel to receive global notifications
@@ -133,7 +140,18 @@ function createMcpGetHandler(
       // NOTE: GET requests don't have a body, so no Content-Type validation needed
       validateProtocolVersion(context.protocolVersion);
 
+      if (closing.aborted) {
+        // nothing would end the stream any more
+        return await reply.code(HTTP_SERVICE_UNAVAILABLE).send();
+      }
+
       reply.hijack();
+
+      // a client keeps this stream open for as long as it can, so it has to
+      // be ended from here for the server to stop
+      const end = (): void => void endStream(reply, closing);
+      closing.addEventListener('abort', end, { once: true });
+      reply.raw.once('close', () => closing.removeEventListener('abort', end));
 
       // NOTE: we must send the following headers after validation as the headers sent will be different should the validation step fail
       // configure response as server-sent events stream using raw methods after hijack
@@ -298,7 +316,7 @@ function createMcpPostHandler(
       });
 
       // close the connection when the request has completed
-      await new Promise<void>((resolve) => reply.raw.end(resolve));
+      await endStream(reply, closing);
     } catch (error) {
       if (reply.sent) {
         sendHijackedError(reply, error);
