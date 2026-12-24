@@ -67,7 +67,9 @@ export function withStatelessTools(
 
     if (inputRequest) {
       return inputResponses?.input && requestState === REQUEST_STATE
-        ? createTextResult(`Input received: ${JSON.stringify(inputResponses.input)}`)
+        ? createTextResult(
+            `Input received: ${JSON.stringify(inputResponses.input)}`,
+          )
         : {
             resultType: 'input_required',
             requestState: REQUEST_STATE,
