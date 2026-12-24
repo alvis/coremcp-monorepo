@@ -23,7 +23,7 @@ import type { ChildProcess } from 'node:child_process';
 
 // TYPES //
 
-/** OAuth token response */
+/** answer to a successful token request, as defined by RFC 6749 */
 interface TokenResponse {
   access_token: string;
   token_type: string;
@@ -32,7 +32,7 @@ interface TokenResponse {
   scope: string;
 }
 
-/** client registration response */
+/** answer to a client that introduces itself, as defined by RFC 7591 */
 interface ClientRegistrationResponse {
   client_id: string;
   client_name: string;
@@ -50,7 +50,10 @@ interface ClientRegistrationResponse {
  * @param oauthBaseUrl base URL for the OAuth authorization server
  * @returns token response with access and refresh tokens
  */
-async function performPkceFlow(clientId: string, oauthBaseUrl: string): Promise<TokenResponse> {
+async function performPkceFlow(
+  clientId: string,
+  oauthBaseUrl: string,
+): Promise<TokenResponse> {
   const codeVerifier =
     'connector-test-code-verifier-that-is-at-least-43-characters-long-here';
   const encoder = new TextEncoder();
@@ -71,7 +74,7 @@ async function performPkceFlow(clientId: string, oauthBaseUrl: string): Promise<
   authorizeUrl.searchParams.set('code_challenge_method', 'S256');
   authorizeUrl.searchParams.set('scope', 'mcp:read mcp:write');
 
-  const authResponse = await fetch(authorizeUrl.toString(), {
+  const authResponse = await fetch(authorizeUrl.href, {
     redirect: 'manual',
   });
   const callbackUrl = new URL(authResponse.headers.get('location')!);
@@ -112,7 +115,9 @@ describe('client-connector-http / 15-authorization', () => {
   beforeAll(async () => {
     const authServerPort = await startAuthServer();
     state.oauthBaseUrl = `http://localhost:${authServerPort}`;
-    const { process: proc, port } = await spawnAuthHttpTestServer({ authServerPort });
+    const { process: proc, port } = await spawnAuthHttpTestServer({
+      authServerPort,
+    });
     state.serverProcess = proc;
     state.baseUrl = `http://localhost:${port}`;
     state.mcpEndpoint = `${state.baseUrl}/mcp`;
@@ -248,7 +253,10 @@ describe('client-connector-http / 15-authorization', () => {
       const registration =
         (await regResponse.json()) as ClientRegistrationResponse;
 
-      const tokens = await performPkceFlow(registration.client_id, state.oauthBaseUrl);
+      const tokens = await performPkceFlow(
+        registration.client_id,
+        state.oauthBaseUrl,
+      );
 
       expect(tokens.access_token).toBeTruthy();
       expect(tokens.refresh_token).toBeTruthy();
@@ -281,7 +289,10 @@ describe('client-connector-http / 15-authorization', () => {
       const registration =
         (await regResponse.json()) as ClientRegistrationResponse;
 
-      const initialTokens = await performPkceFlow(registration.client_id, state.oauthBaseUrl);
+      const initialTokens = await performPkceFlow(
+        registration.client_id,
+        state.oauthBaseUrl,
+      );
 
       // refresh the token
       const refreshResponse = await fetch(`${state.oauthBaseUrl}/token`, {
@@ -307,7 +318,7 @@ describe('client-connector-http / 15-authorization', () => {
     it.todo(
       'should handle 403 insufficient_scope challenge and request step-up authorization [AUTH-006]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * verifies that the connector handles a 403 insufficient_scope challenge by triggering
          * step-up authorization with additional scopes via a new PKCE flow.
@@ -318,7 +329,6 @@ describe('client-connector-http / 15-authorization', () => {
          * 3. Verify the server returns 403 with error="insufficient_scope"
          * 4. Verify the connector triggers a new authorization flow requesting the missing scope
          * 5. Verify the new token includes the required mcp:write scope and the request succeeds
-         *
          * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/core/src/auth/errors.ts#L89 (OAuthErrorCode.InsufficientScope)
          */
       },
@@ -329,7 +339,7 @@ describe('client-connector-http / 15-authorization', () => {
     it.todo(
       'should trigger full re-authorization when both tokens are expired [AUTH-007]',
       async () => {
-        // SPEC ALIGNMENT: TODO
+        // SPEC ALIGNMENT: PENDING
         /**
          * verifies that the connector triggers a full re-authorization cascade when both
          * access and refresh tokens are expired, restarting the PKCE flow from scratch.

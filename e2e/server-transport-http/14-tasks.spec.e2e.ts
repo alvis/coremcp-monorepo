@@ -151,7 +151,7 @@ describe('task creation, polling, result retrieval, and listing', () => {
         const createResult = (await rawSession.callToolWithTask(
           'task-operation',
           { input: 'test' },
-          { ttl: 60000 },
+          { ttl: 60_000 },
         )) as CreateTaskCallResult;
 
         expect(createResult.task).toBeDefined();
@@ -160,7 +160,7 @@ describe('task creation, polling, result retrieval, and listing', () => {
         expect(createResult.task.statusMessage).toEqual(expect.any(String));
         expect(createResult.task.createdAt).toEqual(expect.any(String));
         expect(createResult.task.lastUpdatedAt).toEqual(expect.any(String));
-        expect(createResult.task.ttl).toBe(60000);
+        expect(createResult.task.ttl).toBe(60_000);
 
         const createdTaskId = createResult.task.taskId;
 
@@ -244,12 +244,12 @@ describe('task listing pagination', () => {
         await rawSession.callToolWithTask(
           'task-operation',
           { input: 'pagination-1' },
-          { ttl: 60000 },
+          { ttl: 60_000 },
         );
         await rawSession.callToolWithTask(
           'task-operation',
           { input: 'pagination-2' },
-          { ttl: 60000 },
+          { ttl: 60_000 },
         );
 
         // request tasks/list with cursor parameter via raw session
@@ -293,7 +293,7 @@ describe('task status notifications', () => {
         const createResult = (await rawSession.callToolWithTask(
           'task-operation',
           { input: 'notification-test' },
-          { ttl: 60000 },
+          { ttl: 60_000 },
         )) as CreateTaskCallResult;
 
         const taskId = createResult.task.taskId;
@@ -421,7 +421,7 @@ describe('task cancellation', () => {
         const createResult = (await rawSession.callToolWithTask(
           'task-operation',
           { input: 'to-cancel' },
-          { ttl: 60000 },
+          { ttl: 60_000 },
         )) as CreateTaskCallResult;
 
         const taskId = createResult.task.taskId;
@@ -463,7 +463,7 @@ describe('task failure', () => {
         const createResult = (await rawSession.callToolWithTask(
           'task-failing',
           { reason: 'test failure' },
-          { ttl: 60000 },
+          { ttl: 60_000 },
         )) as CreateTaskCallResult;
 
         const taskId = createResult.task.taskId;
