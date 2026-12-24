@@ -25,7 +25,7 @@ export const MAX_REOPEN_DELAY = 30_000;
 /** milliseconds a stream has to last for the pauses to start over */
 export const STABLE_AFTER = 10_000;
 
-/** times a server may want authorization in a row before it is taken at its word */
+/** times a server may refuse a stream right after an authorization before the client gives up */
 export const MAX_REFUSALS = 3;
 
 /** request in flight */
@@ -89,8 +89,10 @@ export class SubscriptionStream {
   #reopenTimer?: ReturnType<typeof setTimeout>;
   /** whether the stream has to wait until the user authorizes */
   #needsAuthorization = false;
-  /** times the server wanted authorization since it last opened a stream */
+  /** times the server refused a stream after an authorization, since it last opened one */
   #refusals = 0;
+  /** whether the stream is being opened because the user has authorized */
+  #isResuming = false;
   /** whether the user has authorized since the server was last asked for a stream */
   #isAuthorized = false;
   #isClosed = false;
@@ -174,12 +176,14 @@ export class SubscriptionStream {
   public async resume(): Promise<void> {
     this.#isAuthorized = true;
     await this.#enqueue(async () => {
-      if (!(this.#needsAuthorization && !this.#isClosed)) {
+      if (!this.#needsAuthorization || this.#isClosed) {
         return;
       }
 
       this.#needsAuthorization = false;
+      this.#isResuming = true;
       await this.#restore();
+      this.#isResuming = false;
     });
   }
 
@@ -327,8 +331,10 @@ export class SubscriptionStream {
 
   /** leaves the stream closed until the user authorizes */
   #awaitAuthorization(): void {
+    this.#refusals += this.#isResuming ? 1 : 0;
+
     // authorizing again and again would not change the server's mind
-    if (++this.#refusals >= MAX_REFUSALS) {
+    if (this.#refusals >= MAX_REFUSALS) {
       this.#needsAuthorization = false;
       this.#context.log?.(
         'warn',
