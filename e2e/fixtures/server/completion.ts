@@ -2,19 +2,21 @@
 
 import type { Complete } from '@coremcp/server';
 
-/** values offered for each argument, by the name of its prompt or the URI of its template */
-const SUGGESTIONS: Readonly<Record<string, Record<string, string[]>>> = {
-  'greeting-prompt': { name: ['Alice', 'Bob', 'Charlie', 'David', 'Eve'] },
-  'styled-prompt': {
-    style: ['formal', 'casual', 'friendly'],
-    format: ['short', 'long'],
-  },
-  'complex_prompt': {
-    temperature: ['high', 'hot', 'humid', 'low', 'mild', 'warm'],
-  },
-  'test://text/{id}': { id: ['1', '2', '3'] },
-  'test://binary/{id}': { id: ['1', '2'] },
-};
+/** values offered for each argument, by the type and the name or URI of its reference */
+const SUGGESTIONS: ReadonlyMap<string, readonly string[]> = new Map([
+  [
+    'ref/prompt greeting-prompt name',
+    ['Alice', 'Bob', 'Charlie', 'David', 'Eve'],
+  ],
+  ['ref/prompt styled-prompt style', ['formal', 'casual', 'friendly']],
+  ['ref/prompt styled-prompt format', ['short', 'long']],
+  [
+    'ref/prompt complex_prompt temperature',
+    ['high', 'hot', 'humid', 'low', 'mild', 'warm'],
+  ],
+  ['ref/resource test://text/{id} id', ['1', '2', '3']],
+  ['ref/resource test://binary/{id} id', ['1', '2']],
+]);
 
 /**
  * handles argument completion requests for prompts and resource templates
@@ -26,7 +28,8 @@ const SUGGESTIONS: Readonly<Record<string, Record<string, string[]>>> = {
 export const complete: Complete = async ({ ref, argument }) => {
   const target = ref.type === 'ref/prompt' ? ref.name : ref.uri;
   const prefix = argument.value.toLowerCase();
-  const values = (SUGGESTIONS[target]?.[argument.name] ?? []).filter((value) =>
+  const key = `${ref.type} ${target} ${argument.name}`;
+  const values = (SUGGESTIONS.get(key) ?? []).filter((value) =>
     value.toLowerCase().startsWith(prefix),
   );
 
