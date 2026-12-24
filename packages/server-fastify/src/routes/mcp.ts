@@ -14,11 +14,14 @@ import {
 import { MCP_ERROR_TO_HTTP_STATUS } from '#constants/mcp';
 import { HTTPError } from '#errors';
 import { extractConnectionContext } from '#request-context';
+import { isStatelessExchange } from '#stateless/detection';
+import { handleStatelessPost } from '#stateless/handler';
 import {
   validateAcceptHeader,
   validateContentType,
   validateOrigin,
   validateProtocolVersion,
+  validateSessionMethod,
 } from '#validators';
 
 import type { JsonRpcMessage } from '@coremcp/protocol';
@@ -63,6 +66,8 @@ function createMcpDeleteHandler(
 ): RouteHandlerMethod {
   return async (request, reply): Promise<void> => {
     try {
+      validateSessionMethod(request);
+
       const context = await extractConnectionContext(
         request,
         reply,
@@ -96,6 +101,8 @@ function createMcpGetHandler(
     // NOTE: GET is for resuming a broken connection or as a side channel to receive global notifications
 
     try {
+      validateSessionMethod(request);
+
       const context = await extractConnectionContext(
         request,
         reply,
@@ -218,6 +225,15 @@ function createMcpPostHandler(
   // NOTE: POST is for all requests
   return async (request, reply): Promise<void> => {
     try {
+      if (isStatelessExchange(request)) {
+        return await handleStatelessPost({
+          request,
+          reply,
+          mcpServer,
+          resolveUserId,
+        });
+      }
+
       const context = await extractConnectionContext(
         request,
         reply,

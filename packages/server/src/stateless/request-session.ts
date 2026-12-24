@@ -11,35 +11,11 @@ import { generateBase62Uuid, jsonifyError, Session } from '@coremcp/core';
 import { createSessionData } from '#utilities';
 
 import type { Log } from '@coremcp/core';
-import type {
-  Implementation,
-  JsonRpcMessage,
-  Prompt,
-  Resource,
-  ResourceTemplate,
-  ServerCapabilities,
-  Tool,
-} from '@coremcp/protocol';
+import type { JsonRpcMessage } from '@coremcp/protocol';
+
+import type { ServerProfile } from '#profile';
 
 import type { RequestMetadata } from './metadata';
-
-/** what a server offers to every client */
-export interface ServerProfile {
-  /** name and version of the server */
-  serverInfo: Implementation;
-  /** features the server supports */
-  capabilities: ServerCapabilities;
-  /** optional usage instructions for the server */
-  instructions?: string;
-  /** available tools */
-  tools: Tool[];
-  /** available prompts */
-  prompts: Prompt[];
-  /** available resources */
-  resources: Resource[];
-  /** available resource templates */
-  resourceTemplates: ResourceTemplate[];
-}
 
 /** request a session is created for */
 export interface RequestSessionParams {

@@ -163,6 +163,33 @@ const transport = new HTTPTransport({
 
 ---
 
+## Clients Without a Session
+
+Clients of protocol version 2026-07-28 post every request on its own, and the same `/mcp` endpoint answers them next to older clients. There is nothing to configure. What happens on the wire:
+
+- A request is answered with a single JSON object. It becomes an event stream when the handler reports progress or logs first, and for `subscriptions/listen`.
+- Closing the connection cancels the request. The handler sees it on `context.abort`.
+- `Mcp-Method`, `Mcp-Name` and `MCP-Protocol-Version` have to repeat the body, so a proxy can route on them. A request that contradicts itself gets 400.
+- `GET` and `DELETE` return 405 to these clients, and `Mcp-Session-Id` is ignored.
+
+A tool can have parameters repeated in headers as well, for example to route by region:
+
+```typescript
+const queryTool = {
+  name: 'query',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      // sent along as `Mcp-Param-Region`
+      region: { 'type': 'string', 'x-mcp-header': 'Region' },
+      sql: { type: 'string' },
+    },
+  },
+};
+```
+
+The transport looks up the tool to check these headers, so a custom `listTools` handler also runs ahead of each tool call. Keep it fast, or cache what it returns.
+
 ## Session Management
 
 Session management is split between McpServer (session lifecycle) and HTTPTransport (monitoring and management).

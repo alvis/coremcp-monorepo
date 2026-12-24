@@ -321,6 +321,7 @@ The transport layer implements a clean abstraction using symbol-based protected 
   - CORS support for cross-origin requests
   - Health check and metadata endpoints
   - Comprehensive request/response logging
+  - Requests without a session (`packages/server-fastify/src/stateless/`), whose headers are checked against the body
 - **Dependencies**: fastify, @fastify/formbody
 
 ### 3. Session Management Architecture

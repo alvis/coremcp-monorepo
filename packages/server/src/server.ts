@@ -7,9 +7,9 @@ import {
   negotiateProtocolVersion,
 } from '@coremcp/protocol';
 
-import { createCapabilities } from '#capability';
 import { DEFAULT_INACTIVITY_TIMEOUT_MS } from '#constants/defaults';
 import { resolveHandlers } from '#handlers';
+import { createProfile } from '#profile';
 import { StatelessDispatcher } from '#stateless';
 import {
   broadcastListChanged,
@@ -33,10 +33,13 @@ import type {
   InitializeRequest,
   JsonRpcMessage,
   JsonRpcNotificationEnvelope,
+  JsonRpcRequestEnvelope,
   ServerCapabilities,
+  Tool,
 } from '@coremcp/protocol';
 
-import type { ListName, ServerProfile } from '#stateless';
+import type { ServerProfile } from '#profile';
+import type { ListName } from '#stateless';
 import type {
   ConnectionContext,
   McpServerOptions,
@@ -83,15 +86,7 @@ export class McpServer {
     this.#sessionIdGenerator = params.sessionIdGenerator;
     this.#onSessionInitialized = params.onSessionInitialized;
     this.#handlers = resolveHandlers(params.handlers);
-    this.#profile = {
-      serverInfo: params.serverInfo,
-      capabilities: createCapabilities(params),
-      instructions: params.instructions,
-      tools: params.tools ?? [],
-      prompts: params.prompts ?? [],
-      resources: params.resources ?? [],
-      resourceTemplates: params.resourceTemplates ?? [],
-    };
+    this.#profile = createProfile(params);
     this.#stateless = new StatelessDispatcher({
       profile: this.#profile,
       handlers: this.#handlers,
@@ -418,6 +413,19 @@ export class McpServer {
       broadcastListChanged(this.#activeSessions, list),
       this.#stateless.subscriptions.notifyListChanged(list),
     ]);
+  }
+
+  /**
+   * finds the definition of the tool a request without a session calls
+   * @param message tool call received from the client
+   * @param context connection the request arrived on
+   * @returns definition as clients see it, undefined when there is no such tool
+   */
+  public async findTool(
+    message: JsonRpcRequestEnvelope,
+    context: ConnectionContext,
+  ): Promise<Tool | undefined> {
+    return this.#stateless.findTool(message, context);
   }
 
   /** ends open streams and waits until their clients have been told */

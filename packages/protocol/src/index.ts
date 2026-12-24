@@ -29,6 +29,16 @@ export type {
   JsonRpcResultData,
 } from '#jsonrpc';
 
+export {
+  decodeHeaderValue,
+  encodeHeaderValue,
+  getHeaderParameters,
+  getRequestName,
+  readHeaderParameter,
+  REQUEST_HEADERS,
+} from '#headers';
+export type { HeaderParameter } from '#headers';
+
 export { negotiateProtocolVersion } from '#negotiate-version';
 
 export { MCP_ERROR_CODES } from '#primitives';

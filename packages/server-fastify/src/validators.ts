@@ -3,12 +3,14 @@ import { MCP_ERROR_CODES, SESSION_PROTOCOL_VERSIONS } from '@coremcp/protocol';
 import {
   HTTP_BAD_REQUEST,
   HTTP_FORBIDDEN,
+  HTTP_METHOD_NOT_ALLOWED,
   HTTP_NOT_ACCEPTABLE,
   HTTP_UNSUPPORTED_MEDIA_TYPE,
 } from '#constants/http';
 
 import { HTTPError } from '#errors';
 import { inferBaseUrlFromRequest } from '#request-context';
+import { isStatelessExchange } from '#stateless/detection';
 
 import type { FastifyRequest } from 'fastify';
 
@@ -38,6 +40,28 @@ export function validateProtocolVersion(protocolVersion?: string): void {
       },
     },
   });
+}
+
+/**
+ * asserts that a client reading or ending a session can have one
+ * @param request the fastify request object
+ * @throws {HTTPError} when the protocol version of the client only knows POST
+ */
+export function validateSessionMethod(request: FastifyRequest): void {
+  if (isStatelessExchange(request)) {
+    throw new HTTPError({
+      code: HTTP_METHOD_NOT_ALLOWED,
+      headers: { allow: 'POST' },
+      body: {
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: MCP_ERROR_CODES.INVALID_REQUEST,
+          message: 'Method Not Allowed: this protocol version only uses POST',
+        },
+      },
+    });
+  }
 }
 
 /**

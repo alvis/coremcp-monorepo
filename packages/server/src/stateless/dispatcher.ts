@@ -31,8 +31,10 @@ import type {
   JsonRpcRequestEnvelope,
   JsonRpcResultData,
   RequestId,
+  Tool,
 } from '@coremcp/protocol';
 
+import type { ServerProfile } from '#profile';
 import type {
   ConnectionContext,
   RequestContext,
@@ -40,7 +42,6 @@ import type {
 } from '#types';
 
 import type { RequestMetadata } from './metadata';
-import type { ServerProfile } from './request-session';
 
 /** methods handlers still answer without a session */
 const HANDLED_METHODS: ReadonlySet<string> = new Set([
@@ -139,6 +140,44 @@ export class StatelessDispatcher {
     await exchange;
 
     return true;
+  }
+
+  /**
+   * finds the definition of the tool a request calls
+   * @param message tool call received from the client
+   * @param context connection the request arrived on
+   * @returns definition as clients see it, undefined when there is no such tool
+   */
+  public async findTool(
+    message: JsonRpcRequestEnvelope,
+    context: ConnectionContext,
+  ): Promise<Tool | undefined> {
+    const { name } = message.params as { name?: string };
+    const handlerContext = this.#createHandlerContext({
+      message,
+      metadata: readRequestMetadata(message),
+      signal: context.abortSignal,
+      // the client did not ask for this list, so it hears nothing about it
+      context: { ...context, write: async () => undefined },
+    });
+    let cursor: string | undefined;
+
+    do {
+      const { tools, nextCursor } = await this.#handlers.listTools(
+        { cursor },
+        handlerContext,
+      );
+      const tool = tools.find((candidate) => candidate.name === name);
+
+      if (tool) {
+        return tool;
+      }
+
+      // a server repeating its cursor would keep this going forever
+      cursor = nextCursor === cursor ? undefined : nextCursor;
+    } while (cursor !== undefined);
+
+    return undefined;
   }
 
   /** ends open streams and waits until their clients have been told */
