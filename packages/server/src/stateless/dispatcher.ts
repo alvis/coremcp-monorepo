@@ -21,7 +21,7 @@ import { createStatelessError } from './error';
 import { getStatelessRequest, readRequestMetadata } from './metadata';
 import { createRequestSession } from './request-session';
 import { finalizeResult } from './result';
-import { SubscriptionHub } from './subscription-hub';
+import { selectSupported, SubscriptionHub } from './subscription-hub';
 
 import type { Log } from '@coremcp/core';
 import type {
@@ -31,6 +31,7 @@ import type {
   JsonRpcRequestEnvelope,
   JsonRpcResultData,
   RequestId,
+  SubscriptionFilter,
   Tool,
 } from '@coremcp/protocol';
 
@@ -77,6 +78,8 @@ interface Exchange {
   metadata: RequestMetadata;
   /** aborted when the client no longer wants the response */
   signal: AbortSignal;
+  /** aborted when the server ends its streams */
+  closing: AbortSignal;
 }
 
 /** answers requests that carry their own metadata instead of a session */
@@ -199,9 +202,17 @@ export class StatelessDispatcher {
     const key = createKey(context.channelId, message.id);
     const controller = new AbortController();
     const signal = AbortSignal.any([context.abortSignal, controller.signal]);
-    // a cancelled request gets no further messages
+    const { closing } = this.subscriptions;
+    const outlet = { isOpen: true };
+    // a request gets no further messages once it is cancelled or answered
     const write = async (outbound: JsonRpcMessage): Promise<void> =>
-      signal.aborted ? undefined : context.write(outbound);
+      signal.aborted || !outlet.isOpen ? undefined : context.write(outbound);
+    const respond = async (response: JsonRpcMessage): Promise<void> => {
+      const written = write(response);
+      outlet.isOpen = false;
+
+      return written;
+    };
 
     this.#activeRequests.set(key, controller);
     this.#log?.('debug', `processing stateless request: ${message.method}`, {
@@ -214,9 +225,10 @@ export class StatelessDispatcher {
         context: { ...context, write },
         metadata: readRequestMetadata(message),
         signal,
+        closing,
       });
 
-      await write({ jsonrpc: JSONRPC_VERSION, id: message.id, result });
+      await respond({ jsonrpc: JSONRPC_VERSION, id: message.id, result });
     } catch (exception) {
       if (signal.aborted) {
         this.#log?.('debug', 'stateless request was cancelled', {
@@ -233,7 +245,7 @@ export class StatelessDispatcher {
         error: jsonifyError(exception),
       });
 
-      await write(createStatelessError(message.id, exception));
+      await respond(createStatelessError(message.id, exception));
     } finally {
       if (this.#activeRequests.get(key) === controller) {
         this.#activeRequests.delete(key);
@@ -307,13 +319,7 @@ export class StatelessDispatcher {
           message,
         );
 
-        await this.subscriptions.listen({
-          id: message.id,
-          filter: params.notifications,
-          capabilities: this.#profile.capabilities,
-          signal: exchange.signal,
-          write: exchange.context.write,
-        });
+        await this.#listen(exchange, params.notifications);
 
         // only reaches the client when the server ended the stream, as
         // nothing is written once the client has cancelled
@@ -334,6 +340,64 @@ export class StatelessDispatcher {
 
         return handle(params, this.#createHandlerContext(exchange));
       }
+    }
+  }
+
+  /**
+   * sends changes until either side ends the stream
+   *
+   * the handlers of the server decide about each resource, as they do for
+   * subscriptions within a session.
+   * @param exchange request opening the stream and its connection
+   * @param requested notifications the client asked for
+   */
+  async #listen(
+    exchange: Exchange,
+    requested: SubscriptionFilter,
+  ): Promise<void> {
+    const { message, signal, closing, context } = exchange;
+    const { resourceSubscriptions = [], ...lists } = selectSupported(
+      requested,
+      this.#profile.capabilities,
+    );
+    const handlerContext = this.#createHandlerContext({
+      ...exchange,
+      // nothing may go out ahead of the acknowledgement
+      context: { ...context, write: async () => undefined },
+    });
+    const subscribed: string[] = [];
+
+    try {
+      await Promise.all(
+        [...new Set(resourceSubscriptions)].map(async (uri) => {
+          try {
+            await this.#handlers.subscribe({ uri }, handlerContext);
+            subscribed.push(uri);
+          } catch (exception) {
+            this.#log?.('info', `refused to subscribe to ${uri}`, {
+              id: message.id,
+              error: jsonifyError(exception),
+            });
+          }
+        }),
+      );
+
+      await this.subscriptions.listen({
+        id: message.id,
+        filter: {
+          ...lists,
+          ...(subscribed.length > 0 && { resourceSubscriptions: subscribed }),
+        },
+        signal,
+        closing,
+        write: context.write,
+      });
+    } finally {
+      await Promise.allSettled(
+        subscribed.map(async (uri) =>
+          this.#handlers.unsubscribe({ uri }, handlerContext),
+        ),
+      );
     }
   }
 
@@ -367,7 +431,7 @@ export class StatelessDispatcher {
    * @param exchange request being answered and its connection
    * @returns context with a session that ends with the response
    */
-  #createHandlerContext(exchange: Exchange): RequestContext {
+  #createHandlerContext(exchange: Omit<Exchange, 'closing'>): RequestContext {
     const { context, metadata, signal } = exchange;
 
     return {

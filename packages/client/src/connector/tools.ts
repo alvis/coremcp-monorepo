@@ -61,7 +61,9 @@ export async function callTool(
  * @returns error message string
  */
 function extractErrorMessage(result: CallToolResult, name: string): string {
-  const textBlock = result.content.find(
+  // the result comes from a server, which may leave out what the type promises
+  const content = result.content as CallToolResult['content'] | undefined;
+  const textBlock = content?.find(
     (block): block is TextContent => block.type === 'text',
   );
 

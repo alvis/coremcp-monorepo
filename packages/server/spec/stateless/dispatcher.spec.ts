@@ -7,7 +7,12 @@ import { createConnection, createRequest, serverInfo } from './fixtures';
 
 import type { JsonRpcMessage } from '@coremcp/protocol';
 
-import type { CallTool, McpServerOptions } from '#types';
+import type {
+  CallTool,
+  McpServerOptions,
+  Subscribe,
+  Unsubscribe,
+} from '#types';
 
 const tool = {
   name: 'echo',
@@ -251,6 +256,29 @@ describe('cl:StatelessDispatcher', () => {
       ]);
     });
 
+    it('should send nothing after the response', async () => {
+      const late = Promise.withResolvers<undefined>();
+      const callToolLate = vi.fn<CallTool>(async (_, { session }) => {
+        void late.promise.then(async () =>
+          session.notify({
+            method: 'notifications/progress',
+            params: { progressToken: 'p', progress: 2 },
+          }),
+        );
+
+        return { content: [] };
+      });
+      const sent = await send(
+        createServer({ handlers: { callTool: callToolLate } }),
+        createRequest('tools/call', { name: 'echo' }),
+      );
+
+      late.resolve(undefined);
+      await new Promise(setImmediate);
+
+      expect(sent).toEqual([expect.objectContaining({ id: 1 })]);
+    });
+
     it('should answer even when a notification cannot be sent', async () => {
       const log = vi.fn();
       const write = vi
@@ -464,6 +492,73 @@ describe('cl:StatelessDispatcher', () => {
 
       expect(sent).toEqual([]);
       expect(server.status.pendingRequests).toBe(0);
+    });
+
+    it('should leave each resource to the handlers of the server', async () => {
+      const subscribe = vi.fn<Subscribe>(async ({ uri }, { session }) => {
+        await session.notify({
+          method: 'notifications/progress',
+          params: { progressToken: 1, progress: 1 },
+        });
+
+        if (uri !== `test://${session.userId}`) {
+          throw new Error('denied');
+        }
+
+        return {};
+      });
+      const unsubscribe = vi.fn<Unsubscribe>(async () => ({}));
+      const server = createServer({
+        resources: [],
+        handlers: { subscribe, unsubscribe },
+      });
+      const { context, sent, disconnect } = createConnection({
+        userId: 'alice',
+      });
+
+      const stream = server.handleMessage(
+        listen({
+          resourceSubscriptions: ['test://alice', 'test://bob', 'test://alice'],
+        }),
+        context,
+      );
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      await server.notifyResourceUpdate('test://bob');
+      await server.notifyResourceUpdate('test://alice');
+      const releasedEarly = unsubscribe.mock.calls.length;
+      disconnect();
+      await stream;
+
+      expect(sent.map(({ params }) => params)).toEqual([
+        expect.objectContaining({
+          notifications: { resourceSubscriptions: ['test://alice'] },
+        }),
+        expect.objectContaining({ uri: 'test://alice' }),
+      ]);
+      expect(subscribe).toHaveBeenCalledTimes(2);
+      expect(releasedEarly).toBe(0);
+      expect(unsubscribe.mock.calls.map(([params]) => params)).toEqual([
+        { uri: 'test://alice' },
+      ]);
+    });
+
+    it('should end a stream that is still being opened when the server closes', async () => {
+      const server = createServer();
+      const { context, sent } = createConnection();
+
+      const stream = server.handleMessage(
+        listen({ toolsListChanged: true }),
+        context,
+      );
+      await server.close();
+      await stream;
+
+      expect(sent).toEqual([
+        expect.objectContaining({
+          method: 'notifications/subscriptions/acknowledged',
+        }),
+        expect.objectContaining({ id: 'sub' }),
+      ]);
     });
 
     it('should keep other streams open when one breaks', async () => {
