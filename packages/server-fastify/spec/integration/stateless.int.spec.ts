@@ -137,6 +137,29 @@ describe('stateless requests over a real connection', () => {
     expect(status).toBe(503);
   });
 
+  it('should close the connection of a stream that ends while it stops', async () => {
+    const result = Promise.withResolvers<{ content: [] }>();
+    callTool.mockImplementationOnce(async (_, { session }) => {
+      await session.notify({
+        method: 'notifications/progress',
+        params: { progressToken: 1, progress: 1 },
+      });
+
+      return result.promise;
+    });
+    const app = Fastify();
+    app.register(registerMcpRoutes(server, async () => undefined));
+    const url = `${await app.listen({ host: '127.0.0.1', port: 0 })}/mcp`;
+    const response = await post('tools/call', { name: 'wait' }, { url });
+
+    const stopped = app.close();
+    await new Promise(setImmediate);
+    result.resolve({ content: [] });
+
+    await expect(response.text()).resolves.toContain('"result"');
+    await expect(stopped).resolves.toBeUndefined();
+  }, 5000);
+
   it('should end open streams with a response when the server stops', async () => {
     const response = await post('subscriptions/listen', {
       notifications: { toolsListChanged: true },
