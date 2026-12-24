@@ -106,7 +106,10 @@ async function answerRequest(
     reply,
     resolveUserId,
   );
-  const response = new RequestResponse(reply, acceptsStream(request));
+  const response = new RequestResponse(reply, {
+    acceptsStream: acceptsStream(request),
+    closing,
+  });
   const context: ConnectionContext = {
     ...connection,
     sessionId: undefined,
@@ -138,15 +141,9 @@ async function answerRequest(
   }
 
   if (closing.aborted && message.method === 'subscriptions/listen') {
-    // nothing would end the stream any more
-    void reply.code(HTTP_SERVICE_UNAVAILABLE).send({
-      jsonrpc: JSONRPC_VERSION,
-      id: message.id,
-      error: {
-        code: MCP_ERROR_CODES.INTERNAL_ERROR,
-        message: 'Server is shutting down',
-      },
-    });
+    // nothing would end the stream any more. a json-rpc error would tell the
+    // client not to come back, although another instance may take over
+    void reply.code(HTTP_SERVICE_UNAVAILABLE).send();
 
     return;
   }
