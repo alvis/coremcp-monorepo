@@ -98,7 +98,12 @@ describe('server-transport-stdio / 09-elicitation', () => {
       },
       onRequest: async (request) => {
         if (request.method === 'elicitation/create') {
-          return { result: { action: 'accept' as const, content: { value: 'test-input' } } };
+          return {
+            result: {
+              action: 'accept' as const,
+              content: { value: 'test-input' },
+            },
+          };
         }
 
         throw new Error(`Unexpected request: ${request.method}`);
@@ -122,10 +127,9 @@ describe('server-transport-stdio / 09-elicitation', () => {
        * @see https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation#form-mode-elicitation-requests
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/server.ts#L563-L613
        */
-      const result = (await ctx.connector.callTool(
-        'trigger-elicitation',
-        { message: 'Please provide your API key' },
-      )) as ToolCallContent;
+      const result = (await ctx.connector.callTool('trigger-elicitation', {
+        message: 'Please provide your API key',
+      })) as ToolCallContent;
 
       expect(result.content).toBeDefined();
       expect(result.content[0]).toEqual(
@@ -223,7 +227,12 @@ describe('server-transport-stdio / 09-elicitation', () => {
         },
         onRequest: async (request) => {
           if (request.method === 'elicitation/create') {
-            return { result: { action: 'accept' as const, content: { value: 'test-input' } } };
+            return {
+              result: {
+                action: 'accept' as const,
+                content: { value: 'test-input' },
+              },
+            };
           }
 
           throw new Error(`Unexpected request: ${request.method}`);
@@ -295,11 +304,7 @@ describe('server-transport-stdio / 09-elicitation', () => {
         // register handler for server-initiated requests before calling the tool
         rawSession.onServerRequest(
           async (method: string, _params: unknown): Promise<unknown> => {
-            if (method === 'elicitation/create') {
-              return { action: 'decline' };
-            }
-
-            return {};
+            return method === 'elicitation/create' ? { action: 'decline' } : {};
           },
         );
 
@@ -345,11 +350,7 @@ describe('server-transport-stdio / 09-elicitation', () => {
         // register handler for server-initiated requests before calling the tool
         rawSession.onServerRequest(
           async (method: string, _params: unknown): Promise<unknown> => {
-            if (method === 'elicitation/create') {
-              return { action: 'cancel' };
-            }
-
-            return {};
+            return method === 'elicitation/create' ? { action: 'cancel' } : {};
           },
         );
 
@@ -419,7 +420,7 @@ describe('server-transport-stdio / 09-elicitation', () => {
         const taskResult = (await rawSession.callToolWithTask(
           'task-operation',
           { input: 'elicitation-meta-test', triggerElicitation: true },
-          { ttl: 60000 },
+          { ttl: 60_000 },
         )) as { task: { taskId: string; status: string } };
 
         expect(taskResult.task).toBeDefined();
@@ -439,12 +440,11 @@ describe('server-transport-stdio / 09-elicitation', () => {
         // verify the captured elicitation request included _meta with related-task
         expect(capturedParams).toBeDefined();
         const meta = capturedParams!._meta as
-          | Record<string, unknown>
-          | undefined;
+          Record<string, unknown> | undefined;
         expect(meta).toBeDefined();
-        expect(
-          meta!['io.modelcontextprotocol/related-task'],
-        ).toEqual({ taskId: taskResult.task.taskId });
+        expect(meta!['io.modelcontextprotocol/related-task']).toEqual({
+          taskId: taskResult.task.taskId,
+        });
       } finally {
         if (rawSession) {
           await rawSession.close();
@@ -462,10 +462,9 @@ describe('server-transport-stdio / 09-elicitation', () => {
        * @see https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation#form-mode-elicitation-requests
        * @see https://github.com/modelcontextprotocol/typescript-sdk/blob/ccb78f20438a853f0205b8ed7f642af7780208e6/packages/server/src/server/server.ts#L563-L613
        */
-      const result = (await ctx.connector.callTool(
-        'trigger-elicitation',
-        { message: 'Configure the deployment settings' },
-      )) as ToolCallContent;
+      const result = (await ctx.connector.callTool('trigger-elicitation', {
+        message: 'Configure the deployment settings',
+      })) as ToolCallContent;
 
       expect(result.content[0]).toEqual(
         expect.objectContaining({

@@ -108,7 +108,7 @@ describe('server-transport-stdio / 18-stateless', () => {
     });
 
     expect(response.error).toMatchObject({
-      code: -32022,
+      code: -32_022,
       data: { requested: '2099-01-01' },
     });
   });
@@ -144,7 +144,7 @@ describe('server-transport-stdio / 18-stateless', () => {
     });
 
     expect(response.error).toMatchObject({
-      code: -32021,
+      code: -32_021,
       data: { requiredCapabilities: { sampling: {} } },
     });
   });

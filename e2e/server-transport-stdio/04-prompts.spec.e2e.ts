@@ -69,9 +69,7 @@ describe('server-transport-stdio / prompts', () => {
       expect(greetingPrompt!.arguments).toBeDefined();
 
       // name should be required
-      const nameArg = greetingPrompt!.arguments!.find(
-        (a) => a.name === 'name',
-      );
+      const nameArg = greetingPrompt!.arguments!.find((a) => a.name === 'name');
       expect(nameArg).toEqual(
         expect.objectContaining({
           name: 'name',

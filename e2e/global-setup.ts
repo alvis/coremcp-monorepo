@@ -21,7 +21,8 @@ import type { TestProject } from 'vitest/node';
 
 /**
  * sets up the shared servers and provides their ports to test workers
- * @param project
+ * @param project vitest project whose workers receive the ports
+ * @returns function that stops the servers after the last test
  */
 export default async function setup(
   project: TestProject,
