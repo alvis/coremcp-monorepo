@@ -41,7 +41,7 @@ function exchangeCode(params: URLSearchParams): TokenAnswer {
     return refuseGrant('Authorization code not found or expired');
   }
 
-  if (authCode.clientId !== params.get('client_id')) {
+  if (authCode.clientId !== (params.get('client_id') ?? '')) {
     return refuseGrant('Client ID mismatch');
   }
 
@@ -74,7 +74,7 @@ function exchangeRefreshToken(params: URLSearchParams): TokenAnswer {
     return refuseGrant('Refresh token not found or expired');
   }
 
-  if (stored.clientId !== params.get('client_id')) {
+  if (stored.clientId !== (params.get('client_id') ?? '')) {
     return refuseGrant('Client ID mismatch');
   }
 
