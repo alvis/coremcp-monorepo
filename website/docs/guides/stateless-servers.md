@@ -16,7 +16,7 @@ A server is easy to run when any copy can answer any request. The July 2026 vers
 
 ## Share the sessions
 
-By default a server keeps sessions to itself. To run more than one copy, give them all the same store. A store is one class with six methods and one setting. In this example `db` is your own database code.
+By default a server keeps sessions to itself. To run more than one copy, give them all the same store. A store is one class with six methods and one setting, and it can keep the sessions in Redis, Postgres, or any other database. In this example `db` is your own database code.
 
 ```ts title="store.ts"
 import { SessionStore } from '@coremcp/core';
@@ -60,10 +60,11 @@ const mcpServer = new McpServer({
 });
 ```
 
-:::tip[Get three things right]
+:::tip[Get four things right]
 
 - Add log entries in one step, so that two copies writing at once can’t erase each other.
 - Use the entry’s id to skip one that is already there.
+- When you save a session, keep the log entries you already have. Another copy may have added them.
 - When `pullEvents` gets an id that isn’t in the log, return the whole log. Otherwise a copy can miss what another one wrote.
 
 :::

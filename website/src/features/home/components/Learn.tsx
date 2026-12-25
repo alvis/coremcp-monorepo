@@ -20,7 +20,7 @@ const GUIDES = [
   },
   {
     title: 'Handlers and events',
-    text: 'All 16 server methods, all 9 client events, and what each one is told.',
+    text: 'Every hook: 16 server methods, 9 client events, and what each one is told.',
     to: '/docs/guides/handlers-and-events',
   },
   {
@@ -69,10 +69,10 @@ export const Learn: FC = () => (
         />
       </div>
       <div className={styles.samples}>
-        <CodeBlock className={styles.command} language="bash">
-          npm install @coremcp/server @coremcp/server-fastify
-        </CodeBlock>
         <CodeBlock language="ts">{samples.server}</CodeBlock>
+        <CodeBlock className={styles.command} language="bash">
+          node server.ts
+        </CodeBlock>
       </div>
     </div>
     <ul className={styles.guides}>

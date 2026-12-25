@@ -11,16 +11,31 @@
   --search-local-highlight-color: var(--orange);
   --search-local-muted-color: var(--steel);
 
+  position: sticky;
+  top: 94px;
+  z-index: 2;
   display: grid;
-  flex: 1 1 240px;
-  gap: 28px;
-  align-content: start;
-  max-width: 270px;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 24px;
+  max-height: calc(100vh - 110px);
+}
+
+.toggle {
+  display: none;
 }
 
 .groups {
   display: grid;
-  gap: 28px;
+  gap: 24px;
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mist) transparent;
+}
+
+/* the outline of a link would be cut off by the scrolling list */
+.groups a:focus-visible {
+  outline-offset: -4px;
 }
 
 .group {
@@ -99,6 +114,11 @@
   border-radius: 14px;
 }
 
+/* orange only reads well behind the chosen result, not as text */
+.menu :global([role='option']):not([class*='cursor']) mark {
+  color: var(--blue);
+}
+
 /* the theme marks search words in the whole article, which includes the menu */
 .groups mark {
   background: none;
@@ -112,13 +132,57 @@
 
 @media (max-width: 900px) {
   .menu {
-    flex-basis: 100%;
-    gap: 20px;
-    max-width: none;
+    position: relative;
+    top: 0;
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 18px 10px;
+    max-height: none;
+  }
+
+  .toggle {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    height: 48px;
+    padding: 0 16px;
+    border: 4px solid var(--ink);
+    border-radius: 17px;
+    background: var(--white);
+    color: var(--ink);
+    font: 700 16px/1 var(--mono);
+    letter-spacing: -0.02em;
+    cursor: pointer;
+  }
+
+  .toggle::after {
+    width: 9px;
+    height: 9px;
+    margin-top: -5px;
+    border: solid currentcolor;
+    border-width: 0 3px 3px 0;
+    rotate: 45deg;
+    content: '';
+  }
+
+  .toggle[aria-expanded='true'] {
+    background: var(--orange);
+  }
+
+  .toggle[aria-expanded='true']::after {
+    margin-top: 5px;
+    rotate: 225deg;
   }
 
   .groups {
+    display: none;
+    grid-column: 1 / -1;
     gap: 16px;
+    overflow: visible;
+  }
+
+  .groups.open {
+    display: grid;
   }
 
   .groups ul {

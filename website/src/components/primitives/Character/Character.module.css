@@ -77,6 +77,36 @@
   left: 52%;
 }
 
+/* --- PLACEHOLDERS --- */
+.character > img {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.corePlaceholder {
+  background-image: url('@site/src/assets/placeholders/core.webp');
+}
+
+.placeholder202411 {
+  background-image: url('@site/src/assets/placeholders/client-2024-11.webp');
+}
+
+.placeholder202503 {
+  background-image: url('@site/src/assets/placeholders/client-2025-03.webp');
+}
+
+.placeholder202506 {
+  background-image: url('@site/src/assets/placeholders/client-2025-06.webp');
+}
+
+.placeholder202511 {
+  background-image: url('@site/src/assets/placeholders/client-2025-11.webp');
+}
+
+.placeholder202607 {
+  background-image: url('@site/src/assets/placeholders/client-2026-07.webp');
+}
+
 @keyframes blink {
   0%,
   94%,

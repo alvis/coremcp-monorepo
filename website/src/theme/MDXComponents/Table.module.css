@@ -55,8 +55,19 @@
 }
 
 @media (max-width: 900px) {
+  /* a shadow on the side where more of the table waits, which the cream covers once it is reached */
   .frame {
     border-radius: 18px;
+    background:
+      linear-gradient(to right, var(--white) 40%, transparent) 0 0 / 60px 100%
+        no-repeat local,
+      linear-gradient(to left, var(--white) 40%, transparent) 100% 0 / 60px 100%
+        no-repeat local,
+      linear-gradient(to right, rgb(12 24 43 / 40%), transparent) 0 0 / 22px
+        100% no-repeat scroll,
+      linear-gradient(to left, rgb(12 24 43 / 40%), transparent) 100% 0 / 22px
+        100% no-repeat scroll,
+      var(--white);
   }
 
   .frame table {

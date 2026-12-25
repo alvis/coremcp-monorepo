@@ -1,12 +1,12 @@
 .crowd {
   display: grid;
-  grid-template-columns: repeat(11, minmax(0, 1fr));
-  gap: 22px 10px;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 14px;
   margin-top: 44px;
 }
 
 /* the front row stands on the ground line */
-.crowd > :nth-child(n + 12) {
+.crowd > * {
   margin-bottom: -9px;
 }
 
@@ -53,16 +53,16 @@
 
 @media (max-width: 900px) {
   .crowd {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 14px 6px;
     margin-top: 48px;
   }
 
-  .crowd > :nth-child(n + 12) {
+  .crowd > * {
     margin-bottom: 0;
   }
 
-  .crowd > :nth-child(n + 19) {
+  .crowd > :nth-child(n + 6) {
     margin-bottom: -6px;
   }
 }

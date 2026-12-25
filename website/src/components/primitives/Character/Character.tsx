@@ -20,6 +20,16 @@ const images = {
   '2026-07-28': client202607,
 } as const;
 
+/** tiny copies of the pictures in the stylesheet, so that the eyes never show without a body */
+const PLACEHOLDERS = {
+  'core': styles.corePlaceholder,
+  '2024-11-05': styles.placeholder202411,
+  '2025-03-26': styles.placeholder202503,
+  '2025-06-18': styles.placeholder202506,
+  '2025-11-25': styles.placeholder202511,
+  '2026-07-28': styles.placeholder202607,
+} as const;
+
 /** pixel sizes of the pictures, which reserve their space before they load */
 const CORE_SIZE = { width: 900, height: 929 };
 const CLIENT_SIZE = { width: 340, height: 323 };
@@ -65,7 +75,9 @@ export const Character: FC<CharacterProps> = ({
       {...spanProps}>
       <img
         alt={label}
+        className={PLACEHOLDERS[name]}
         decoding="async"
+        fetchPriority={isCore ? 'high' : 'auto'}
         src={images[name]}
         {...(isCore ? CORE_SIZE : CLIENT_SIZE)}
       />

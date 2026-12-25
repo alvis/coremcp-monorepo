@@ -11,15 +11,13 @@ import type { FC } from 'react';
 
 import type { Fact } from './Facts';
 
-const CLIENT_COUNT = 22;
+const CLIENT_COUNT = 9;
 
 /** seconds between one client and the next */
 const CLIENT_DELAY = 0.4;
 
-/** where the clients that speak the newest version stand in the crowd */
-const FIRST_AWAKE = 6;
-const SECOND_AWAKE = 17;
-const AWAKE = new Set([FIRST_AWAKE, SECOND_AWAKE]);
+/** every third client speaks the newest version, starting with the second */
+const AWAKE_EVERY = 3;
 
 const FACTS: Fact[] = [
   {
@@ -47,15 +45,15 @@ export const Upgrade: FC = () => (
         </>
       }>
       The July 2026 version dropped sessions and changed how a tool asks a
-      question. Servers are moving. The clients people use every day are mostly
-      still on older versions.
+      question. Servers are moving, and so are the first big clients. Most of
+      the others still open a session.
     </Intro>
     <div
-      aria-label="22 clients. Two are awake, twenty are asleep."
+      aria-label="Nine clients. Three are awake, six are asleep."
       className={styles.crowd}
       role="img">
       {Array.from({ length: CLIENT_COUNT }, (_, position) => {
-        const isAwake = AWAKE.has(position);
+        const isAwake = position % AWAKE_EVERY === 1;
 
         return (
           <Character
@@ -79,11 +77,12 @@ export const Upgrade: FC = () => (
       <path d="M4 8Q80 2 160 8T320 9T480 7T640 9T800 7T960 9T1120 7T1236 9" />
     </svg>
     <p className={styles.source}>
-      2 of the 22 clients in{' '}
-      <Link to="https://zuplo.com/learn/mcp/compatibility">
-        one public compatibility list
-      </Link>{' '}
-      spoke the July 2026 version when it was last checked, on 31 July 2026.
+      We looked at nine popular clients on 25 December 2026. Three of them use
+      the July 2026 version.{' '}
+      <Link to="/docs/reference/protocol-versions#which-clients-followed">
+        See which ones
+      </Link>
+      .
     </p>
     <Facts facts={FACTS} />
   </Section>
