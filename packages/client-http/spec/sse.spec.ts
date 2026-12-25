@@ -616,6 +616,36 @@ describe('fn:handleStream', () => {
     );
   });
 
+  it('should resume after the last event of a stream that broke off', async () => {
+    const encoder = new TextEncoder();
+    const breakOff = (): ReadableStream => {
+      let isSent = false;
+
+      return new ReadableStream({
+        pull: (controller) => {
+          if (isSent) {
+            controller.error(new Error('reset'));
+          } else {
+            controller.enqueue(encoder.encode('id: 7\ndata: {}\n\n'));
+            isSent = true;
+          }
+        },
+      });
+    };
+    const getStream = vi
+      .fn<GetStream>()
+      .mockResolvedValueOnce(new Blob(['id: 5\ndata: {}\n\n']).stream())
+      .mockResolvedValueOnce(breakOff())
+      .mockResolvedValue(null);
+
+    await handleStream({ getStream, onMessage: vi.fn(), isPersistent: true });
+
+    const resumedAfter = getStream.mock.calls.map(
+      ([{ lastEventId }]) => lastEventId,
+    );
+    expect(resumedAfter).toEqual([undefined, '5', '7']);
+  });
+
   it('should close the stream when aborted', async () => {
     const cancel = vi.fn();
     const abortController = new AbortController();

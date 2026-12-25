@@ -17,7 +17,11 @@ const RESULTS: Record<string, object> = {
 };
 
 const openStream = vi.fn<(signal?: AbortSignal | null) => Promise<Response>>();
-const receive = vi.fn<(method: string) => Promise<void> | void>();
+const receive =
+  vi.fn<
+    (method: string, signal?: AbortSignal | null) => Promise<void> | void
+  >();
+const answer = vi.fn<(method: string) => Response | undefined>();
 
 /**
  * answers like a server that gives every client a session
@@ -26,6 +30,9 @@ const receive = vi.fn<(method: string) => Promise<void> | void>();
  * @returns the response of the server
  */
 const fetch: typeof globalThis.fetch = async (_, init) => {
+  if (init?.signal?.aborted) {
+    throw new Error('aborted');
+  }
   if (init?.method === 'GET') {
     return openStream(init.signal);
   }
@@ -36,14 +43,15 @@ const fetch: typeof globalThis.fetch = async (_, init) => {
   const { id, method } = JSON.parse(
     init.body as string,
   ) as Partial<JsonRpcRequestEnvelope> & { method: string };
-  await receive(method);
+  await receive(method, init.signal);
 
   return id === undefined
     ? new Response(null, { status: 202 })
-    : Response.json(
-        { jsonrpc: '2.0', id, result: RESULTS[method] },
-        { headers: { 'Mcp-Session-Id': 'session' } },
-      );
+    : (answer(method) ??
+        Response.json(
+          { jsonrpc: '2.0', id, result: RESULTS[method] },
+          { headers: { 'Mcp-Session-Id': 'session' } },
+        ));
 };
 
 /**
@@ -79,6 +87,17 @@ function respondWithStream(cancel?: () => void): Response {
   });
 }
 
+/**
+ * responds with a stream that ends
+ * @param events content of the stream
+ * @returns response of the server
+ */
+function respondWithEvents(events: string): Response {
+  return new Response(events, {
+    headers: { 'Content-Type': 'text/event-stream' },
+  });
+}
+
 describe('cl:HttpMcpConnector / event stream', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -94,13 +113,13 @@ describe('cl:HttpMcpConnector / event stream', () => {
     const result = connector.callTool('test');
     // gives the client the time to send the request
     await new Promise((proceed) => setTimeout(proceed, 50));
-    const receivedEarly = receive.mock.calls.flat();
+    const receivedEarly = receive.mock.calls.map(([method]) => method);
     resolve(respondWithStream());
     await result;
     await connector.disconnect();
 
     expect(receivedEarly).not.toContain('tools/call');
-    expect(receive).toHaveBeenCalledWith('tools/call');
+    expect(receive).toHaveBeenCalledWith('tools/call', expect.anything());
   });
 
   it('should send no request before the server knows it is initialized', async () => {
@@ -115,13 +134,13 @@ describe('cl:HttpMcpConnector / event stream', () => {
     const result = connector.callTool('test');
     // gives the client the time to send the request
     await new Promise((proceed) => setTimeout(proceed, 50));
-    const receivedEarly = receive.mock.calls.flat();
+    const receivedEarly = receive.mock.calls.map(([method]) => method);
     resolve();
     await result;
     await connector.disconnect();
 
     expect(receivedEarly).toEqual(['initialize', 'notifications/initialized']);
-    expect(receive).toHaveBeenCalledWith('tools/call');
+    expect(receive).toHaveBeenCalledWith('tools/call', expect.anything());
   });
 
   it('should send requests when the server does not open the stream', async () => {
@@ -162,13 +181,13 @@ describe('cl:HttpMcpConnector / event stream', () => {
 
     // gives the client the time to send the request
     await new Promise((proceed) => setTimeout(proceed, 50));
-    const receivedEarly = receive.mock.calls.flat();
+    const receivedEarly = receive.mock.calls.map(([method]) => method);
     resolve(respondWithStream());
     await Promise.all(results);
     await connector.disconnect();
 
     expect(receivedEarly).toEqual(['initialize', 'notifications/initialized']);
-    expect(receive).toHaveBeenCalledWith('tools/call');
+    expect(receive).toHaveBeenCalledWith('tools/call', expect.anything());
   });
 
   it('should drop a waiting request when disconnecting', async () => {
@@ -191,12 +210,12 @@ describe('cl:HttpMcpConnector / event stream', () => {
     await dropped;
     await connector.disconnect();
 
-    const calls = receive.mock.calls.flat();
+    const calls = receive.mock.calls.map(([method]) => method);
     expect(calls.filter((method) => method === 'tools/call')).toHaveLength(1);
   });
 
   it.each([
-    ['ends the stream', async () => new Response(new Blob([]).stream())],
+    ['ends the stream', async () => respondWithEvents('')],
     ['is unavailable', async () => new Response(null, { status: 503 })],
   ])('should reconnect when the server %s', async (_, respond) => {
     openStream
@@ -209,6 +228,81 @@ describe('cl:HttpMcpConnector / event stream', () => {
     await connector.disconnect();
 
     expect(openStream).toHaveBeenCalledTimes(2);
+  });
+
+  it('should not ask again when the server answers with something else', async () => {
+    openStream.mockImplementation(async () => new Response('<html></html>'));
+    const connector = createConnector();
+    await connector.connect();
+
+    // longer than the first delays before a reconnection
+    await new Promise((proceed) => setTimeout(proceed, 200));
+    await connector.disconnect();
+
+    expect(openStream).toHaveBeenCalledOnce();
+  });
+
+  it('should not open another stream when an answer breaks off', async () => {
+    openStream.mockImplementation(async () => respondWithStream());
+    answer.mockImplementation((method) =>
+      method === 'tools/call'
+        ? new Response(
+            new ReadableStream({
+              start: (controller) => controller.error(new Error('reset')),
+            }),
+            { headers: { 'Content-Type': 'text/event-stream' } },
+          )
+        : undefined,
+    );
+    const connector = createConnector();
+    await connector.connect();
+
+    const pending = expect(connector.callTool('test')).rejects.toThrow();
+    // longer than the first delays before a reconnection
+    await new Promise((proceed) => setTimeout(proceed, 200));
+    await connector.disconnect();
+    await pending;
+
+    expect(openStream).toHaveBeenCalledOnce();
+  });
+
+  it('should abort a running request when disconnecting', async () => {
+    openStream.mockImplementation(async () => respondWithStream());
+    const connector = createConnector();
+    await connector.connect();
+    const { promise, resolve } = Promise.withResolvers<void>();
+    receive.mockReturnValue(promise);
+    const pending = expect(connector.callTool('test')).rejects.toThrow();
+    await vi.waitFor(() =>
+      expect(receive).toHaveBeenCalledWith('tools/call', expect.anything()),
+    );
+
+    const signal = receive.mock.lastCall?.[1];
+    resolve();
+    await connector.disconnect();
+    await pending;
+
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('should survive disconnecting as soon as it is connected', async () => {
+    const onUnhandled = vi.fn();
+    process.on('unhandledRejection', onUnhandled);
+    openStream.mockImplementation(async () => respondWithStream());
+    receive.mockImplementation(async (method) =>
+      method === 'notifications/initialized'
+        ? Promise.reject(new Error('refused'))
+        : undefined,
+    );
+    const connector: HttpMcpConnector = createConnector(() => {
+      void connector.disconnect();
+    });
+    await connector.connect();
+
+    await new Promise((proceed) => setTimeout(proceed, 50));
+    process.off('unhandledRejection', onUnhandled);
+
+    expect(onUnhandled).not.toHaveBeenCalled();
   });
 
   it('should close the stream when disconnecting', async () => {

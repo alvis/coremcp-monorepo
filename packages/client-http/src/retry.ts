@@ -81,6 +81,9 @@ export const MAX_RETRY_DELAY = 1000;
 export const backOff: RetryDelayFunction = (meta) =>
   Math.min(INITIAL_RETRY_DELAY * 2 ** meta.attempt, MAX_RETRY_DELAY);
 
+/** longest delay a timer supports, anything above fires at once */
+const MAX_TIMER_DELAY = 0x7f_ff_ff_ff;
+
 /** error class to indicate operation should not be retried */
 export class NonRetryableError extends Error {}
 
@@ -136,6 +139,7 @@ export async function retry<R>(
 
   // attempt counter
   let attempt = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   // create abort handlers
   const getAttempts = (): number => attempt;
@@ -170,7 +174,7 @@ export async function retry<R>(
 
         log?.('debug', `${name} retrying in ${delay}ms`);
         attempt++;
-        setTimeout(run, delay);
+        timer = setTimeout(run, Math.min(delay, MAX_TIMER_DELAY));
 
         onRetry?.(retryMeta);
       } else {
@@ -189,6 +193,7 @@ export async function retry<R>(
 
     return await promise;
   } finally {
+    clearTimeout(timer);
     abortSignal?.removeEventListener('abort', onAbort);
     maxTimeoutSignal?.removeEventListener('abort', onMaxTimeout);
   }

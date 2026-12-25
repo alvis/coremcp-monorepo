@@ -285,9 +285,11 @@ export class HttpMcpConnector extends McpConnector {
       }
     }
 
+    const markIntroduced = this.#markIntroduced;
     const delivery = this.#deliver(message);
     if ('method' in message && message.method === 'notifications/initialized') {
-      void delivery.then(this.#markIntroduced, this.#markIntroduced);
+      const settle = (): void => markIntroduced?.();
+      void delivery.then(settle, settle);
     }
 
     await delivery;
@@ -301,6 +303,8 @@ export class HttpMcpConnector extends McpConnector {
     const response = await this.#checkAuthorization(
       await this.#makeHttpRequest(message, {
         headers: (token) => this.#buildRequestHeaders(token),
+        // an answer that arrives later could reach the next connection
+        signal: this.#abortController?.signal,
       }),
     );
 
@@ -473,10 +477,17 @@ export class HttpMcpConnector extends McpConnector {
       await this[onMessage]((await response.json()) as JsonRpcMessage);
     } else if (contentType?.includes('text/event-stream')) {
       const streamPromise = handleStream({
-        getStream: async ({ attempt, lastEventId, abortSignal }) =>
-          attempt
-            ? this.connectToStream(lastEventId, abortSignal)
-            : response.body!,
+        getStream: async ({ attempt, lastEventId, abortSignal }) => {
+          if (!attempt) {
+            return response.body;
+          }
+
+          // without an event to resume after, this would open a second stream
+          // for the messages that the event stream receives already
+          return lastEventId === undefined
+            ? null
+            : this.connectToStream(lastEventId, abortSignal);
+        },
         onMessage: this[onMessage].bind(this),
         abortSignal: this.#abortController?.signal,
       });
@@ -514,7 +525,14 @@ export class HttpMcpConnector extends McpConnector {
     });
 
     if (response.ok) {
-      return response.body;
+      if (response.headers.get('Content-Type')?.includes('text/event-stream')) {
+        return response.body;
+      }
+
+      this.info.log?.('warn', 'Server does not answer with an event stream');
+      await response.body?.cancel();
+
+      return null;
     }
 
     if (HTTP_STATUSES_UNAVAILABLE.includes(response.status)) {

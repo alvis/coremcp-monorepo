@@ -81,10 +81,8 @@ export async function handleStream(params: {
   maxRetries?: number;
 }): Promise<void> {
   const { getStream, onMessage, abortSignal, isPersistent, log } = params;
-  const {
-    maxDelayMs = DEFAULT_MAX_DELAY_MS,
-    maxRetries = DEFAULT_SSE_MAX_RETRIES,
-  } = params;
+  const { maxDelayMs = DEFAULT_MAX_DELAY_MS } = params;
+  const { maxRetries = DEFAULT_SSE_MAX_RETRIES } = params;
 
   log?.('info', 'Starting SSE stream handler', { maxDelayMs, maxRetries });
 
@@ -102,10 +100,11 @@ export async function handleStream(params: {
       }
 
       // Process the new stream &  Update current metadata for next iteration
-      metadata = await processSSEStream({
+      await processSSEStream({
         stream,
         metadata,
         onMessage,
+        onProgress: (progress) => (metadata = progress),
         abortSignal,
         log,
       });
@@ -118,7 +117,8 @@ export async function handleStream(params: {
     {
       name: 'SSE Stream',
       maxRetries,
-      retryDelay: (meta) => metadata.serverRetryMs ?? backOff(meta),
+      retryDelay: (meta) =>
+        Math.max(metadata.serverRetryMs ?? 0, backOff(meta)),
       abortSignal,
       log,
       onRetry: ({ attempt }) => {
@@ -151,6 +151,7 @@ export async function handleStream(params: {
  * @param params.stream the ReadableStream to process
  * @param params.metadata current stream metadata
  * @param params.onMessage callback for processed messages
+ * @param params.onProgress called after every event, so that nothing is lost when the stream breaks
  * @param params.abortSignal closes the stream once aborted
  * @param params.log optional logger
  * @returns final metadata when stream ends or errors
@@ -159,10 +160,11 @@ export async function processSSEStream(params: {
   stream: ReadableStream;
   metadata: StreamMetadata;
   onMessage: OnMessage;
+  onProgress?: (metadata: StreamMetadata) => void;
   abortSignal?: AbortSignal;
   log?: Log;
 }): Promise<StreamMetadata> {
-  const { stream, metadata, onMessage, abortSignal, log } = params;
+  const { stream, metadata, onMessage, onProgress, abortSignal, log } = params;
 
   log?.('debug', 'Processing SSE stream', {
     hasLastEventId: !!metadata.lastEventId,
@@ -204,6 +206,7 @@ export async function processSSEStream(params: {
           log,
         });
         currentMetadata = result.metadata;
+        onProgress?.(currentMetadata);
       }
     }
   } catch (error) {
