@@ -2,7 +2,7 @@ import { JSONRPC_VERSION } from '@coremcp/protocol';
 
 import { SessionCatalog } from './catalog';
 import { createSessionEvent, recordEvent } from './event-manager';
-import { initializeFromEvents, sortEvents } from './initializer';
+import { initializeFromEvents } from './initializer';
 import {
   cancelTracking,
   endTracking,
@@ -202,6 +202,11 @@ export class Session extends SessionCatalog {
     return this.#activeRequests;
   }
 
+  /** tells whether a client waits for an answer or listens for events */
+  public get isInUse(): boolean {
+    return this.#activeRequests.size > 0 || this.#listeners.size > 0;
+  }
+
   /**
    * registers a runtime listener that fires on every new event
    * @param callback function invoked with each session event
@@ -333,13 +338,7 @@ export class Session extends SessionCatalog {
    * @returns events that are new to the session
    */
   public receiveEvents(events: SessionEvent[]): SessionEvent[] {
-    const newEvents = events.filter((event) => this.#record(event));
-
-    if (newEvents.length > 0) {
-      this.#events = sortEvents(this.#events);
-    }
-
-    return newEvents;
+    return events.filter((event) => this.#record(event));
   }
 
   /**
@@ -454,11 +453,16 @@ export class Session extends SessionCatalog {
       events: this.#events,
       requests: this.#requests,
       timestamps: this.#timestamps,
-      onEvent: this.#hooks?.onEvent,
     });
 
-    for (const listener of this.#listeners) {
-      listener(event);
+    // a listener that fails must keep neither the others nor the store from
+    // hearing about the event
+    for (const listener of [this.#hooks?.onEvent, ...this.#listeners]) {
+      try {
+        listener?.(event);
+      } catch (error) {
+        this.#reportFailure(error);
+      }
     }
 
     return true;

@@ -24,22 +24,12 @@ export function initializeFromEvents(data: SessionData): SessionInitResult {
     };
   }
 
-  const events = sortEvents(data.events);
-  const timestamps = events.map((e) => e.occurredAt);
+  const timestamps = data.events.map((e) => e.occurredAt);
 
   return {
-    events,
+    events: [...data.events],
     firstActivity: Math.min(...timestamps),
     lastActivity: Math.max(...timestamps),
     lastPulledEventId: data.events.at(-1)?.id ?? null,
   };
-}
-
-/**
- * puts events in the order in which they occurred
- * @param events array of session events
- * @returns sorted copy of the events
- */
-export function sortEvents(events: SessionEvent[]): SessionEvent[] {
-  return events.toSorted((a, b) => a.occurredAt - b.occurredAt);
 }

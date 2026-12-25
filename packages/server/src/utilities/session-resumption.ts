@@ -121,16 +121,7 @@ async function loadSession(
     },
   });
 
-  session.watchStore();
-  try {
-    await session.addEvent({
-      type: 'channel-started',
-      channelId: connectionContext.channelId,
-    });
-  } catch (error) {
-    session.unwatchStore();
-    throw error;
-  }
+  await openSession(session, connectionContext.channelId);
 
   // resources the client subscribed to before
   for (const uri of session.subscriptions) {
@@ -140,4 +131,23 @@ async function loadSession(
   activeSessions.set(session.id, session);
 
   return session;
+}
+
+/**
+ * makes a session follow the store and records that a client has arrived
+ * @param session session that is about to become active
+ * @param channelId channel the client arrived on
+ */
+export async function openSession(
+  session: Session,
+  channelId: string,
+): Promise<void> {
+  session.watchStore();
+
+  try {
+    await session.addEvent({ type: 'channel-started', channelId });
+  } catch (error) {
+    session.unwatchStore();
+    throw error;
+  }
 }

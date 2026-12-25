@@ -128,6 +128,8 @@ describe('cl:LocalSessionStore', () => {
       });
       await writeFile(join(folders.store, 'notes.txt'), '');
       await writeFile(join(folders.store, '%.json'), '');
+      await writeFile(join(folders.store, 'config.json'), '{}');
+      await mkdir(join(folders.store, 'backup.json'));
       for (const filename of await readdir(folders.store)) {
         await utimes(join(folders.store, filename), longAgo, longAgo / 1000);
       }
@@ -137,6 +139,8 @@ describe('cl:LocalSessionStore', () => {
       expect((await readdir(folders.store)).toSorted()).toEqual([
         '%.json',
         'active.json',
+        'backup.json',
+        'config.json',
         'notes.txt',
         'session.json',
       ]);
@@ -297,19 +301,18 @@ describe('cl:LocalSessionStore', () => {
       expect(ids).toEqual(['1', '2', '3', '4']);
     });
 
-    it('should not tell listeners about the past', async () => {
-      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() - HOUR });
-      const store = createStore();
-      await store.set({ ...sessionData, events: [createEvent('1')] });
-      vi.useRealTimers();
+    it('should tell listeners about an event that was stored late', async () => {
       const listener = vi.fn<(event: SessionEvent) => void>();
-      store.subscribe('session', listener);
+      await createStore().set(sessionData);
+      const recordedAt = Date.now() - 1000;
+      createStore().subscribe('session', listener);
 
-      await createStore().pushEvents('session', [createEvent('2')]);
-      await vi.waitFor(() => expect(listener).toHaveBeenCalled());
+      await saveSessionFile(folders.store, {
+        ...sessionData,
+        events: [{ ...createEvent('1'), recordedAt }],
+      });
 
-      const ids = listener.mock.calls.map(([{ id }]) => id);
-      expect(ids).toEqual(['2']);
+      await vi.waitFor(() => expect(listener).toHaveBeenCalledOnce());
     });
 
     it('should tell the others when a listener fails or leaves', async () => {

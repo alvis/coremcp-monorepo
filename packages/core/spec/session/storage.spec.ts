@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Session } from '#session/index';
 import { MemorySessionStore } from '#session/store/adapters/memory';
 
+import type { Log } from '#logging';
 import type { EventHook, SessionData } from '#session/index';
 
 const sessionData: SessionData = {
@@ -112,7 +113,8 @@ describe('cl:Session / storage', () => {
     await session.sync();
 
     expect(listener).toHaveBeenCalledOnce();
-    expect(session.events[0]).toMatchObject({ id: 'late' });
+    // a client that continues after the last event must not miss this one
+    expect(session.events.at(-1)).toMatchObject({ id: 'late' });
   });
 
   it('should hear nothing from the store after it stops watching', async () => {
@@ -124,6 +126,23 @@ describe('cl:Session / storage', () => {
     await session.notify(notification);
 
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('should store an event when a listener fails', async () => {
+    const store = await createStore();
+    const log = vi.fn<Log>();
+    const session = new Session(sessionData, { store, log });
+    const listener = vi.fn<EventHook>();
+    session.addListener(() => {
+      throw new Error('failed');
+    });
+    session.addListener(listener);
+
+    await session.notify(notification);
+
+    expect(listener).toHaveBeenCalledOnce();
+    expect(log).toHaveBeenCalledOnce();
+    expect((await store.get(sessionData.id))?.events).toHaveLength(1);
   });
 
   it('should save an event later when the store fails', async () => {

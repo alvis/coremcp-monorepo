@@ -23,7 +23,7 @@ export function updateActivityTimestamps(
 }
 
 /**
- * handles failures of work that nobody waits for, which would end the process
+ * handles failures of work that nobody waits for, which could end the process
  *
  * events that could not be saved are saved with the next one.
  * @param sessionId session the work is for
@@ -35,7 +35,7 @@ export function createFailureHandler(
   log?: Log,
 ): (error: unknown) => void {
   return (error) => {
-    log?.('error', 'failed to save the session', {
+    log?.('error', 'failed to follow up on a session event', {
       sessionId,
       error: jsonifyError(error),
     });

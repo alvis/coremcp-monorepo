@@ -23,6 +23,7 @@ import {
   replayUndeliveredEvents,
   streamSessionNotifications,
   validateSessionExists,
+  openSession,
   resumeSession,
   subscribeToResource,
   unsubscribeFromResource,
@@ -172,7 +173,7 @@ export class McpServer {
           unsubscribeFromResource(this.#subscriptions, uri, data.id),
       },
     });
-    session.watchStore();
+    await openSession(session, context.channelId);
 
     // add previously registered subscriptions
     /* istanbul ignore next */
@@ -182,12 +183,6 @@ export class McpServer {
 
     // track active session for broadcasting
     this.#activeSessions.set(session.id, session);
-
-    // upsert the session
-    await session.addEvent({
-      type: 'channel-started',
-      channelId: context.channelId,
-    });
 
     this.#log?.('info', `client session initialized successfully`, {
       protocolVersion: session.protocolVersion,
@@ -306,6 +301,7 @@ export class McpServer {
       session,
       context,
       sessionStorage: this.#sessionStorage,
+      log: this.#log,
     });
 
     void context.waitUntilClosed.then(async () => {
@@ -431,6 +427,10 @@ export class McpServer {
 
   /** ends open streams and waits until their clients have been told */
   public async close(): Promise<void> {
+    for (const session of this.#activeSessions.values()) {
+      session.unwatchStore();
+    }
+
     await this.#stateless.close();
   }
 

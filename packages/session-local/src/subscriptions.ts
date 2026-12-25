@@ -11,8 +11,6 @@ export type SessionEventListener = (event: SessionEvent) => void;
 
 /** everyone who follows a session */
 interface Subscription {
-  /** when the first listener subscribed, older events are not new */
-  since: number;
   /** events that the listeners have been told about */
   emittedIds: Set<string>;
   /** who to tell about new events */
@@ -41,7 +39,6 @@ export class SessionSubscriptions {
    */
   public add(sessionId: string, listener: SessionEventListener): () => void {
     const subscription = this.#subscriptions.get(sessionId) ?? {
-      since: Date.now(),
       emittedIds: new Set(),
       listeners: new Set(),
     };
@@ -74,9 +71,9 @@ export class SessionSubscriptions {
       return;
     }
 
-    const { since, emittedIds, listeners } = subscription;
+    const { emittedIds, listeners } = subscription;
     for (const event of events) {
-      if (event.recordedAt < since || emittedIds.has(event.id)) {
+      if (emittedIds.has(event.id)) {
         continue;
       }
 

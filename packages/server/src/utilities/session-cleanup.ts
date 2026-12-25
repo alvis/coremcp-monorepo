@@ -32,7 +32,7 @@ export interface SessionCleanupContext {
  * cleans up sessions that have been inactive beyond the specified threshold
  *
  * iterates over all active sessions, checking the timestamp of their last event.
- * sessions exceeding the inactivity threshold are removed from the active sessions map,
+ * sessions with an open stream or a running request are kept. others exceeding the inactivity threshold are removed from the active sessions map,
  * dropped from storage, and have their subscriptions cleaned up.
  * @param context server state needed for cleanup operations
  * @param inactivityTimeoutMs milliseconds of inactivity threshold (default: 300000 = 5 minutes)
@@ -51,8 +51,8 @@ export function cleanupInactiveSessions(
     const lastEvent = session.events.at(-1);
     const lastActivity = lastEvent?.recordedAt ?? lastEvent?.occurredAt ?? now;
 
-    // check if session has been inactive longer than threshold
-    if (now - lastActivity < inactivityTimeoutMs) {
+    // a client that only listens leaves no events
+    if (session.isInUse || now - lastActivity < inactivityTimeoutMs) {
       continue;
     }
 

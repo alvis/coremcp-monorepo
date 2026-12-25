@@ -69,11 +69,23 @@ async function startServer(
       },
     ],
     handlers: {
-      callTool: async ({ arguments: { label } = {} }, { session }) => {
+      callTool: async (
+        { arguments: { label } = {} },
+        { session, channelId },
+      ) => {
+        const method = 'notifications/message';
+        // to everybody first, then to whoever is connected during this call
         await session.notify({
-          method: 'notifications/message',
+          method,
           params: { level: 'info', data: label },
         });
+        await session.notify(
+          {
+            method,
+            params: { level: 'info', data: `${label as string}-scoped` },
+          },
+          { channelId },
+        );
 
         return { content: [] };
       },
@@ -85,6 +97,14 @@ async function startServer(
   cleanups.push(stop);
 
   return { endpoint: `http://127.0.0.1:${port}/mcp`, stop };
+}
+
+/**
+ * deletes the files of a store, whose server may still record who has left
+ * @param directory directory to delete
+ */
+async function removeDirectory(directory: string): Promise<void> {
+  await rm(directory, { recursive: true, maxRetries: 5, retryDelay: 100 });
 }
 
 /**
@@ -134,7 +154,7 @@ describe('session storage', () => {
     'should deliver each notification once with storage: %s',
     async (kind) => {
       const directory = await mkdtemp(join(tmpdir(), 'coremcp-storage-'));
-      cleanups.push(async () => rm(directory, { recursive: true }));
+      cleanups.push(async () => removeDirectory(directory));
       const memoryStore = new MemorySessionStore();
       // a restarted server has nothing but what is in the store
       const createStore = {
@@ -155,7 +175,9 @@ describe('session storage', () => {
       }
       await new Promise((resolve) => setTimeout(resolve, SETTLE_TIME));
 
-      expect(listener.labels).toEqual(['1', '2', '3']);
+      expect(listener.labels).toEqual(
+        ['1', '2', '3'].flatMap((label) => [label, `${label}-scoped`]),
+      );
 
       await listener.stop();
     },
@@ -165,7 +187,7 @@ describe('session storage', () => {
     'should deliver each notification once after a restart with storage: %s',
     async (kind) => {
       const directory = await mkdtemp(join(tmpdir(), 'coremcp-storage-'));
-      cleanups.push(async () => rm(directory, { recursive: true }));
+      cleanups.push(async () => removeDirectory(directory));
       const memoryStore = new MemorySessionStore();
       const createStore = {
         memory: () => memoryStore,
@@ -193,10 +215,10 @@ describe('session storage', () => {
         name: 'announce',
         arguments: { label: 'after' },
       });
-      await vi.waitFor(() => expect(listener.labels).toContain('after'));
+      await vi.waitFor(() => expect(listener.labels).toContain('after-scoped'));
       await new Promise((resolve) => setTimeout(resolve, SETTLE_TIME));
 
-      expect(listener.labels).toEqual(['after']);
+      expect(listener.labels).toEqual(['after', 'after-scoped']);
 
       await listener.stop();
     },

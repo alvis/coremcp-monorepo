@@ -96,7 +96,10 @@ export async function loadSessionFile(
       'utf8',
     );
 
-    return JSON.parse(data) as RecordedSessionData;
+    const session = JSON.parse(data) as RecordedSessionData | null;
+
+    // others may keep files in the directory too
+    return Array.isArray(session?.events) ? session : null;
   } catch (error) {
     const { code = '' } = error as NodeJS.ErrnoException;
     if (error instanceof SyntaxError || MISSING_FILE_ERRORS.has(code)) {

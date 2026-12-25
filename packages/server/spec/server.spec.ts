@@ -982,6 +982,27 @@ describe('cl:McpServer', () => {
       expect(server.cleanupInactiveSessions(0)).toBe(1);
     });
 
+    it('should keep a session whose client still listens', async () => {
+      const server = new McpServer({ serverInfo: basicServerInfo });
+      const session = await server.initializeSession(
+        basicInitParams,
+        contextWithSession1Named,
+      );
+      const { promise, resolve } = Promise.withResolvers<void>();
+      const resumed = server.resumeMessage({
+        ...connectionContext,
+        sessionId: session.id,
+        waitUntilClosed: promise,
+      });
+      await vi.waitFor(() => expect(session.isInUse).toBe(true));
+
+      expect(server.cleanupInactiveSessions(0)).toBe(0);
+
+      resolve();
+      await resumed;
+      expect(server.cleanupInactiveSessions(0)).toBe(1);
+    });
+
     it('should cleanup inactive sessions with custom timeout', async () => {
       const server = new McpServer({
         serverInfo: basicServerInfo,
@@ -1484,8 +1505,8 @@ describe('cl:McpServer', () => {
             .toSorted(),
         ).toEqual([
           'failed to drop an inactive session',
+          'failed to follow up on a session event',
           'failed to record the end of a channel',
-          'failed to save the session',
         ]),
       );
     });
@@ -1501,6 +1522,67 @@ describe('cl:McpServer', () => {
       await expect(
         server.initializeSession(basicInitParams, connectionContext),
       ).rejects.toThrow('disk full');
+    });
+
+    it('should leave no session behind when its start cannot be stored', async () => {
+      const store = new MemorySessionStore();
+      const unsubscribe = vi.fn();
+      vi.spyOn(store, 'subscribe').mockReturnValue(unsubscribe);
+      vi.spyOn(store, 'pushEvents').mockRejectedValue(new Error('disk full'));
+      const server = new McpServer({
+        serverInfo: basicServerInfo,
+        sessionStore: store,
+      });
+
+      await expect(
+        server.initializeSession(basicInitParams, connectionContext),
+      ).rejects.toThrow('disk full');
+
+      expect(server.status.totalSessions).toBe(0);
+      expect(unsubscribe).toHaveBeenCalledOnce();
+    });
+
+    it('should stop following the store when it closes', async () => {
+      const store = new MemorySessionStore();
+      const server = new McpServer({
+        serverInfo: basicServerInfo,
+        sessionStore: store,
+      });
+      const session = await server.initializeSession(
+        basicInitParams,
+        connectionContext,
+      );
+
+      await server.close();
+      await store.pushEvents(session.id, [event]);
+
+      expect(session.events).not.toContainEqual(expect.objectContaining(event));
+    });
+
+    it('should end a replay of notifications without waiting for an answer', async () => {
+      const server = new McpServer({ serverInfo: basicServerInfo });
+      const session = await server.initializeSession(
+        basicInitParams,
+        connectionContext,
+      );
+      const methods = ['notifications/one', 'notifications/two'];
+      for (const method of methods) {
+        await session.notify({ method });
+      }
+      const timers = vi.getTimerCount();
+      const write = vi.fn<ConnectionContext['write']>();
+
+      await server.resumeMessage({
+        ...connectionContext,
+        sessionId: session.id,
+        lastEventId: session.events.at(-2)!.id,
+        write,
+      });
+
+      expect(write.mock.calls).toEqual([
+        [expect.objectContaining({ method: methods[1] })],
+      ]);
+      expect(vi.getTimerCount()).toBe(timers);
     });
   });
 

@@ -193,6 +193,7 @@ export class LocalSessionStore extends SessionStore {
       Date.now() - this.#sessionTimeout,
     );
     // getting an expired session deletes it
-    await Promise.all(sessionIds.map(async (id) => this.get(id)));
+    // and one that cannot be deleted does not concern the caller
+    await Promise.allSettled(sessionIds.map(async (id) => this.get(id)));
   }
 }
