@@ -268,10 +268,17 @@ describe('cl:HttpMcpConnector / event stream', () => {
 
   it('should abort a running request when disconnecting', async () => {
     openStream.mockImplementation(async () => respondWithStream());
+    receive.mockImplementation(async (method, signal) =>
+      method === 'tools/call'
+        ? new Promise((_, reject) => {
+            signal?.addEventListener('abort', () =>
+              reject(signal.reason as Error),
+            );
+          })
+        : undefined,
+    );
     const connector = createConnector();
     await connector.connect();
-    const { promise, resolve } = Promise.withResolvers<void>();
-    receive.mockReturnValue(promise);
     const pending = expect(connector.callTool('test')).rejects.toThrow(
       'Disconnected from test',
     );
@@ -279,11 +286,12 @@ describe('cl:HttpMcpConnector / event stream', () => {
       expect(receive).toHaveBeenCalledWith('tools/call', expect.anything()),
     );
 
-    const signal = receive.mock.lastCall?.[1];
-    resolve();
     await connector.disconnect();
     await pending;
 
+    const [, signal] = receive.mock.calls.find(
+      ([method]) => method === 'tools/call',
+    )!;
     expect(signal?.aborted).toBe(true);
   });
 
