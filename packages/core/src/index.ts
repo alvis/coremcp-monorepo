@@ -16,6 +16,6 @@ export type {
 
 export { jsonifyError } from '#error';
 export { mapMcpLogLevel } from '#logging';
-export { Session, SessionStore } from '#session';
+export { appendEvents, Session, SessionStore } from '#session';
 export { generateBase62Uuid } from '#id';
 export { intersect } from '#collection';

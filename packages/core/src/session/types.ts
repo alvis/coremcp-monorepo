@@ -16,6 +16,7 @@ import type {
   Tool,
 } from '@coremcp/protocol';
 
+import type { Log } from '#logging';
 import type { SetOptional, SetRequired } from '#types';
 
 import type { SessionStore } from './store';
@@ -141,6 +142,8 @@ export interface SessionData {
 export interface SessionContext {
   hooks?: SessionHook;
   store?: SessionStore;
+  /** reports what fails while nobody waits for it */
+  log?: Log;
 }
 
 /** transport channel context for session communication */

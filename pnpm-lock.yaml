@@ -113,6 +113,9 @@ importers:
       '@coremcp/server-stdio':
         specifier: workspace:*
         version: link:../packages/server-stdio
+      '@coremcp/session-local':
+        specifier: workspace:*
+        version: link:../packages/session-local
       '@modelcontextprotocol/server-everything':
         specifier: 2026.1.26
         version: 2026.1.26(supports-color@8.1.1)
@@ -232,9 +235,6 @@ importers:
       '@coremcp/core':
         specifier: workspace:*
         version: link:../core
-      fast-glob:
-        specifier: ^3.3.0
-        version: 3.3.3
 
   website:
     dependencies:

@@ -1,3 +1,4 @@
+import { generateBase62Uuid } from '@coremcp/core';
 import { SESSION_PROTOCOL_VERSIONS } from '@coremcp/protocol';
 
 import { DEFAULT_HTTPS_PORT, DEFAULT_HTTP_PORT } from '#constants/defaults';
@@ -81,7 +82,8 @@ export async function extractConnectionContext(
 
   return {
     transport: 'http',
-    channelId: `http:${request.method.toUpperCase()}:${request.id}`,
+    // request ids start over with every server, but a stored session outlives it
+    channelId: `http:${request.method.toUpperCase()}:${generateBase62Uuid()}`,
     userId: await resolveUserId(request),
     sessionId,
     protocolVersion,
