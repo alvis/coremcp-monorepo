@@ -1,0 +1,108 @@
+name: Documentation
+
+# pull requests that touch the documentation build and audit it; only a push to master deploys
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'website/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'website/**'
+      - '.github/workflows/docs.yml'
+
+concurrency:
+  group: docs-${{ github.ref }}
+
+jobs:
+  docs:
+    name: Build Documentation
+    runs-on: ubuntu-latest
+
+    # the build runs the pull request's code, so it can only read
+    permissions:
+      contents: read
+      pages: read # tells the build which address GitHub Pages serves the site from
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # later steps run repository scripts, which must not be able to read the checkout token
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/setup@v3
+        with:
+          runtime: node@lts
+          cache: true
+          install: false
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type Check Documentation
+        run: pnpm --dir website run typecheck
+
+      - name: Setup Pages
+        id: pages
+        if: github.event_name == 'push'
+        uses: actions/configure-pages@v6
+
+      - name: Build Documentation
+        run: pnpm --dir website run build
+        env:
+          SITE_ORIGIN: https://${{ steps.pages.outputs.host || 'coremcp.dev' }}
+          SITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - name: Test Documentation Serving
+        run: |
+          pnpm --dir website exec docusaurus serve --host 127.0.0.1 --port 3000 --no-open &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+
+          for _ in {1..30}; do
+            if curl --fail --silent --show-error --location http://127.0.0.1:3000/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+
+          exit 1
+        env:
+          SITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      # the website's own Lighthouse CI and its lighthouserc.json, whose paths are relative to website
+      - name: Run Lighthouse CI
+        if: github.event_name == 'pull_request'
+        run: pnpm --dir website exec lhci autorun --upload.target=temporary-public-storage
+
+      - name: Upload Artifact
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/build
+
+  deploy:
+    name: Deploy Documentation
+    needs: docs
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    # GitHub Pages checks this environment's rules before it accepts a deployment
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

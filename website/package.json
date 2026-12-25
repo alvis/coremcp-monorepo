@@ -14,6 +14,7 @@
     "serve": "docusaurus serve",
     "start": "docusaurus start",
     "test": "run test --",
+    "test:lighthouse": "docusaurus build && lhci autorun",
     "typecheck": "run typecheck --"
   },
   "browserslist": [
@@ -37,6 +38,7 @@
   "devDependencies": {
     "@docusaurus/module-type-aliases": "^3.10.2",
     "@docusaurus/types": "^3.10.2",
+    "@lhci/cli": "^0.18.0",
     "@presetter/preset-react": "catalog:project",
     "@types/react": "^19.0.0",
     "playwright-core": "^1.59.1",
