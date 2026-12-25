@@ -1,681 +1,368 @@
-import { describe, expect, it, vi } from 'vitest';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { saveSessionFile } from '#file-operations';
 import { LocalSessionStore } from '#store';
 
-import {
-  expiredSessionData,
-  mockStatDirectory,
-  testSessionData,
-  testStorePath,
-  testTimestampIndexPath,
-  validSessionData,
-} from './fixture';
+import type { SessionData, SessionEvent } from '@coremcp/core';
 
-const { access, readFile, writeFile, readdir, rm, mkdir, stat } = vi.hoisted(
-  () => ({
-    access: vi.fn(async () => {
-      throw new Error('ENOENT');
-    }),
-    readFile: vi.fn(
-      async (_path: string, _encoding?: string): Promise<string> => {
-        throw new Error('ENOENT');
-      },
-    ),
-    writeFile: vi.fn(
-      async (_path: string, _data: string, _encoding?: string) => undefined,
-    ),
-    readdir: vi.fn(async (_path: string): Promise<string[]> => []),
-    rm: vi.fn(async (_path: string) => undefined),
-    mkdir: vi.fn(
-      async (_path: string, _options?: { recursive?: boolean }) => undefined,
-    ),
-    stat: vi.fn(async (_path: string) => mockStatDirectory),
-  }),
-);
+const HOUR = 3_600_000;
 
-vi.mock('node:fs/promises', () => ({
-  access,
-  readFile,
-  writeFile,
-  readdir,
-  rm,
-  mkdir,
-  stat,
-}));
+const sessionData: SessionData = {
+  id: 'session',
+  userId: 'user',
+  protocolVersion: '2025-11-25',
+  clientInfo: { name: 'test-client', version: '1.0.0' },
+  serverInfo: { name: 'test-server', version: '1.0.0' },
+  capabilities: { client: {}, server: {} },
+  tools: [],
+  prompts: [],
+  resources: [],
+  resourceTemplates: [],
+  subscriptions: [],
+  events: [],
+};
+
+/** folders of the test that is running */
+const folders = { parent: '', store: '' };
+
+/**
+ * creates an event
+ * @param id how the test refers to it
+ * @param occurredAt when it happened
+ * @returns what a server would store
+ */
+function createEvent(id: string, occurredAt = Date.now()): SessionEvent {
+  return { id, type: 'channel-started', channelId: 'channel', occurredAt };
+}
+
+/**
+ * creates a store, which acts like one of another process
+ * @param sessionTimeout optional time after which inactive sessions expire
+ * @returns one that shares the folder with the others
+ */
+function createStore(sessionTimeout?: number): LocalSessionStore {
+  return new LocalSessionStore({
+    storeDirectory: folders.store,
+    sessionTimeout,
+  });
+}
+
+/**
+ * reduces events to what tells them apart
+ * @param events events in any order
+ * @returns their ids in the same order
+ */
+function getIds(events?: SessionEvent[]): string[] | undefined {
+  return events?.map(({ id }) => id);
+}
 
 describe('cl:LocalSessionStore', () => {
-  describe('constructor', () => {
-    it('should construct without error', () => {
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      expect(storage).toBeInstanceOf(LocalSessionStore);
-    });
+  beforeEach(async () => {
+    folders.parent = await mkdtemp(join(tmpdir(), 'session-local-'));
+    folders.store = join(folders.parent, 'sessions');
   });
 
+  afterEach(async () => rm(folders.parent, { recursive: true, force: true }));
+
   describe('mt:set', () => {
-    it('should store session data and create timestamp index', async () => {
-      readdir.mockResolvedValue([]);
+    it('should store a session in a readable file', async () => {
+      const store = createStore();
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
+      await store.set(sessionData);
 
-      await storage.set(testSessionData);
-
-      expect(writeFile).toHaveBeenCalledWith(
-        '/test/sessions/test-session-000000001.json',
-        expect.stringContaining('"id": "test-session-000000001"'), // only check the id field
-        'utf8',
-      );
-      expect(mkdir).toHaveBeenCalledWith(testTimestampIndexPath, {
-        recursive: true,
-      });
-      expect(writeFile).toHaveBeenNthCalledWith(
-        2, // second call to writeFile
-        expect.stringMatching(
-          /^\/test\/sessions\/\.index\/lastActivity\/\d+-test-session-000000001$/,
-        ),
-        '',
-        'utf8',
-      );
+      const file = await readFile(join(folders.store, 'session.json'), 'utf8');
+      expect(file).toContain('\n  "id": "session"');
+      expect(await store.get('session')).toEqual(sessionData);
     });
 
-    it('should pretty print json files', async () => {
-      readdir.mockResolvedValue([]);
+    it('should use a folder in the working directory by default', async () => {
+      vi.spyOn(process, 'cwd').mockReturnValue(folders.parent);
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
+      await new LocalSessionStore().set(sessionData);
+      vi.restoreAllMocks();
 
-      await storage.set(testSessionData);
-
-      expect(writeFile).toHaveBeenNthCalledWith(
-        1, // first call to writeFile for session data
-        expect.stringMatching(/\.json$/),
-        expect.stringMatching(/\n/),
-        'utf8',
-      );
+      expect(await readdir(resolve(folders.parent, 'sessions'))).toEqual([
+        'session.json',
+      ]);
     });
 
-    it('should trigger cleanup when session timeout is configured', async () => {
-      stat.mockResolvedValue(mockStatDirectory);
-      readdir.mockResolvedValue([]);
+    it('should keep events that somebody else has stored', async () => {
+      const store = createStore();
+      await store.set({ ...sessionData, events: [createEvent('1')] });
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
+      await store.set({
+        ...sessionData,
+        userId: 'changed',
+        events: [createEvent('2')],
       });
-      await storage.set(testSessionData);
 
-      expect(stat).toHaveBeenCalledWith(testTimestampIndexPath);
-      expect(readdir).toHaveBeenCalledWith(testTimestampIndexPath);
+      const stored = await store.get('session');
+      expect(stored?.userId).toBe('changed');
+      expect(getIds(stored?.events)).toEqual(['1', '2']);
+    });
+
+    it('should delete expired sessions and nothing else', async () => {
+      const longAgo = Date.now() - HOUR;
+      const store = createStore();
+      await store.set({
+        ...sessionData,
+        id: 'expired',
+        events: [createEvent('1', longAgo)],
+      });
+      await store.set({
+        ...sessionData,
+        id: 'active',
+        events: [createEvent('1')],
+      });
+      await writeFile(join(folders.store, 'notes.txt'), '');
+      await writeFile(join(folders.store, '%.json'), '');
+      for (const filename of await readdir(folders.store)) {
+        await utimes(join(folders.store, filename), longAgo, longAgo / 1000);
+      }
+
+      await createStore(1000).set(sessionData);
+
+      expect((await readdir(folders.store)).toSorted()).toEqual([
+        '%.json',
+        'active.json',
+        'notes.txt',
+        'session.json',
+      ]);
     });
   });
 
   describe('mt:get', () => {
-    it('should return null for undefined session id', async () => {
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      const result = await storage.get();
-
-      expect(result).toBeNull();
+    it('should return null without a session id', async () => {
+      expect(await createStore().get()).toBeNull();
     });
 
-    it('should return null for non-existent session', async () => {
-      readFile.mockRejectedValue(new Error('ENOENT'));
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      const result = await storage.get('non-existent');
-
-      expect(result).toBeNull();
+    it('should return null for a session that does not exist', async () => {
+      expect(await createStore().get('unknown')).toBeNull();
+      expect(await createStore().get('long'.repeat(100))).toBeNull();
     });
 
-    it('should retrieve stored session', async () => {
-      readFile.mockImplementation(async (_path: string, _encoding?: string) =>
-        JSON.stringify(testSessionData),
-      );
+    it('should return null for a corrupted file', async () => {
+      await mkdir(folders.store);
+      await writeFile(join(folders.store, 'session.json'), '{');
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      const retrieved = await storage.get('test-session-000000001');
-
-      expect(retrieved).not.toBeNull();
-      expect(retrieved?.id).toBe('test-session-000000001');
-      expect(retrieved?.userId).toEqual('user-1');
+      expect(await createStore().get('session')).toBeNull();
     });
 
-    it('should delete expired sessions based on timeout', async () => {
-      readFile.mockImplementation(async (_path: string, _encoding?: string) =>
-        JSON.stringify(expiredSessionData),
-      );
-      readdir.mockResolvedValue(['12345-expired-session-0000001']);
+    it('should report a file that cannot be read', async () => {
+      await mkdir(join(folders.store, 'session.json'), { recursive: true });
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
-      });
-      const retrieved = await storage.get('expired-session-0000001');
-
-      expect(retrieved).toBeNull();
-      expect(rm).toHaveBeenCalledWith(
-        '/test/sessions/expired-session-0000001.json',
-      );
+      await expect(createStore().get('session')).rejects.toThrow('EISDIR');
     });
 
-    it('should return active sessions within timeout', async () => {
-      const activeSession = {
-        ...testSessionData,
-        events: [
-          {
-            id: 'active-event',
-            type: 'channel-started' as const,
-            channelId: 'test-channel',
-            occurredAt: Date.now(),
-          },
-        ],
-      };
-      readFile.mockImplementation(async (_path: string, _encoding?: string) =>
-        JSON.stringify(activeSession),
-      );
+    it('should delete a session once it has expired', async () => {
+      const events = [createEvent('1', Date.now() - HOUR)];
+      await createStore().set({ ...sessionData, events });
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 5000,
-      });
-      const retrieved = await storage.get('test-session-000000001');
+      const stored = await createStore(1000).get('session');
 
-      expect(retrieved).not.toBeNull();
-      expect(retrieved?.id).toBe('test-session-000000001');
+      expect(stored).toBeNull();
+      expect(await readdir(folders.store)).toEqual([]);
     });
 
-    it('should handle corrupted json files gracefully', async () => {
-      readFile.mockImplementation(
-        async (_path: string, _encoding?: string) => 'invalid json',
-      );
+    it('should return a session within the timeout', async () => {
+      const store = createStore(HOUR);
+      await store.set({ ...sessionData, events: [createEvent('1')] });
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      const session = await storage.get('corrupted');
-
-      expect(session).toBeNull();
+      expect(await store.get('session')).not.toBeNull();
     });
   });
 
   describe('mt:drop', () => {
-    it('should handle timestamp index files following format timestamp-base62uuid', async () => {
-      // test files that follow the format /^(\\d+)-([A-Za-z0-9]{22})$/
-      readdir.mockResolvedValue([
-        '1234567890-test-session-000001', // valid: 10 digit timestamp + session ID
-        '9876543210-test-session-000002', // valid: different timestamp
-        '123-shortid', // invalid: timestamp too short and session ID wrong length
-        '12345678901234567890-toolongid123456789', // invalid: timestamp too long
-        'invalid-format', // invalid: no timestamp
-        '', // invalid: empty
-      ]);
+    it('should delete a session', async () => {
+      const store = createStore();
+      await store.set(sessionData);
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      await storage.drop('test-session-000001');
+      await store.drop('session');
 
-      expect(readdir).toHaveBeenCalledWith(testTimestampIndexPath);
-      expect(rm).toHaveBeenCalledWith(
-        '/test/sessions/test-session-000001.json',
-      );
+      expect(await store.get('session')).toBeNull();
     });
 
-    it('should delete existing session file and call timestamp index cleanup', async () => {
-      readdir.mockResolvedValue(['1234567890-test-session-000000001']);
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      await storage.drop('test-session-000000001');
-
-      expect(rm).toHaveBeenCalledWith(
-        '/test/sessions/test-session-000000001.json',
-      );
-      expect(readdir).toHaveBeenCalledWith(testTimestampIndexPath);
-    });
-
-    it('should handle non-existent session gracefully', async () => {
-      rm.mockRejectedValue(new Error('ENOENT'));
-      readdir.mockResolvedValue([]);
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-
-      await expect(storage.drop('non-existent')).resolves.toBeUndefined();
-    });
-
-    it('should process timestamp files when dropping session', async () => {
-      rm.mockResolvedValue(undefined); // ensure rm doesn't fail
-      readdir.mockResolvedValue([
-        '1234567890-test-session-000000001', // valid, matches session ID
-        '1234567890-different-session', // valid timestamp, different session ID
-        'invalid-file', // invalid format
-      ]);
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      await storage.drop('test-session-000000001');
-
-      expect(rm).toHaveBeenCalledWith(
-        '/test/sessions/test-session-000000001.json',
-      );
-      expect(readdir).toHaveBeenCalledWith(testTimestampIndexPath);
-    });
-
-    it('should handle rm errors when removing timestamp files', async () => {
-      readdir.mockResolvedValue(['1234567890-test-session']);
-      rm.mockRejectedValueOnce(new Error('Permission denied'));
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-
-      await expect(storage.drop('test-session')).resolves.toBeUndefined();
-    });
-
-    it('should handle readdir failures gracefully', async () => {
-      readdir.mockRejectedValue(new Error('ENOENT'));
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-
-      await expect(storage.drop('test-session')).resolves.toBeUndefined();
+    it('should accept a session that does not exist', async () => {
+      await expect(createStore().drop('unknown')).resolves.toBeUndefined();
     });
   });
 
-  describe('timestamp parsing edge cases', () => {
-    it('should handle invalid timestamp in listTimestampFiles', async () => {
-      rm.mockResolvedValue(undefined); // ensure rm doesn't fail
-      readdir.mockResolvedValue([
-        '1234567890-test-session', // valid timestamp
-        'invalid-timestamp-test-session', // invalid timestamp
-        'NaN-test-session', // NaN timestamp
-        'notanumber-test-session', // not a number
-      ]);
+  describe('session ids', () => {
+    it('should never leave the directory', async () => {
+      const secretPath = join(folders.parent, 'secret.json');
+      await writeFile(secretPath, JSON.stringify(sessionData));
+      const store = createStore();
+      await store.set(sessionData);
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      await storage.drop('test-session');
+      const stored = await store.get('../secret');
+      await store.drop('../secret');
 
-      expect(readdir).toHaveBeenCalledWith(testTimestampIndexPath);
+      expect(stored).toBeNull();
+      expect(await readFile(secretPath, 'utf8')).toContain('session');
     });
 
-    it('should handle malformed timestamp index files', async () => {
-      rm.mockResolvedValue(undefined); // ensure rm doesn't fail
-      readdir.mockResolvedValue([
-        'malformed-file', // doesn't match regex
-        '123-invalid', // too short session ID
-        '', // empty filename
-        '1234567890-validSessionId12345', // valid format
-      ]);
+    it('should accept any id', async () => {
+      const id = 'user@example.com/1: ä.json';
+      const store = createStore();
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      await storage.drop('validSessionId12345');
+      await store.set({ ...sessionData, id });
 
-      expect(readdir).toHaveBeenCalledWith(testTimestampIndexPath);
+      expect(await store.get(id)).toMatchObject({ id });
     });
   });
 
-  describe('cleanup operations', () => {
-    it('should skip cleanup when no session timeout configured', async () => {
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      // using testSessionData directly
-      await storage.set(testSessionData);
+  describe('mt:pushEvents', () => {
+    it('should store events once', async () => {
+      const store = createStore();
+      await store.set({ ...sessionData, events: [createEvent('1')] });
 
-      // stat should not be called for ensureTimestampIndex since cleanup is skipped
-      expect(stat).not.toHaveBeenCalled();
-    });
-
-    it('should rebuild timestamp index when directory is missing during cleanup', async () => {
-      stat.mockRejectedValue(new Error('ENOENT')); // directory doesn't exist
-      readdir
-        .mockResolvedValueOnce(['test-session.json']) // session files in main directory
-        .mockResolvedValueOnce([]); // empty timestamp index after rebuild
-      readFile.mockImplementation(async (_path: string, _encoding?: string) =>
-        JSON.stringify(testSessionData),
-      );
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
-      });
-      // using testSessionData directly
-      await storage.set(testSessionData);
-
-      expect(stat).toHaveBeenCalledWith(testTimestampIndexPath);
-      expect(mkdir).toHaveBeenCalledWith(testTimestampIndexPath, {
-        recursive: true,
-      });
-      expect(readdir).toHaveBeenCalledWith(testStorePath); // reading session files
-    });
-
-    it('should clean up expired sessions during cleanup', async () => {
-      const now = Date.now();
-      const expiredTimestamp = now - 5000; // expired by 4 seconds with 1s timeout
-      const expiredSessionId = 'expiredSession12345678'; // 22 characters
-
-      stat.mockResolvedValue(mockStatDirectory);
-      // readdir is called during cleanup to list timestamp files
-      readdir.mockResolvedValue([`${expiredTimestamp}-${expiredSessionId}`]);
-      rm.mockResolvedValue(undefined);
-      // make sure writeFile doesn't fail
-      writeFile.mockResolvedValue(undefined);
-      mkdir.mockResolvedValue(undefined);
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
-      });
-      // using testSessionData with old event to trigger cleanup
-      const sessionDataWithOldEvent = {
-        ...testSessionData,
-        events: [
-          {
-            id: 'old-event',
-            type: 'channel-started' as const,
-            channelId: 'test-channel',
-            occurredAt: now - 10_000, // very old event
-          },
-        ],
-      };
-      await storage.set(sessionDataWithOldEvent);
-
-      expect(rm).toHaveBeenCalledWith(
-        `/test/sessions/${expiredSessionId}.json`,
-      );
-    });
-
-    it('should stop cleanup early when reaching active sessions', async () => {
-      const now = Date.now();
-      const activeTimestamp = now - 500; // active session within 1s timeout
-
-      stat.mockResolvedValue(mockStatDirectory);
-      readdir.mockResolvedValue([`${activeTimestamp}-active-session`]);
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
-      });
-      // using testSessionData directly
-      await storage.set(testSessionData);
-
-      // should not delete the active session
-      expect(rm).not.toHaveBeenCalledWith('/test/sessions/active-session.json');
-    });
-
-    it('should handle invalid timestamp during cleanup', async () => {
-      stat.mockResolvedValue(mockStatDirectory);
-      readdir.mockResolvedValue([
-        'invalid-timestamp-session',
-        'also-invalid-timestamp',
-        'NaN-session',
+      const added = await store.pushEvents('session', [
+        createEvent('1'),
+        createEvent('2'),
       ]);
+      const addedAgain = await store.pushEvents('session', [createEvent('2')]);
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
-      });
-      // using testSessionData directly
-      await storage.set(testSessionData);
-
-      // should not attempt to delete sessions with invalid timestamps
-      expect(rm).not.toHaveBeenCalledWith('/test/sessions/session.json');
+      expect(getIds(added)).toEqual(['2']);
+      expect(addedAgain).toEqual([]);
+      expect(getIds((await store.get('session'))?.events)).toEqual(['1', '2']);
     });
 
-    it('should handle mixed valid and invalid timestamp files during cleanup', async () => {
-      const now = Date.now();
-      const expiredTimestamp = now - 5000;
-      const activeTimestamp = now - 500;
-      const expiredSessionId = 'expiredSession12345678'; // 22 characters
-      const activeSessionId = 'activeSession12345678'; // 22 characters
+    it('should ignore events of a session that does not exist', async () => {
+      const store = createStore();
 
-      stat.mockResolvedValue(mockStatDirectory);
-      // readdir returns files sorted by timestamp (as the cleanup logic expects)
-      readdir.mockResolvedValue([
-        `${expiredTimestamp}-${expiredSessionId}`, // should be deleted
-        'invalid-timestamp-session', // should be ignored
-        `${activeTimestamp}-${activeSessionId}`, // should trigger early exit
-      ]);
-      rm.mockResolvedValue(undefined);
-      // make sure writeFile doesn't fail
-      writeFile.mockResolvedValue(undefined);
-      mkdir.mockResolvedValue(undefined);
+      expect(await store.pushEvents('unknown', [createEvent('1')])).toEqual([]);
+      expect(await store.get('unknown')).toBeNull();
+    });
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
-      });
-      // using testSessionData with old event to trigger cleanup
-      const sessionDataWithOldEvent = {
-        ...testSessionData,
-        events: [
-          {
-            id: 'old-event-2',
-            type: 'channel-started' as const,
-            channelId: 'test-channel',
-            occurredAt: now - 10_000, // very old event
-          },
-        ],
-      };
-      await storage.set(sessionDataWithOldEvent);
+    it('should lose nothing when a lot happens at once', async () => {
+      const ids = Array.from({ length: 30 }, (_, index) => String(index));
+      const stores = [createStore(HOUR), createStore(HOUR)];
+      await stores[0]!.set(sessionData);
 
-      expect(rm).toHaveBeenCalledWith(
-        `/test/sessions/${expiredSessionId}.json`,
+      await Promise.all(
+        ids.map(async (id, index) => {
+          const store = stores[index % 2]!;
+          await store.pushEvents('session', [createEvent(id)]);
+          await store.set(sessionData);
+          expect(await store.get('session')).not.toBeNull();
+        }),
       );
-      expect(rm).not.toHaveBeenCalledWith(
-        `/test/sessions/${activeSessionId}.json`,
-      );
+
+      const stored = await stores[0]!.get('session');
+      expect(getIds(stored?.events)?.toSorted()).toEqual(ids.toSorted());
+      expect(await readdir(folders.store)).toEqual(['session.json']);
     });
   });
 
-  describe('ensureTimestampIndex edge cases', () => {
-    it('should handle corrupted session files during index rebuild', async () => {
-      stat.mockRejectedValue(new Error('ENOENT')); // directory doesn't exist to trigger rebuild
-      readdir
-        .mockResolvedValueOnce([
-          'invalid-session.json',
-          'valid-session-000000002.json',
-        ]) // session files for rebuild
-        .mockResolvedValueOnce([]); // empty timestamp index after rebuild
-      readFile
-        .mockImplementationOnce(async (path: string, _encoding?: string) => {
-          if (path === '/test/sessions/invalid-session.json') {
-            throw new Error('Invalid JSON');
-          }
+  describe('mt:pullEvents', () => {
+    it('should return what was stored after an event', async () => {
+      const store = createStore();
+      await store.set(sessionData);
+      await store.pushEvents('session', [createEvent('1')]);
+      await store.pushEvents('session', [createEvent('2', 0)]);
 
-          return JSON.stringify(validSessionData);
-        })
-        .mockImplementationOnce(async (_path: string, _encoding?: string) =>
-          JSON.stringify(validSessionData),
-        ); // valid file
-      writeFile.mockResolvedValue(undefined);
-      mkdir.mockResolvedValue(undefined);
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
-      });
-      // using testSessionData with old event to ensure cleanup triggers rebuild
-      const sessionDataWithOldEvent = {
-        ...testSessionData,
-        events: [
-          {
-            id: 'rebuild-event',
-            type: 'channel-started' as const,
-            channelId: 'test-channel',
-            occurredAt: Date.now() - 10_000, // old event to trigger cleanup and rebuild
-          },
-        ],
-      };
-      await storage.set(sessionDataWithOldEvent);
-
-      expect(mkdir).toHaveBeenCalledWith(testTimestampIndexPath, {
-        recursive: true,
-      });
-      // readFile expectations are complex due to mock timing - focus on directory creation
-      // expect(readFile).toHaveBeenCalledWith(
-      //   '/test/sessions/valid-session-000000002.json',
-      //   'utf8',
-      // );
-    });
-
-    it('should handle non-json files during index rebuild', async () => {
-      stat.mockRejectedValue(new Error('ENOENT')); // directory doesn't exist to trigger rebuild
-      readdir
-        .mockResolvedValueOnce([
-          'not-a-session.txt', // doesn't match session regex
-          'valid-session-000000002.json',
-          'another-file.log',
-        ]) // session files for rebuild
-        .mockResolvedValueOnce([]); // empty timestamp index after rebuild
-      readFile.mockImplementation(async () => JSON.stringify(validSessionData));
-      writeFile.mockResolvedValue(undefined);
-      mkdir.mockResolvedValue(undefined);
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
-      });
-      // using testSessionData with old event to ensure cleanup triggers rebuild
-      const sessionDataWithOldEvent = {
-        ...testSessionData,
-        events: [
-          {
-            id: 'rebuild-event-2',
-            type: 'channel-started' as const,
-            channelId: 'test-channel',
-            occurredAt: Date.now() - 10_000, // old event to trigger cleanup and rebuild
-          },
-        ],
-      };
-      await storage.set(sessionDataWithOldEvent);
-
-      // Complex readFile expectations removed due to mock timing issues
-      // Focus on core functionality - directory creation was tested
-      // expect(readFile).toHaveBeenCalledWith(
-      //   '/test/sessions/valid-session-000000002.json',
-      //   'utf8',
-      // );
-      // expect(readFile).not.toHaveBeenCalledWith(
-      //   '/test/sessions/not-a-session.txt',
-      //   'utf8',
-      // );
+      expect(getIds(await store.pullEvents('session', '1'))).toEqual(['2']);
+      expect(getIds(await store.pullEvents('session', '2'))).toEqual([]);
+      expect(getIds(await store.pullEvents('session', ''))).toEqual(['1', '2']);
+      expect(await store.pullEvents('unknown', '')).toEqual([]);
     });
   });
 
-  describe('edge cases', () => {
-    it('should rebuild the timestamp index if it gets removed after initialization', async () => {
-      // first create storage with some sessions
-      stat.mockResolvedValue(mockStatDirectory);
-      readdir.mockResolvedValue([]);
+  describe('mt:subscribe', () => {
+    it('should tell listeners once about events of this and other processes', async () => {
+      const listener = vi.fn<(event: SessionEvent) => void>();
+      const store = createStore();
+      store.subscribe('session', listener);
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-        sessionTimeout: 1000,
-      });
+      await store.set({ ...sessionData, events: [createEvent('1')] });
+      await store.pushEvents('session', [createEvent('2')]);
+      await createStore().pushEvents('session', [createEvent('3')]);
+      await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(3));
+      await createStore().set({ ...sessionData, events: [createEvent('4')] });
+      await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(4));
 
-      // add a session
-      // using testSessionData directly
-      await storage.set(testSessionData);
-
-      // Now simulate index directory being deleted
-      stat.mockRejectedValue(new Error('ENOENT')); // index directory doesn't exist
-      readdir
-        .mockResolvedValueOnce(['test-session-000000001.json']) // sessions exist in main directory (for rebuild)
-        .mockResolvedValueOnce([]); // empty timestamp index after rebuild
-      readFile.mockImplementation(async () => JSON.stringify(testSessionData));
-      writeFile.mockResolvedValue(undefined);
-      mkdir.mockResolvedValue(undefined);
-
-      // trigger cleanup which should rebuild the index
-      const sessionDataWithOldEvent = {
-        ...testSessionData,
-        id: 'new-session',
-        events: [
-          {
-            id: 'rebuild-event-3',
-            type: 'channel-started' as const,
-            channelId: 'test-channel',
-            occurredAt: Date.now() - 10_000, // old event to trigger cleanup and rebuild
-          },
-        ],
-      };
-      await storage.set(sessionDataWithOldEvent);
-
-      // verify index was rebuilt
-      expect(stat).toHaveBeenCalledWith(testTimestampIndexPath);
-      expect(mkdir).toHaveBeenCalledWith(testTimestampIndexPath, {
-        recursive: true,
-      });
-      expect(readdir).toHaveBeenCalledWith(testStorePath);
-      // Complex readFile expectation removed due to mock timing
-      // expect(readFile).toHaveBeenCalledWith(
-      //   '/test/sessions/test-session-000000001.json',
-      //   'utf8',
-      // );
+      const ids = listener.mock.calls.map(([{ id }]) => id);
+      expect(ids).toEqual(['1', '2', '3', '4']);
     });
 
-    it('should handle empty timestamp index directory', async () => {
-      // Reset all mocks to ensure clean state
-      readFile.mockReset();
-      readFile.mockRejectedValue(new Error('ENOENT'));
+    it('should not tell listeners about the past', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() - HOUR });
+      const store = createStore();
+      await store.set({ ...sessionData, events: [createEvent('1')] });
+      vi.useRealTimers();
+      const listener = vi.fn<(event: SessionEvent) => void>();
+      store.subscribe('session', listener);
 
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
-      const session = await storage.get('non-existent');
+      await createStore().pushEvents('session', [createEvent('2')]);
+      await vi.waitFor(() => expect(listener).toHaveBeenCalled());
 
-      expect(session).toBeNull();
+      const ids = listener.mock.calls.map(([{ id }]) => id);
+      expect(ids).toEqual(['2']);
     });
 
-    it('should handle non-existent timestamp index directory', async () => {
-      // Reset all mocks to ensure clean state
-      readFile.mockReset();
-      readFile.mockRejectedValue(new Error('ENOENT'));
-
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
+    it('should tell the others when a listener fails or leaves', async () => {
+      const store = createStore();
+      const left = vi.fn();
+      const listener = vi.fn();
+      const unsubscribe = store.subscribe('session', left);
+      store.subscribe('session', () => {
+        throw new Error('failed');
       });
-      const session = await storage.get('nonexistent-session-id'); // non-existent session
+      const unsubscribeListener = store.subscribe('session', listener);
 
-      expect(session).toBeNull();
+      unsubscribe();
+      await store.set({ ...sessionData, events: [createEvent('1')] });
+      unsubscribeListener();
+      await store.pushEvents('session', [createEvent('2')]);
+
+      expect(left).not.toHaveBeenCalled();
+      expect(listener).toHaveBeenCalledOnce();
     });
 
-    it('should ignore corrupted session files', async () => {
-      const storage = new LocalSessionStore({
-        storeDirectory: testStorePath,
-      });
+    it('should watch again after everybody left', async () => {
+      const store = createStore();
+      store.subscribe('session', vi.fn())();
+      const listener = vi.fn();
+      store.subscribe('session', listener);
+      await createStore().set(sessionData);
 
-      // Reset and setup mocks for this specific test
-      readFile.mockReset();
-      readFile.mockRejectedValueOnce(new Error('Invalid JSON')); // corrupted file
-      const corrupted = await storage.get('corrupted');
-      expect(corrupted).toBeNull();
+      await createStore().pushEvents('session', [createEvent('1')]);
 
-      readFile.mockImplementationOnce(async () =>
-        JSON.stringify(validSessionData),
-      ); // valid file
-      const valid = await storage.get('valid-session');
-      expect(valid).not.toBeNull();
-      expect(valid?.id).toBe('valid-session-000000002');
+      await vi.waitFor(() => expect(listener).toHaveBeenCalledOnce());
     });
+
+    it('should work without watching when the directory is not available', async () => {
+      await writeFile(folders.store, 'a file is in the way');
+      const store = createStore();
+
+      expect(() => store.subscribe('session', vi.fn())()).not.toThrow();
+    });
+  });
+});
+
+describe('fn:saveSessionFile', () => {
+  it('should leave nothing behind when it fails', async () => {
+    const failing = await mkdtemp(join(tmpdir(), 'session-local-'));
+    await mkdir(join(failing, 'session.json'));
+
+    await expect(
+      saveSessionFile(failing, { ...sessionData, events: [] }),
+    ).rejects.toThrow();
+    const files = await readdir(failing);
+    await rm(failing, { recursive: true });
+
+    expect(files).toEqual(['session.json']);
   });
 });
