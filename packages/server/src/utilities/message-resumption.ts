@@ -6,12 +6,9 @@
  * @module
  */
 
-import {
-  DEFAULT_PULL_INTERVAL_MS,
-  DEFAULT_RESUME_TIMEOUT_MS,
-} from '#constants/defaults';
+import { DEFAULT_RESUME_TIMEOUT_MS } from '#constants/defaults';
 
-import type { Session, SessionEvent, SessionStore } from '@coremcp/core';
+import type { Session, SessionEvent } from '@coremcp/core';
 
 import type { ConnectionContext } from '#types';
 
@@ -21,8 +18,6 @@ export interface ReplayUndeliveredEventsOptions {
   session: Session;
   /** connection context for the resumed connection */
   context: ConnectionContext;
-  /** optional session storage backend */
-  sessionStorage?: SessionStore;
 }
 
 /**
@@ -37,7 +32,7 @@ export interface ReplayUndeliveredEventsOptions {
 export async function replayUndeliveredEvents(
   options: ReplayUndeliveredEventsOptions,
 ): Promise<void | undefined> {
-  const { session, context, sessionStorage } = options;
+  const { session, context } = options;
   const { lastEventId } = context;
 
   /* istanbul ignore next */
@@ -60,7 +55,7 @@ export async function replayUndeliveredEvents(
     message: Parameters<ConnectionContext['write']>[0];
   };
 
-  const undeliveredEvents = session.events.slice(lastEventIndex);
+  const undeliveredEvents = session.events.slice(lastEventIndex + 1);
 
   // deliver missing events
   for (const event of undeliveredEvents) {
@@ -71,6 +66,11 @@ export async function replayUndeliveredEvents(
       // NOTE: do not use session.notify since it will add events to the data store
       await context.write(event.message);
     }
+  }
+
+  // a stream of notifications has no answer to wait for
+  if (lastEvent.responseToRequestId === undefined) {
+    return undefined;
   }
 
   const { promise: waitUntilChannelEnded, resolve: signalChannelEnded } =
@@ -102,23 +102,15 @@ export async function replayUndeliveredEvents(
     // when a request is finished
     /* istanbul ignore next */
     signalChannelEnded();
-    /* istanbul ignore next */
-    clearTimeout(timeout);
   };
 
-  sessionStorage?.subscribe(session.id, handleEvent);
-
-  if (!sessionStorage?.capabilities.push) {
-    const interval = setInterval(async () => {
-      // try to pull the session store every second if it doesn't support push notification until timeout
-      const newEvents = await session.sync();
-
-      newEvents.forEach(handleEvent);
-    }, DEFAULT_PULL_INTERVAL_MS);
-
-    // stop pulling when the previous channel has ended
-    void waitUntilChannelEnded.then(() => clearInterval(interval));
-  }
+  // the session hears about every event, whoever adds it
+  const unsubscribe = session.addListener((event) => void handleEvent(event));
+  void waitUntilChannelEnded.then(() => {
+    unsubscribe();
+    clearTimeout(timeout);
+  });
+  void context.waitUntilClosed.then(signalChannelEnded);
 
   return Promise.race([
     context.waitUntilClosed,

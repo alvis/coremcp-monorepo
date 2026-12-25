@@ -18,7 +18,7 @@ import {
   unsubscribeFromResource,
 } from './subscription-manager';
 
-import type { SessionStore } from '@coremcp/core';
+import type { Log, SessionStore } from '@coremcp/core';
 
 import type { ConnectionContext } from '#types';
 
@@ -28,10 +28,14 @@ import type { SubscriptionMap } from './subscription-manager';
 export interface ResumeSessionContext {
   /** map of active sessions keyed by session id */
   activeSessions: Map<string, Session>;
+  /** sessions being loaded, each settles once it is active or failed to load */
+  upcomingSessions: Map<string, Promise<void>>;
   /** subscription map for resource notifications */
   subscriptions: SubscriptionMap;
   /** optional session storage backend */
   sessionStorage?: SessionStore;
+  /** optional logger */
+  log?: Log;
 }
 
 /**
@@ -49,7 +53,7 @@ export async function resumeSession(
   connectionContext: ConnectionContext,
   serverContext: ResumeSessionContext,
 ): Promise<Session> {
-  const { activeSessions, subscriptions, sessionStorage } = serverContext;
+  const { activeSessions, upcomingSessions } = serverContext;
   const sessionId = connectionContext.sessionId;
 
   if (!sessionId) {
@@ -57,6 +61,12 @@ export async function resumeSession(
       code: MCP_ERROR_CODES.INVALID_REQUEST,
       message: 'Session ID is required',
     });
+  }
+
+  // a stream and a request often arrive together after a restart, and only
+  // hear about each other when they share the session
+  while (upcomingSessions.has(sessionId)) {
+    await upcomingSessions.get(sessionId);
   }
 
   // check active sessions first (in-memory fast path)
@@ -70,6 +80,31 @@ export async function resumeSession(
   }
 
   // fallback to storage for resumed/persisted sessions
+  const { promise, resolve } = Promise.withResolvers<void>();
+  upcomingSessions.set(sessionId, promise);
+
+  try {
+    return await loadSession(sessionId, connectionContext, serverContext);
+  } finally {
+    upcomingSessions.delete(sessionId);
+    resolve();
+  }
+}
+
+/**
+ * loads a session from storage and makes it active
+ * @param sessionId session to load
+ * @param connectionContext connection context for the session
+ * @param serverContext server state needed for session resumption
+ * @returns the loaded session
+ * @throws {JsonRpcError} when the session is not found or belongs to another user
+ */
+async function loadSession(
+  sessionId: string,
+  connectionContext: ConnectionContext,
+  serverContext: ResumeSessionContext,
+): Promise<Session> {
+  const { activeSessions, subscriptions, sessionStorage, log } = serverContext;
   const storedSession = await retrieveAndValidateStoredSession(
     sessionId,
     sessionStorage,
@@ -78,6 +113,7 @@ export async function resumeSession(
 
   const session = new Session(storedSession, {
     store: sessionStorage,
+    log,
     hooks: {
       onSubscribe: (uri) => subscribeToResource(subscriptions, uri, session.id),
       onUnsubscribe: /* istanbul ignore next */ (uri) =>
@@ -85,10 +121,23 @@ export async function resumeSession(
     },
   });
 
-  await session.addEvent({
-    type: 'channel-started',
-    channelId: connectionContext.channelId,
-  });
+  session.watchStore();
+  try {
+    await session.addEvent({
+      type: 'channel-started',
+      channelId: connectionContext.channelId,
+    });
+  } catch (error) {
+    session.unwatchStore();
+    throw error;
+  }
+
+  // resources the client subscribed to before
+  for (const uri of session.subscriptions) {
+    subscribeToResource(subscriptions, uri, session.id);
+  }
+
+  activeSessions.set(session.id, session);
 
   return session;
 }

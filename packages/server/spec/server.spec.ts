@@ -1,3 +1,4 @@
+import { MemorySessionStore } from '@coremcp/core/session/store/memory';
 import { JSONRPC_VERSION } from '@coremcp/protocol';
 
 import { describe, expect, it, vi } from 'vitest';
@@ -28,6 +29,7 @@ import {
   unknownNotificationMessage,
 } from './fixtures';
 
+import type { Log, SessionEvent } from '@coremcp/core';
 import type {
   JsonRpcNotificationEnvelope,
   JsonRpcRequestEnvelope,
@@ -973,6 +975,13 @@ describe('cl:McpServer', () => {
       expect(server.status.totalSessions).toBe(0);
     });
 
+    it('should cleanup a session without a store', async () => {
+      const server = new McpServer({ serverInfo: basicServerInfo });
+      await server.initializeSession(basicInitParams, contextWithSession1Named);
+
+      expect(server.cleanupInactiveSessions(0)).toBe(1);
+    });
+
     it('should cleanup inactive sessions with custom timeout', async () => {
       const server = new McpServer({
         serverInfo: basicServerInfo,
@@ -1320,41 +1329,178 @@ describe('cl:McpServer', () => {
   });
 
   describe('Session storage subscription', () => {
-    it('should trigger storage callback to add events to session', async () => {
-      let capturedCallback:
-        ((event: Record<string, unknown>) => Promise<void>) | undefined;
-      const testStore = {
-        capabilities: { push: true },
-        get: vi.fn().mockResolvedValue(null),
-        set: vi.fn().mockResolvedValue(undefined),
-        drop: vi.fn().mockResolvedValue(undefined),
-        pullEvents: vi.fn().mockResolvedValue([]),
-        pushEvents: vi.fn().mockResolvedValue([]),
-        subscribe: vi.fn().mockImplementation((_sessionId, callback) => {
-          capturedCallback = callback;
+    const event: SessionEvent = {
+      id: 'event',
+      type: 'channel-started',
+      channelId: 'channel',
+      occurredAt: Date.now(),
+    };
 
-          return () => {};
-        }),
-      };
-
+    it('should add events from the store to a session it initialized', async () => {
+      const store = new MemorySessionStore();
       const server = new McpServer({
         serverInfo: basicServerInfo,
-        sessionStore: testStore,
+        sessionStore: store,
       });
-
       const session = await server.initializeSession(
         basicInitParams,
         connectionContext,
       );
 
-      const addEventSpy = vi.spyOn(session, 'addEvent');
-      const testEvent = { type: 'channel-started' as const };
+      await store.pushEvents(session.id, [event]);
 
-      if (capturedCallback) {
-        await capturedCallback(testEvent);
-      }
+      expect(session.events).toContainEqual(expect.objectContaining(event));
+    });
 
-      expect(addEventSpy).toHaveBeenCalledWith(testEvent, { skipSave: true });
+    it('should share a session that is resumed twice at once', async () => {
+      const store = new MemorySessionStore();
+      await store.set({ ...sessionData, id: 'stored', userId: null });
+      const get = vi.spyOn(store, 'get');
+      const server = new McpServer({
+        serverInfo: basicServerInfo,
+        sessionStore: store,
+      });
+      const context = { ...connectionContext, sessionId: 'stored' };
+
+      await Promise.all([
+        server.handleMessage(pingMessage, context),
+        server.handleMessage(pingMessage, context),
+      ]);
+
+      expect(get).toHaveBeenCalledOnce();
+      expect(server.status.totalSessions).toBe(1);
+    });
+
+    it('should resume a session for its owner while somebody else tries', async () => {
+      const store = new MemorySessionStore();
+      await store.set({ ...sessionData, id: 'stored', userId: 'owner' });
+      const server = new McpServer({
+        serverInfo: basicServerInfo,
+        sessionStore: store,
+      });
+      const context = { ...connectionContext, sessionId: 'stored' };
+
+      const results = await Promise.allSettled([
+        server.handleMessage(pingMessage, { ...context, userId: 'stranger' }),
+        server.handleMessage(pingMessage, { ...context, userId: 'owner' }),
+        server.handleMessage(pingMessage, { ...context, userId: 'stranger' }),
+      ]);
+
+      expect(results.map(({ status }) => status)).toEqual([
+        'rejected',
+        'fulfilled',
+        'rejected',
+      ]);
+    });
+
+    it('should tell a resumed session about resources it subscribed to', async () => {
+      const store = new MemorySessionStore();
+      const uri = 'test://resource';
+      await store.set({
+        ...sessionData,
+        id: 'stored',
+        userId: null,
+        subscriptions: [uri],
+      });
+      const server = new McpServer({
+        serverInfo: basicServerInfo,
+        sessionStore: store,
+      });
+      await server.handleMessage(pingMessage, {
+        ...connectionContext,
+        sessionId: 'stored',
+      });
+
+      await server.notifyResourceUpdate(uri);
+
+      expect((await store.get('stored'))?.events).toContainEqual(
+        expect.objectContaining({
+          message: expect.objectContaining({
+            method: 'notifications/resources/updated',
+          }),
+        }),
+      );
+    });
+
+    it('should resume a session once the store works again', async () => {
+      const store = new MemorySessionStore();
+      await store.set({ ...sessionData, id: 'stored', userId: null });
+      vi.spyOn(store, 'pushEvents').mockRejectedValueOnce(
+        new Error('disk full'),
+      );
+      const server = new McpServer({
+        serverInfo: basicServerInfo,
+        sessionStore: store,
+      });
+      const context = { ...connectionContext, sessionId: 'stored' };
+
+      await expect(server.handleMessage(pingMessage, context)).rejects.toThrow(
+        'disk full',
+      );
+      await expect(
+        server.handleMessage(pingMessage, context),
+      ).resolves.toBeUndefined();
+    });
+
+    it('should log when the store fails while nobody waits', async () => {
+      const store = new MemorySessionStore();
+      const serverLog = vi.fn<Log>();
+      const server = new McpServer({
+        serverInfo: basicServerInfo,
+        sessionStore: store,
+        log: serverLog,
+      });
+      const session = await server.initializeSession(
+        basicInitParams,
+        connectionContext,
+      );
+      const { promise, resolve } = Promise.withResolvers<void>();
+      const resumed = server.resumeMessage({
+        ...connectionContext,
+        sessionId: session.id,
+        waitUntilClosed: promise,
+      });
+      await vi.waitFor(() =>
+        expect(serverLog).toHaveBeenCalledWith(
+          'debug',
+          'session found',
+          expect.anything(),
+        ),
+      );
+      vi.spyOn(store, 'pullEvents').mockRejectedValue(new Error('disk full'));
+      vi.spyOn(store, 'set').mockRejectedValue(new Error('disk full'));
+      vi.spyOn(store, 'drop').mockRejectedValue(new Error('disk full'));
+
+      session.subscribeResource('test://resource');
+      resolve();
+      await resumed;
+      server.cleanupInactiveSessions(0);
+
+      await vi.waitFor(() =>
+        expect(
+          serverLog.mock.calls
+            .filter(([level]) => level === 'error')
+            .map(([, message]) => message)
+            .toSorted(),
+        ).toEqual([
+          'failed to drop an inactive session',
+          'failed to record the end of a channel',
+          'failed to save the session',
+        ]),
+      );
+    });
+
+    it('should not start a session that cannot be stored', async () => {
+      const store = new MemorySessionStore();
+      vi.spyOn(store, 'set').mockRejectedValue(new Error('disk full'));
+      const server = new McpServer({
+        serverInfo: basicServerInfo,
+        sessionStore: store,
+      });
+
+      await expect(
+        server.initializeSession(basicInitParams, connectionContext),
+      ).rejects.toThrow('disk full');
     });
   });
 
@@ -1775,7 +1921,9 @@ describe('cl:McpServer', () => {
 
       await resumePromise;
 
-      expect(mockWrite).toHaveBeenCalled();
+      expect(mockWrite.mock.calls).toEqual([
+        [expect.objectContaining({ result: { final: true } })],
+      ]);
     });
 
     it('should handle pull interval when session store lacks push capability', async () => {

@@ -6,6 +6,8 @@
  * @module
  */
 
+import { jsonifyError } from '@coremcp/core';
+
 import { DEFAULT_INACTIVITY_TIMEOUT_MS } from '#constants/defaults';
 
 import { cleanupSessionSubscriptions } from './subscription-manager';
@@ -40,14 +42,14 @@ export function cleanupInactiveSessions(
   context: SessionCleanupContext,
   inactivityTimeoutMs = DEFAULT_INACTIVITY_TIMEOUT_MS,
 ): number {
-  const { activeSessions, subscriptions, sessionStorage, log } = context;
+  const { activeSessions, subscriptions, log } = context;
   const now = Date.now();
   let count = 0;
 
   for (const [sessionId, session] of activeSessions) {
     // get last activity time from session events
-    /* v8 ignore next - Session always records at least one event with recordedAt, fallback is defensive */
-    const lastActivity = session.events.at(-1)?.recordedAt ?? now;
+    const lastEvent = session.events.at(-1);
+    const lastActivity = lastEvent?.recordedAt ?? lastEvent?.occurredAt ?? now;
 
     // check if session has been inactive longer than threshold
     if (now - lastActivity < inactivityTimeoutMs) {
@@ -56,9 +58,10 @@ export function cleanupInactiveSessions(
 
     // remove from active sessions
     activeSessions.delete(sessionId);
+    session.unwatchStore();
 
     // remove from storage
-    void sessionStorage?.drop(sessionId);
+    void dropStoredSession(sessionId, context);
 
     // unsubscribe from all resources
     cleanupSessionSubscriptions(
@@ -82,4 +85,25 @@ export function cleanupInactiveSessions(
   }
 
   return count;
+}
+
+/**
+ * removes a session from storage, while nobody waits for it
+ * @param sessionId session to remove
+ * @param context server state needed for cleanup operations
+ */
+async function dropStoredSession(
+  sessionId: string,
+  context: SessionCleanupContext,
+): Promise<void> {
+  const { sessionStorage, log } = context;
+
+  try {
+    await sessionStorage?.drop(sessionId);
+  } catch (error) {
+    log?.('error', 'failed to drop an inactive session', {
+      sessionId,
+      error: jsonifyError(error),
+    });
+  }
 }
