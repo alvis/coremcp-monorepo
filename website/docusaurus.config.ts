@@ -31,6 +31,8 @@ const config: Config = {
         explicitSearchResultPath: true,
         searchBarPosition: 'left',
         searchBarShortcutHint: false,
+        // one letter of tolerance finds "register" for "redis"
+        fuzzyMatchingDistance: 0,
       },
     ],
   ],

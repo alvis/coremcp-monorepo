@@ -107,7 +107,7 @@ img {
 mark {
   border-radius: 6px;
   background: var(--sky);
-  color: inherit;
+  color: var(--navy);
 }
 
 /* the one content width, shared by the header, every section and the footer */
