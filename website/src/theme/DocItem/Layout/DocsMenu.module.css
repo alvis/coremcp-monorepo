@@ -8,7 +8,7 @@
   --search-local-hit-shadow: none;
   --search-local-hit-color: var(--navy);
   --search-local-hit-active-color: var(--ink);
-  --search-local-highlight-color: var(--blue);
+  --search-local-highlight-color: var(--orange);
   --search-local-muted-color: var(--steel);
 
   position: sticky;
@@ -112,6 +112,11 @@
 
 .menu :global(.navbar__search [role='option']) {
   border-radius: 14px;
+}
+
+/* orange only reads well behind the chosen result, not as text */
+.menu :global([role='option']):not([class*='cursor']) mark {
+  color: var(--blue);
 }
 
 /* the theme marks search words in the whole article, which includes the menu */

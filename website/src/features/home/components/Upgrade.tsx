@@ -16,10 +16,8 @@ const CLIENT_COUNT = 9;
 /** seconds between one client and the next */
 const CLIENT_DELAY = 0.4;
 
-/** where the clients that speak the newest version stand in the crowd */
-const FIRST_AWAKE = 2;
-const SECOND_AWAKE = 6;
-const AWAKE = new Set([FIRST_AWAKE, SECOND_AWAKE]);
+/** every third client speaks the newest version, starting with the second */
+const AWAKE_EVERY = 3;
 
 const FACTS: Fact[] = [
   {
@@ -51,11 +49,11 @@ export const Upgrade: FC = () => (
       the others still open a session.
     </Intro>
     <div
-      aria-label="Nine clients. Two are awake, seven are asleep."
+      aria-label="Nine clients. Three are awake, six are asleep."
       className={styles.crowd}
       role="img">
       {Array.from({ length: CLIENT_COUNT }, (_, position) => {
-        const isAwake = AWAKE.has(position);
+        const isAwake = position % AWAKE_EVERY === 1;
 
         return (
           <Character
@@ -79,8 +77,8 @@ export const Upgrade: FC = () => (
       <path d="M4 8Q80 2 160 8T320 9T480 7T640 9T800 7T960 9T1120 7T1236 9" />
     </svg>
     <p className={styles.source}>
-      We looked at nine popular clients on 25 December 2026. Two of them use the
-      July 2026 version by default.{' '}
+      We looked at nine popular clients on 25 December 2026. Three of them use
+      the July 2026 version.{' '}
       <Link to="/docs/reference/protocol-versions#which-clients-followed">
         See which ones
       </Link>
