@@ -139,6 +139,8 @@ function createMcpGetHandler(
       validateAcceptHeader(request, ['text/event-stream']);
       // NOTE: GET requests don't have a body, so no Content-Type validation needed
       validateProtocolVersion(context.protocolVersion);
+      // an unknown session would leave the client with a stream that stays silent
+      await mcpServer.validateSession(context);
 
       if (closing.aborted) {
         // nothing would end the stream any more

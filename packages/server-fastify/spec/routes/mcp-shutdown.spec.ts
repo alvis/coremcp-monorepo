@@ -203,6 +203,19 @@ describe('fn:registerMcpRoutes / shutdown', () => {
     expect(content).toContain('"id":2');
   });
 
+  it('should open no stream for a session it does not know', async () => {
+    const { app } = await start();
+
+    const { statusCode } = await app.inject({
+      method: 'GET',
+      url: '/mcp',
+      headers: { 'accept': 'text/event-stream', 'mcp-session-id': 'unknown' },
+    });
+    await app.close();
+
+    expect(statusCode).toBe(404);
+  });
+
   it('should open no stream for a client that left', async () => {
     const { app, server, send } = await start();
     const resumeMessage = vi.spyOn(server, 'resumeMessage');
