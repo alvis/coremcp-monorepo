@@ -1,5 +1,5 @@
 import Fastify from 'fastify';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   extractConnectionContext,
@@ -127,6 +127,29 @@ describe('fn:extractConnectionContext', () => {
     expect(result).toEqual(expected);
 
     await fastify.close();
+  });
+
+  it('should write nothing after the response has ended', async () => {
+    const fastify = Fastify();
+    const write = vi.fn();
+    fastify.get('/test', async (request, reply) => {
+      const context = await extractConnectionContext(
+        request,
+        reply,
+        async () => undefined,
+      );
+      reply.hijack();
+      reply.raw.end('end');
+      reply.raw.write = write;
+
+      await context.write({ jsonrpc: '2.0', id: 1, result: {} });
+    });
+
+    const response = await fastify.inject('/test');
+    await fastify.close();
+
+    expect(response.payload).toBe('end');
+    expect(write).not.toHaveBeenCalled();
   });
 
   it('should have a working write function', async () => {

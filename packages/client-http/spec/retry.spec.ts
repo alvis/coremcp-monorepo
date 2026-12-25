@@ -252,6 +252,37 @@ describe('fn:retry', () => {
     ]);
   });
 
+  it('should leave no timer behind when aborted between attempts', async () => {
+    const abortController = new AbortController();
+    const mockFn = vi.fn().mockRejectedValue(new Error('test error'));
+    const promise = expect(
+      retry(mockFn, { abortSignal: abortController.signal, retryDelay: 5000 }),
+    ).rejects.toThrow('aborted');
+    await vi.advanceTimersByTimeAsync(1);
+    const timersWaiting = vi.getTimerCount();
+
+    abortController.abort();
+    await promise;
+
+    expect(timersWaiting).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('should wait when the delay is longer than a timer supports', async () => {
+    const abortController = new AbortController();
+    const setTimer = vi.spyOn(globalThis, 'setTimeout');
+    const mockFn = vi.fn().mockRejectedValue(new Error('test error'));
+    const promise = expect(
+      retry(mockFn, { abortSignal: abortController.signal, retryDelay: 3e9 }),
+    ).rejects.toThrow('aborted');
+    await vi.advanceTimersByTimeAsync(1);
+
+    abortController.abort();
+    await promise;
+
+    expect(setTimer).toHaveBeenCalledWith(expect.anything(), 2 ** 31 - 1);
+  });
+
   it('should stop retrying if maxTimeout is reached', async () => {
     // WORKAROUND: intentionally set the real timer due to a bug in vitest that AbortSignal.timeout is not mocked
     // see https://github.com/vitest-dev/vitest/issues/3088

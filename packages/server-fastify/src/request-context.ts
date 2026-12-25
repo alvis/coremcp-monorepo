@@ -93,8 +93,9 @@ export async function extractConnectionContext(
       // SSE format requires "data: <json>\n\n" for each message
 
       // check if the channel is still writable to avoid error thrown in case it is disconnected
-      reply.raw.writable &&
+      if (reply.raw.writable && !reply.raw.writableEnded) {
         reply.raw.write(`data: ${JSON.stringify(message)}\n\n`);
+      }
     },
   };
 }

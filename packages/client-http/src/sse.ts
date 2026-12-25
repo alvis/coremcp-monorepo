@@ -1,6 +1,6 @@
 import { jsonifyError } from '@coremcp/core';
 
-import { NonRetryableError, retry } from '#retry';
+import { backOff, NonRetryableError, retry } from '#retry';
 
 import type { OnMessage } from '@coremcp/client/connector';
 import type { Log } from '@coremcp/core';
@@ -12,6 +12,8 @@ export type GetStream = (params: {
   attempt: number;
   /** optional last event ID for resuming streams */
   lastEventId?: string;
+  /** aborted once the stream is no longer wanted */
+  abortSignal: AbortSignal;
 }) => Promise<ReadableStream | null>;
 
 /** parsed Server-Sent Events data structure */
@@ -59,6 +61,7 @@ export const DEFAULT_SSE_MAX_RETRIES = Infinity; // keep retrying until explicit
  * @param params.getStream function to obtain readable stream for processing
  * @param params.onMessage callback function for processing messages
  * @param params.abortSignal external abort signal to stop reconnect loop
+ * @param params.isPersistent whether to reconnect when the server ends the stream
  * @param params.log optional logging function
  * @param params.maxDelayMs maximum backoff delay in milliseconds
  * @param params.maxRetries maximum consecutive reconnect attempts
@@ -69,17 +72,17 @@ export async function handleStream(params: {
   onMessage: OnMessage;
   /** external abort signal to stop the reconnect loop */
   abortSignal?: AbortSignal;
+  /** whether to reconnect when the server ends the stream, false by default */
+  isPersistent?: boolean;
   log?: Log;
   /** maximum backoff delay (ms) */
   maxDelayMs?: number;
   /** maximum number of consecutive reconnect attempts before giving up; default Infinity */
   maxRetries?: number;
 }): Promise<void> {
-  const { getStream, onMessage, abortSignal, log } = params;
-  const {
-    maxDelayMs = DEFAULT_MAX_DELAY_MS,
-    maxRetries = DEFAULT_SSE_MAX_RETRIES,
-  } = params;
+  const { getStream, onMessage, abortSignal, isPersistent, log } = params;
+  const { maxDelayMs = DEFAULT_MAX_DELAY_MS } = params;
+  const { maxRetries = DEFAULT_SSE_MAX_RETRIES } = params;
 
   log?.('info', 'Starting SSE stream handler', { maxDelayMs, maxRetries });
 
@@ -89,28 +92,38 @@ export async function handleStream(params: {
     async ({ attempt, abortSignal }) => {
       const { lastEventId } = metadata;
 
-      if (abortSignal.aborted) {
-        throw new Error('Aborted');
-      }
-
       // Try to get a new stream
-      const stream = await getStream({ attempt, lastEventId });
+      const stream = await getStream({ attempt, lastEventId, abortSignal });
 
       if (!stream) {
         throw new NonRetryableError('Stop reconnect as null stream returned');
       }
 
       // Process the new stream &  Update current metadata for next iteration
-      metadata = await processSSEStream({ stream, metadata, onMessage, log });
+      await processSSEStream({
+        stream,
+        metadata,
+        onMessage,
+        onProgress: (progress) => (metadata = progress),
+        abortSignal,
+        log,
+      });
+
+      if (isPersistent) {
+        // a server ends its streams when it stops, and may be back soon
+        throw new Error('Stream ended by the server');
+      }
     },
     {
       name: 'SSE Stream',
       maxRetries,
+      retryDelay: (meta) =>
+        Math.max(metadata.serverRetryMs ?? 0, backOff(meta)),
       abortSignal,
       log,
-      onRetry: (meta) => {
+      onRetry: ({ attempt }) => {
         log?.('info', 'Attempting reconnection', {
-          attempt: meta.attempt,
+          attempt,
           maxRetries,
           lastEventId: metadata.lastEventId,
           serverRetryMs: metadata.serverRetryMs,
@@ -138,6 +151,8 @@ export async function handleStream(params: {
  * @param params.stream the ReadableStream to process
  * @param params.metadata current stream metadata
  * @param params.onMessage callback for processed messages
+ * @param params.onProgress called after every event, so that nothing is lost when the stream breaks
+ * @param params.abortSignal closes the stream once aborted
  * @param params.log optional logger
  * @returns final metadata when stream ends or errors
  */
@@ -145,15 +160,20 @@ export async function processSSEStream(params: {
   stream: ReadableStream;
   metadata: StreamMetadata;
   onMessage: OnMessage;
+  onProgress?: (metadata: StreamMetadata) => void;
+  abortSignal?: AbortSignal;
   log?: Log;
 }): Promise<StreamMetadata> {
-  const { stream, metadata, onMessage, log } = params;
+  const { stream, metadata, onMessage, onProgress, abortSignal, log } = params;
 
   log?.('debug', 'Processing SSE stream', {
     hasLastEventId: !!metadata.lastEventId,
   });
 
-  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  // without the signal, the connection would stay open after a disconnect
+  const reader = stream
+    .pipeThrough(new TextDecoderStream(), { signal: abortSignal })
+    .getReader();
 
   let buffer = '';
   let currentMetadata = { ...metadata };
@@ -186,11 +206,12 @@ export async function processSSEStream(params: {
           log,
         });
         currentMetadata = result.metadata;
+        onProgress?.(currentMetadata);
       }
     }
   } catch (error) {
-    // handle network or reader errors
-    log?.('warn', 'Stream read error', {
+    // handle network or reader errors, or a stream closed on purpose
+    log?.(abortSignal?.aborted ? 'debug' : 'warn', 'Stream read error', {
       error: error instanceof Error ? error.message : String(error),
       eventCount: currentMetadata.eventCount,
       lastEventId: currentMetadata.lastEventId,
