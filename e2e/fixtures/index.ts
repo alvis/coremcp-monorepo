@@ -154,7 +154,7 @@ export async function spawnHttpServer(
  * Find a free port by binding to port 0 and reading the assigned port
  * @returns a port number that was available at the time of the check
  */
-async function getAvailablePort(): Promise<number> {
+export async function getAvailablePort(): Promise<number> {
   const server = createServer();
 
   return new Promise((resolve) => {
