@@ -231,7 +231,9 @@ export class HttpMcpConnector extends McpConnector {
   protected async [disconnect](): Promise<void> {
     // 1. abort SSE streams first to stop reconnection attempts
     if (this.#abortController) {
-      this.#abortController.abort();
+      this.#abortController.abort(
+        new Error(`Disconnected from ${this.info.name}`),
+      );
       this.#abortController = undefined;
     }
     this.#markIntroduced?.();
@@ -272,7 +274,7 @@ export class HttpMcpConnector extends McpConnector {
       return;
     }
 
-    if ('method' in message && message.id !== undefined) {
+    if (isRequest(message)) {
       // requests travel on connections of their own, so one sent right away
       // could arrive before the server knows the client is initialized, or
       // before it can send notifications and requests of its own
@@ -303,8 +305,9 @@ export class HttpMcpConnector extends McpConnector {
     const response = await this.#checkAuthorization(
       await this.#makeHttpRequest(message, {
         headers: (token) => this.#buildRequestHeaders(token),
-        // an answer that arrives later could reach the next connection
-        signal: this.#abortController?.signal,
+        // an answer that arrives later could reach the next connection, while
+        // other messages are still worth delivering
+        signal: isRequest(message) ? this.#abortController?.signal : undefined,
       }),
     );
 
@@ -594,5 +597,13 @@ export class HttpMcpConnector extends McpConnector {
     void streamPromise.then(streamOpened.resolve, streamOpened.resolve);
     this.#streamHandlers.push(streamPromise);
   }
+}
+
+/**
+ * tells whether the server has to answer a message
+ * @param message message to send
+ */
+function isRequest(message: JsonRpcMessage): boolean {
+  return 'method' in message && message.id !== undefined;
 }
 /* eslint-enable max-lines, jsdoc/require-param-description, jsdoc/require-returns */

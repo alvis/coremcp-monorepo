@@ -272,7 +272,9 @@ describe('cl:HttpMcpConnector / event stream', () => {
     await connector.connect();
     const { promise, resolve } = Promise.withResolvers<void>();
     receive.mockReturnValue(promise);
-    const pending = expect(connector.callTool('test')).rejects.toThrow();
+    const pending = expect(connector.callTool('test')).rejects.toThrow(
+      'Disconnected from test',
+    );
     await vi.waitFor(() =>
       expect(receive).toHaveBeenCalledWith('tools/call', expect.anything()),
     );
@@ -283,6 +285,20 @@ describe('cl:HttpMcpConnector / event stream', () => {
     await pending;
 
     expect(signal?.aborted).toBe(true);
+  });
+
+  it('should still deliver a notification when disconnecting', async () => {
+    openStream.mockImplementation(async () => respondWithStream());
+    const connector = createConnector();
+    await connector.connect();
+    await connector.callTool('test');
+
+    const delivery = connector.sendNotification('notifications/cancelled');
+    const disconnection = connector.disconnect();
+    await delivery;
+    await disconnection;
+
+    expect(receive).toHaveBeenCalledWith('notifications/cancelled', undefined);
   });
 
   it('should survive disconnecting as soon as it is connected', async () => {
