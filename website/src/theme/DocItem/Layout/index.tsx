@@ -13,12 +13,13 @@ import { Edge } from '@site/src/components/primitives/Edge';
 
 import styles from './DocItemLayout.module.css';
 import { DocsMenu } from './DocsMenu';
+import { OnThisPage } from './OnThisPage';
 
 import type { Props } from '@theme/DocItem/Layout';
 import type { ReactNode } from 'react';
 
 /**
- * lays out a page of the docs: a band with its title, then the menu beside the article
+ * lays out a page of the docs: a band with its title, then the article between the menu and its own headings
  * @param props the props of the original component
  * @param props.children the article written in Markdown
  * @returns the page
@@ -49,6 +50,7 @@ export default function DocItemLayout({ children }: Props): ReactNode {
             </div>
             <DocItemPaginator />
           </div>
+          <OnThisPage />
         </div>
       </article>
       <Edge name="creamToInk" />

@@ -20,7 +20,7 @@ const GUIDES = [
   },
   {
     title: 'Handlers and events',
-    text: 'All 16 server methods, all 9 client events, and what each one is told.',
+    text: 'Every hook: 16 server methods, 9 client events, and what each one is told.',
     to: '/docs/guides/handlers-and-events',
   },
   {

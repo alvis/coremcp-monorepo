@@ -37,6 +37,8 @@
   --orange: #fe9a22;
   --yellow: #f2b41b;
   --focus: var(--blue);
+  --page-width: 1360px;
+  --gutter: clamp(20px, 4.2vw, 60px);
   --mono: 'Ioskeley Mono', ui-monospace, Menlo, Consolas, monospace;
 
   --ifm-font-family-base: var(--mono);
@@ -54,9 +56,17 @@
   --docusaurus-highlighted-code-line-bg: rgb(169 202 230 / 16%);
 }
 
+/* the docs need room for three columns */
+.docs-wrapper {
+  --page-width: 1480px;
+}
+
 /* --- BASE --- */
 html {
   font-weight: 500;
+
+  /* keeps a heading that a link leads to clear of the bar at the top */
+  scroll-padding-top: 90px;
 }
 
 .main-wrapper {
@@ -114,9 +124,9 @@ mark {
 .page-width {
   position: relative;
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 0 clamp(20px, 4.2vw, 60px);
+  padding: 0 var(--gutter);
 }
 
 /* --- CODE --- */

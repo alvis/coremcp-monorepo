@@ -15,6 +15,7 @@ A visitor should leave the homepage knowing three things:
 Rules for claims:
 
 - Back every number with a test run or with the code, and put the date of the run next to it. The demo replays recorded calls from `website/src/features/home/data/recordings.json`.
+- The count of clients on the homepage and the table on the protocol versions page go together. Check them again, and update the date in both, before each larger change to the site.
 - Compare kinds of tools, such as a pass-through proxy. Never attack a named project.
 - Say who should pick something else. The "You may not need it" section stays.
 
@@ -58,12 +59,18 @@ Ioskeley Mono is used everywhere, in weights 400, 500, 700 and 900. The files in
 
 - Grainy printed illustrations with thick ink outlines, in the palette above.
 - The Core MCP character is the logo with eyes. Each client version has its own character, and its shape and color never change.
-- The eyes are drawn by the page over the picture so that they can blink. Any picture used with `Character` must leave them out.
+- The eyes are drawn by the page over the picture so that they can blink. Any picture used with `Character` must leave them out, and needs a tiny copy in `website/src/assets/placeholders/`, so that the eyes never show without a body.
 - Decorative pictures have an empty `alt`. A picture that carries meaning describes it.
 
 ### Edges between sections
 
 Sections never meet at a straight line. A drawn landscape joins them: hills, clouds, waves, mountains, dunes, a town or a forest. `Edge` holds one picture for each pair of colors. A new pair needs a new picture whose top and bottom rows are exactly the two section colors.
+
+### Finding your way
+
+- The navigation lies over the picture at the top. Further down it follows as a slim bar with a rounded ink outline, so that it never draws a straight line across the page.
+- On a wide screen the docs menu and the headings of the page stay in view on both sides of the text.
+- On a phone the text of a docs page starts on the first screen. The picture is left out, and the other pages wait behind one button.
 
 ### Motion
 

@@ -1,0 +1,53 @@
+.nav {
+  position: sticky;
+  top: 94px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+}
+
+.title {
+  margin-bottom: 8px;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 1.14;
+}
+
+.link {
+  display: block;
+  padding: 7px 0;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+
+.active {
+  color: var(--blue);
+  font-weight: 900;
+}
+
+/* the outline of a link would be cut off by the scrolling list */
+.link:focus-visible {
+  border-radius: 8px;
+  outline-offset: -4px;
+}
+
+.items code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+@media (max-width: 1300px) {
+  .nav {
+    display: none;
+  }
+}

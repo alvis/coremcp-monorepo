@@ -49,6 +49,8 @@ const config: Config = {
   themeConfig: {
     image: 'img/social-card.jpg',
     colorMode: { defaultMode: 'light', disableSwitch: true },
+    // the list of headings measures a fixed bar otherwise, which this site draws itself
+    navbar: { hideOnScroll: true },
     prism: { theme: codeTheme, additionalLanguages: ['bash'] },
   } satisfies Preset.ThemeConfig,
 };

@@ -1,13 +1,13 @@
 .header {
-  /* the band reaches both edges, and its content lines up with .page-width */
-  --gutter: clamp(20px, 4.2vw, 60px);
-
   display: grid;
   grid-template-rows: auto auto 1fr;
   grid-template-columns: minmax(0, 1fr) 400px;
   column-gap: 60px;
   align-items: start;
-  padding: 118px max(var(--gutter), 50% - 680px + var(--gutter)) 14px;
+
+  /* the band reaches both edges, and its content lines up with .page-width */
+  padding: 118px max(var(--gutter), 50% - var(--page-width) / 2 + var(--gutter))
+    14px;
   background: var(--navy);
   color: var(--cream);
 }
@@ -47,15 +47,15 @@
 }
 
 .body {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 30px 70px;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 860px) 200px;
+  gap: 30px clamp(36px, 3.6vw, 64px);
+  align-items: start;
   padding-top: 26px;
   padding-bottom: 30px;
 }
 
 .main {
-  flex: 999 1 560px;
   min-width: 0;
 }
 
@@ -176,26 +176,28 @@
   content: none;
 }
 
+@media (max-width: 1300px) {
+  .body {
+    grid-template-columns: 240px minmax(0, 860px);
+  }
+}
+
 @media (max-width: 900px) {
   .header {
     grid-template-rows: none;
     grid-template-columns: minmax(0, 1fr);
     padding-top: 94px;
+    padding-bottom: 24px;
   }
 
+  /* the text of the page comes first on a phone */
   .header img {
-    grid-row: auto;
-    grid-column: 1;
-    width: 270px;
-    margin-top: 20px;
+    display: none;
   }
 
   .body {
-    gap: 44px;
-  }
-
-  .main {
-    flex-basis: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
 
   .main :global(.pagination-nav__link) {
