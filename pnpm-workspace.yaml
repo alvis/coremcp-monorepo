@@ -1,6 +1,7 @@
 packages:
   - e2e
   - packages/*
+  - website
 
 catalogs:
   lint:
@@ -9,6 +10,7 @@ catalogs:
     '@presetter/preset-esm': ^10.0.0
     '@presetter/preset-monorepo': ^10.0.0
     '@presetter/preset-node': ^10.0.0
+    '@presetter/preset-react': ^10.0.0
     '@types/node': ^24.0.0
     '@typescript/native': npm:typescript@^7.0.0
     presetter: ^10.0.0
@@ -22,5 +24,7 @@ catalogs:
     ajv: ^8.0.0
 
 allowBuilds:
+  '@swc/core': false
+  core-js: false
   esbuild: true
   unrs-resolver: true

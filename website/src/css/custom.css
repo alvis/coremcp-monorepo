@@ -1,0 +1,277 @@
+/* --- FONT --- */
+@font-face {
+  font-family: 'Ioskeley Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/ioskeley-mono-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Ioskeley Mono';
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/ioskeley-mono-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Ioskeley Mono';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/ioskeley-mono-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Ioskeley Mono';
+  font-weight: 900;
+  font-display: swap;
+  src: url('./fonts/ioskeley-mono-900.woff2') format('woff2');
+}
+
+/* --- TOKENS --- */
+:root {
+  --ink: #0c182b;
+  --navy: #142844;
+  --blue: #2b609e;
+  --steel: #406f97;
+  --mist: #8fb0cc;
+  --sky: #a9cae6;
+  --cream: #f6ecd6;
+  --white: #fffaf0;
+  --orange: #fe9a22;
+  --yellow: #f2b41b;
+  --focus: var(--blue);
+  --mono: 'Ioskeley Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --ifm-font-family-base: var(--mono);
+  --ifm-font-family-monospace: var(--mono);
+  --ifm-font-size-base: 18px;
+  --ifm-line-height-base: 1.62;
+  --ifm-color-primary: var(--blue);
+  --ifm-background-color: var(--cream);
+  --ifm-font-color-base: var(--navy);
+  --ifm-heading-color: inherit;
+  --ifm-heading-font-weight: 900;
+  --ifm-link-color: inherit;
+  --ifm-link-hover-color: inherit;
+  --ifm-link-decoration: underline;
+  --docusaurus-highlighted-code-line-bg: rgb(169 202 230 / 16%);
+}
+
+/* --- BASE --- */
+html {
+  font-weight: 500;
+}
+
+.main-wrapper {
+  overflow-x: clip;
+}
+
+/* `:where` keeps these weaker than any component class, whatever the load order */
+:where(.main-wrapper) :is(h1, h2, h3, p, ul, ol, figure) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.main-wrapper) :is(ul, ol) {
+  list-style: none;
+}
+
+:where(.main-wrapper) :is(h1, h2) {
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+:where(.main-wrapper) h2 {
+  font-size: clamp(38px, 4.75vw, 68px);
+}
+
+:where(.main-wrapper) h3 {
+  font-size: clamp(22px, 1.9vw, 28px);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 1.14;
+}
+
+:where(.main-wrapper) p {
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+}
+
+:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 4px;
+}
+
+mark {
+  border-radius: 6px;
+  background: var(--sky);
+  color: inherit;
+}
+
+/* the one content width, shared by the header, every section and the footer */
+.page-width {
+  position: relative;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4.2vw, 60px);
+}
+
+/* --- CODE --- */
+.theme-code-block {
+  --focus: var(--orange);
+
+  margin: 0;
+  border-radius: 30px;
+  box-shadow: none;
+  background: var(--ink);
+  color: var(--cream);
+  overflow: clip;
+}
+
+/* the rounded frame cuts off anything outside it, so the outline goes inside */
+.theme-code-block pre:focus-visible {
+  border-radius: 30px;
+  outline-offset: -4px;
+}
+
+:where(.theme-code-block) pre {
+  border-radius: 0;
+  background: none;
+  font: 500 15px/1.5 var(--mono);
+  tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--steel) transparent;
+}
+
+:where(.theme-code-block) pre code {
+  padding: 28px 34px;
+  font: inherit;
+}
+
+/* the file name above a sample */
+.theme-code-block [class*='codeBlockTitle'] {
+  border: 0;
+  padding: 13px 34px;
+  background: var(--navy);
+  color: var(--sky);
+  font: 700 15px/1.2 var(--mono);
+}
+
+.theme-code-block [class*='codeBlockTitle'] + div pre code {
+  padding-top: 22px;
+}
+
+.theme-code-block [class*='buttonGroup'] {
+  top: 12px;
+  right: 12px;
+}
+
+.theme-code-block [class*='buttonGroup'] button {
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--steel);
+  border-radius: 14px;
+  background: var(--navy);
+  color: var(--cream);
+}
+
+/* with a title there is room for the buttons beside it, so they can stay in view */
+.theme-code-block [class*='codeBlockTitle'] + div [class*='buttonGroup'] {
+  top: -44px;
+}
+
+.theme-code-block
+  [class*='codeBlockTitle']
+  + div
+  [class*='buttonGroup']
+  button {
+  border: 0;
+  background: none;
+  opacity: 1;
+}
+
+.theme-code-block [class*='codeBlockTitle'] + div button:hover {
+  color: var(--orange);
+}
+
+/* --- SEARCH PAGE --- */
+/* the search plugin draws this page and offers no component to replace */
+html[class*='docusaurus-search-local'] .container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 132px 20px 80px;
+}
+
+html[class*='docusaurus-search-local'] h1 {
+  margin-bottom: 26px;
+  font-size: clamp(36px, 4vw, 56px);
+}
+
+html[class*='docusaurus-search-local'] input {
+  height: 60px;
+  margin-bottom: 22px;
+  padding: 0 22px;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--ink);
+  font: 500 18px/1 var(--mono);
+}
+
+html[class*='docusaurus-search-local'] article {
+  margin-top: 18px;
+  padding: 20px 28px 22px;
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  background: var(--white);
+}
+
+html[class*='docusaurus-search-local'] article h2 {
+  font-size: 23px;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+
+html[class*='docusaurus-search-local'] article p {
+  margin-top: 8px;
+  color: var(--navy);
+  font-size: 16px;
+  font-style: normal;
+}
+
+/* --- SMALL SCREENS --- */
+@media (max-width: 900px) {
+  .theme-code-block {
+    border-radius: 24px;
+  }
+
+  :where(.theme-code-block) pre {
+    font-size: 13px;
+  }
+
+  :where(.theme-code-block) pre code {
+    padding: 24px 20px;
+  }
+
+  .theme-code-block [class*='codeBlockTitle'] {
+    padding: 12px 20px;
+  }
+
+  .theme-code-block [class*='codeBlockTitle'] + div pre code {
+    padding-top: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

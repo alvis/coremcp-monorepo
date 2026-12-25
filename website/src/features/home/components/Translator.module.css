@@ -1,0 +1,274 @@
+.translator {
+  --focus: var(--orange);
+
+  background: var(--navy);
+  color: var(--cream);
+}
+
+.board {
+  margin-top: 40px;
+  border: 5px solid var(--ink);
+  border-radius: 40px;
+  background: var(--blue);
+  overflow: clip;
+}
+
+.pickers {
+  --focus: var(--blue);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr);
+  align-items: end;
+  padding: 34px 40px 0;
+  border-bottom: 5px solid var(--ink);
+  background: var(--sky);
+  color: var(--navy);
+}
+
+.middle {
+  z-index: 2;
+  width: 200px;
+  margin: 0 auto -26px;
+}
+
+.pickers .label {
+  margin-bottom: 14px;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+}
+
+.right {
+  text-align: right;
+}
+
+.versions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.version {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: -5px;
+  padding: 14px 4px 0;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: none;
+  color: var(--navy);
+  font: 700 13.5px/1.2 var(--mono);
+  letter-spacing: -0.03em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.version > :first-child {
+  width: 100%;
+  max-width: 88px;
+  transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.version:hover > :first-child {
+  transform: translateY(-5px);
+}
+
+.version[aria-pressed='true'] {
+  background: var(--orange);
+  box-shadow: inset 0 0 0 4px var(--ink);
+  color: var(--ink);
+}
+
+.version[aria-pressed='true'] > :first-child {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.name {
+  padding: 9px 0 13px;
+  white-space: nowrap;
+}
+
+.tape {
+  display: grid;
+  gap: 13px;
+  padding: 34px 40px 26px;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr);
+  animation: arrive 0.5s both cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.message {
+  min-width: 0;
+  padding: 14px 22px 16px;
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  background: var(--white);
+  color: var(--navy);
+}
+
+.question {
+  background: var(--yellow);
+}
+
+.message strong {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+.message pre {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: 500 14px/1.42 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.arrow svg {
+  width: 150px;
+  height: 26px;
+}
+
+.arrow path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back svg {
+  transform: scaleX(-1);
+}
+
+.tape .note {
+  max-width: 62em;
+  margin: 0 auto;
+  font-size: 16px;
+  text-align: center;
+}
+
+.score {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px 60px;
+  align-items: end;
+  margin-top: 40px;
+}
+
+.score b {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--orange);
+  font-size: clamp(44px, 5vw, 72px);
+  font-weight: 900;
+  letter-spacing: -0.07em;
+  line-height: 1;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@media (max-width: 900px) {
+  .board {
+    margin: 44px -10px 0;
+    border-radius: 30px;
+  }
+
+  .pickers {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 14px 0;
+  }
+
+  .middle {
+    display: none;
+  }
+
+  .pickers .right {
+    margin-top: 26px;
+    text-align: left;
+  }
+
+  .versions {
+    gap: 2px;
+  }
+
+  .version {
+    padding-top: 12px;
+    border-radius: 14px;
+    font-size: 14px;
+    letter-spacing: -0.04em;
+  }
+
+  .name {
+    width: 5.4ch;
+    padding: 4px 0 12px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .tape {
+    gap: 26px;
+    padding: 26px 14px 28px;
+  }
+
+  .step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .message {
+    padding: 14px 16px 16px;
+    border-radius: 18px;
+  }
+
+  .message pre {
+    font-size: 13px;
+  }
+
+  .arrow {
+    flex-direction: row;
+    font-size: 16px;
+  }
+
+  .arrow svg {
+    width: 44px;
+    height: 22px;
+    transform: rotate(90deg);
+  }
+
+  .back svg {
+    transform: rotate(-90deg);
+  }
+
+  .score {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+}

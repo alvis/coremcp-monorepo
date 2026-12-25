@@ -1,0 +1,71 @@
+.navbar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  color: var(--navy);
+}
+
+.onDark {
+  --focus: var(--orange);
+
+  color: var(--cream);
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 0 34px;
+  padding-top: 26px;
+  font-weight: 700;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+.links a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+}
+
+.links .brand {
+  gap: 12px;
+  margin-right: auto;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+
+.brand img {
+  width: 50px;
+  height: auto;
+}
+
+/* the external link icon that the theme adds */
+.links svg {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .links {
+    padding-top: 16px;
+  }
+
+  .links .wideOnly {
+    display: none;
+  }
+
+  .links .brand {
+    font-size: 22px;
+  }
+
+  .brand img {
+    width: 42px;
+  }
+}

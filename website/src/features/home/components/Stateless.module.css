@@ -1,0 +1,146 @@
+.stateless {
+  background: var(--sky);
+}
+
+.scene {
+  margin-top: 40px;
+  border: 5px solid var(--ink);
+  border-radius: 44px;
+  overflow: clip;
+}
+
+.scene img {
+  width: 100%;
+  height: auto;
+}
+
+.journey {
+  margin: 26px 0 52px;
+  padding: 30px 38px 34px;
+  border: 5px solid var(--ink);
+  border-radius: 40px;
+  background: var(--white);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 30px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.switch button {
+  min-height: 50px;
+  padding: 0 20px;
+  border: 4px solid var(--ink);
+  border-radius: 17px;
+  background: var(--cream);
+  color: var(--ink);
+  font: 700 16px/1.15 var(--mono);
+  letter-spacing: -0.03em;
+  cursor: pointer;
+}
+
+.switch button:hover {
+  background: var(--sky);
+}
+
+.switch button[aria-pressed='true'] {
+  background: var(--orange);
+}
+
+.journey .hops {
+  display: grid;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.hops li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1.5fr);
+  gap: 6px 26px;
+  align-items: center;
+  padding: 13px 24px;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  background: var(--cream);
+  animation: arrive 0.45s both cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.hops .deploy {
+  background: var(--yellow);
+}
+
+.hops strong {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.copy {
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: var(--navy);
+  color: var(--white);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@media (max-width: 900px) {
+  /* a phone shows the middle of the wide picture, large enough to read */
+  .scene {
+    margin: 36px -8px 0;
+    border-width: 4px;
+    border-radius: 26px;
+  }
+
+  .scene img {
+    width: 190%;
+    max-width: none;
+    margin-left: -45%;
+  }
+
+  .journey {
+    margin: 20px -8px 52px;
+    padding: 24px 18px;
+    border-radius: 28px;
+  }
+
+  .switch {
+    width: 100%;
+  }
+
+  .switch button {
+    flex: 1 1 130px;
+    padding: 0 10px;
+  }
+
+  .hops li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 14px 16px;
+  }
+
+  .copy {
+    padding: 4px 12px;
+    font-size: 15px;
+  }
+
+  .text {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,95 @@
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 40px 60px;
+  align-items: end;
+}
+
+.start p {
+  max-width: 32em;
+  margin-top: 24px;
+}
+
+.start img {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  margin-top: 34px;
+
+  /* rounds off the drawn ground, which would otherwise end in a straight line */
+  border-radius: 50% 50% 50% 50% / 0 0 15% 15%;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.samples {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.command {
+  background: var(--navy);
+}
+
+.command pre code {
+  padding-block: 18px;
+}
+
+.guides {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.start + .guides {
+  margin-top: 44px;
+}
+
+.guides a {
+  display: block;
+  height: 100%;
+  padding: 24px 28px 26px;
+  border: 5px solid var(--ink);
+  border-radius: 30px;
+  background: var(--white);
+  text-decoration: none;
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+
+.guides a:hover {
+  background: var(--yellow);
+  transform: translateY(-4px);
+}
+
+.guides h3 {
+  margin-bottom: 8px;
+  font-size: 23px;
+}
+
+.guides p {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .start,
+  .guides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .guides {
+    gap: 14px;
+  }
+
+  .command pre code {
+    white-space: pre-wrap;
+  }
+}

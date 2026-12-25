@@ -1,0 +1,197 @@
+.customize {
+  --focus: var(--orange);
+
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 30px 60px;
+  align-items: center;
+}
+
+.intro p {
+  max-width: 34em;
+  margin-top: 22px;
+}
+
+.intro img {
+  width: min(100%, 560px);
+  height: auto;
+  margin-left: auto;
+}
+
+.examples {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 26px;
+  margin-top: 44px;
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.choices button {
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  min-height: 78px;
+  padding: 12px 24px;
+  border: 4px solid var(--steel);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--cream);
+  font: 500 15px/1.35 var(--mono);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.18s,
+    background 0.15s;
+}
+
+.choices strong {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+.choices button:hover {
+  background: var(--navy);
+  transform: translateX(5px);
+}
+
+.choices button[aria-pressed='true'] {
+  border-color: var(--orange);
+  background: var(--orange);
+  color: var(--ink);
+}
+
+.example {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 578px;
+  border: 4px solid var(--steel);
+  border-radius: 30px;
+  background: var(--navy);
+  overflow: clip;
+}
+
+.example > p {
+  padding: 26px 34px 22px;
+}
+
+.example > div {
+  border-radius: 0;
+}
+
+.example pre {
+  font-size: 16px;
+}
+
+.reach {
+  display: grid;
+  grid-template-columns: 1.5fr 1.15fr 1fr;
+  gap: 40px 56px;
+  margin-top: 60px;
+}
+
+.reach b {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--orange);
+  font-size: clamp(56px, 6vw, 84px);
+  font-weight: 900;
+  letter-spacing: -0.07em;
+  line-height: 0.9;
+}
+
+.reach p {
+  margin-top: 16px;
+}
+
+.reach ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.reach li {
+  padding: 4px 11px;
+  border-radius: 10px;
+  background: var(--navy);
+  color: var(--sky);
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.customize .more {
+  margin-top: 40px;
+}
+
+.more a {
+  font-weight: 700;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+
+@media (max-width: 900px) {
+  .intro,
+  .examples,
+  .reach {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intro img {
+    width: 100%;
+    margin: 10px auto 0;
+  }
+
+  .examples {
+    gap: 16px;
+    margin-top: 30px;
+  }
+
+  .choices {
+    gap: 7px;
+  }
+
+  .choices button {
+    min-height: 50px;
+    padding: 8px 18px;
+    border-radius: 17px;
+  }
+
+  .choices span {
+    display: none;
+  }
+
+  .choices strong {
+    font-size: 17.5px;
+  }
+
+  .example {
+    min-height: 0;
+  }
+
+  .example > p {
+    padding: 20px 20px 18px;
+    font-size: 17px;
+  }
+
+  .example pre {
+    font-size: 13px;
+  }
+
+  .reach {
+    margin-top: 48px;
+  }
+}

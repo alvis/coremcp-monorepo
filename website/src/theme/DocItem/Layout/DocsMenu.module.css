@@ -1,0 +1,141 @@
+.menu {
+  --ifm-navbar-search-input-background-color: var(--white);
+  --ifm-navbar-search-input-color: var(--ink);
+  --ifm-navbar-search-input-placeholder-color: var(--steel);
+  --search-local-modal-background: var(--white);
+  --search-local-modal-shadow: none;
+  --search-local-hit-background: var(--cream);
+  --search-local-hit-shadow: none;
+  --search-local-hit-color: var(--navy);
+  --search-local-hit-active-color: var(--ink);
+  --search-local-highlight-color: var(--orange);
+  --search-local-muted-color: var(--steel);
+
+  display: grid;
+  flex: 1 1 240px;
+  gap: 28px;
+  align-content: start;
+  max-width: 270px;
+}
+
+.groups {
+  display: grid;
+  gap: 28px;
+}
+
+.group {
+  margin-bottom: 8px;
+  padding-left: 18px;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 1.14;
+}
+
+.groups a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 15px;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.groups a:hover {
+  background: var(--sky);
+}
+
+.groups .active,
+.groups .active:hover {
+  background: var(--orange);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* --- SEARCH --- */
+.menu > :first-child {
+  position: relative;
+  z-index: 2;
+}
+
+.menu :global(.navbar__search) {
+  margin: 0;
+}
+
+.menu :global(.navbar__search) > span:has(input) {
+  display: block !important;
+}
+
+.menu :global(.navbar__search-input),
+.menu :global(.navbar__search-input):not(:focus) {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px 0 40px;
+  border: 4px solid var(--ink);
+  border-radius: 17px;
+  color: var(--ink);
+  font: 500 16px/1 var(--mono);
+}
+
+.menu :global(.navbar__search-input):focus {
+  outline: 4px solid var(--focus);
+  outline-offset: 0;
+}
+
+/* the dropdown of search results, which the theme aligns to the right on small screens */
+.menu :global(.navbar__search [role='listbox']) {
+  right: auto !important;
+  left: 0 !important;
+  width: min(560px, 100vw - 40px);
+  max-width: none;
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+}
+
+.menu :global(.navbar__search [role='option']) {
+  border-radius: 14px;
+}
+
+/* the theme marks search words in the whole article, which includes the menu */
+.groups mark {
+  background: none;
+  color: inherit;
+}
+
+/* the keyboard hint does not fit next to the placeholder */
+.menu [class*='searchHintContainer'] {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .menu {
+    flex-basis: 100%;
+    gap: 20px;
+    max-width: none;
+  }
+
+  .groups {
+    gap: 16px;
+  }
+
+  .groups ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .group {
+    margin-bottom: 4px;
+    padding-left: 0;
+    font-size: 17px;
+  }
+
+  .groups a {
+    padding: 8px 14px;
+    background: var(--white);
+    font-size: 15px;
+  }
+}

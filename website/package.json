@@ -1,0 +1,50 @@
+{
+  "name": "coremcp-website",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Documentation website for CoreMCP",
+  "license": "MIT",
+  "scripts": {
+    "audit:design": "node ./scripts/design-audit-cli.mjs",
+    "build": "docusaurus build",
+    "clear": "docusaurus clear",
+    "dev": "docusaurus start",
+    "lint": "run lint --",
+    "prepare": "run prepare",
+    "serve": "docusaurus serve",
+    "start": "docusaurus start",
+    "test": "run test --",
+    "test:lighthouse": "docusaurus build && lhci autorun",
+    "typecheck": "run typecheck --"
+  },
+  "browserslist": [
+    "> 0.5% and supports css-cascade-layers",
+    "not dead",
+    "not and_uc > 0"
+  ],
+  "dependencies": {
+    "@docusaurus/core": "^3.10.2",
+    "@docusaurus/faster": "^3.10.2",
+    "@docusaurus/plugin-content-docs": "^3.10.2",
+    "@docusaurus/preset-classic": "^3.10.2",
+    "@docusaurus/theme-common": "^3.10.2",
+    "@easyops-cn/docusaurus-search-local": "^0.55.3",
+    "@mdx-js/react": "^3.1.1",
+    "clsx": "^2.1.1",
+    "prism-react-renderer": "^2.4.1",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "^3.10.2",
+    "@docusaurus/types": "^3.10.2",
+    "@lhci/cli": "^0.18.0",
+    "@presetter/preset-react": "catalog:project",
+    "@types/react": "^19.0.0",
+    "playwright-core": "^1.59.1",
+    "typescript": "catalog:project"
+  },
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
+  }
+}

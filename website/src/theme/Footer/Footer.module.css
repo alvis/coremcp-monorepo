@@ -1,0 +1,30 @@
+.footer {
+  --focus: var(--orange);
+
+  padding: 10px 0;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 16px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 34px;
+  align-items: center;
+}
+
+.links span {
+  margin-right: auto;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* the external link icon that the theme adds */
+.links svg {
+  display: none;
+}

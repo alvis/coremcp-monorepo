@@ -1,0 +1,59 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  height: max(1080px, calc(64.45vw + 23px));
+  background: var(--sky);
+  overflow: clip;
+}
+
+.copy {
+  padding-top: 108px;
+  text-align: center;
+}
+
+.copy h1 {
+  font-size: clamp(56px, 8.05vw, 124px);
+  letter-spacing: -0.075em;
+  line-height: 0.92;
+}
+
+.copy p {
+  max-width: 41em;
+  margin: 26px auto 0;
+  font-size: clamp(18px, 1.45vw, 21px);
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    height: 1010px;
+  }
+
+  .copy {
+    padding-top: 90px;
+    text-align: left;
+  }
+
+  .copy h1 {
+    font-size: clamp(56px, 18.2vw, 92px);
+    line-height: 0.9;
+  }
+
+  .copy p {
+    margin-top: 20px;
+  }
+
+  .actions {
+    justify-content: flex-start;
+    gap: 14px;
+    margin-top: 22px;
+  }
+}
