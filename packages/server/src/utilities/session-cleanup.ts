@@ -6,6 +6,8 @@
  * @module
  */
 
+import { jsonifyError } from '@coremcp/core';
+
 import { DEFAULT_INACTIVITY_TIMEOUT_MS } from '#constants/defaults';
 
 import { cleanupSessionSubscriptions } from './subscription-manager';
@@ -30,7 +32,7 @@ export interface SessionCleanupContext {
  * cleans up sessions that have been inactive beyond the specified threshold
  *
  * iterates over all active sessions, checking the timestamp of their last event.
- * sessions exceeding the inactivity threshold are removed from the active sessions map,
+ * sessions with an open stream or a running request are kept. others exceeding the inactivity threshold are removed from the active sessions map,
  * dropped from storage, and have their subscriptions cleaned up.
  * @param context server state needed for cleanup operations
  * @param inactivityTimeoutMs milliseconds of inactivity threshold (default: 300000 = 5 minutes)
@@ -40,25 +42,25 @@ export function cleanupInactiveSessions(
   context: SessionCleanupContext,
   inactivityTimeoutMs = DEFAULT_INACTIVITY_TIMEOUT_MS,
 ): number {
-  const { activeSessions, subscriptions, sessionStorage, log } = context;
+  const { activeSessions, subscriptions, log } = context;
   const now = Date.now();
   let count = 0;
 
   for (const [sessionId, session] of activeSessions) {
-    // get last activity time from session events
-    /* v8 ignore next - Session always records at least one event with recordedAt, fallback is defensive */
-    const lastActivity = session.events.at(-1)?.recordedAt ?? now;
+    // the last event may be an old one that another server stored
+    const lastActivity = session.lastActivity ?? now;
 
-    // check if session has been inactive longer than threshold
-    if (now - lastActivity < inactivityTimeoutMs) {
+    // a client that only listens leaves no events
+    if (session.isInUse || now - lastActivity < inactivityTimeoutMs) {
       continue;
     }
 
     // remove from active sessions
     activeSessions.delete(sessionId);
+    session.unwatchStore();
 
     // remove from storage
-    void sessionStorage?.drop(sessionId);
+    void dropStoredSession(sessionId, context);
 
     // unsubscribe from all resources
     cleanupSessionSubscriptions(
@@ -82,4 +84,25 @@ export function cleanupInactiveSessions(
   }
 
   return count;
+}
+
+/**
+ * removes a session from storage, while nobody waits for it
+ * @param sessionId session to remove
+ * @param context server state needed for cleanup operations
+ */
+async function dropStoredSession(
+  sessionId: string,
+  context: SessionCleanupContext,
+): Promise<void> {
+  const { sessionStorage, log } = context;
+
+  try {
+    await sessionStorage?.drop(sessionId);
+  } catch (error) {
+    log?.('error', 'failed to drop an inactive session', {
+      sessionId,
+      error: jsonifyError(error),
+    });
+  }
 }

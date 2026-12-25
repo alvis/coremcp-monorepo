@@ -1,11 +1,17 @@
 import { Session } from '@coremcp/core';
+import { MemorySessionStore } from '@coremcp/core/session/store/memory';
 import { JSONRPC_VERSION } from '@coremcp/protocol';
 
 import { describe, expect, it, vi } from 'vitest';
 
 import { streamSessionNotifications } from '#utilities/notification-stream';
 
-import type { SessionContext, SessionData, SessionStore } from '@coremcp/core';
+import type {
+  Log,
+  SessionContext,
+  SessionData,
+  SessionStore,
+} from '@coremcp/core';
 import type { JsonRpcMessage } from '@coremcp/protocol';
 
 import type { ConnectionContext } from '#types';
@@ -129,6 +135,28 @@ describe('fn:streamSessionNotifications', () => {
     vi.advanceTimersByTime(1000);
 
     expect(syncSpy).toHaveBeenCalled();
+  });
+
+  it('should keep polling after the store has failed', async () => {
+    const session = createTestSession();
+    const syncSpy = vi
+      .spyOn(session, 'sync')
+      .mockRejectedValueOnce(new Error('failed'))
+      .mockResolvedValue([]);
+    const log = vi.fn<Log>();
+    const sessionStorage = new MemorySessionStore();
+    sessionStorage.capabilities.push = false;
+
+    streamSessionNotifications({
+      session,
+      context: createTestContext(),
+      sessionStorage,
+      log,
+    });
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(log).toHaveBeenCalledOnce();
+    expect(syncSpy.mock.calls.length).toBeGreaterThan(1);
   });
 
   it('should not set up polling for push stores', () => {

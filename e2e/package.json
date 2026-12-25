@@ -43,6 +43,7 @@
     "@coremcp/server": "workspace:*",
     "@coremcp/server-fastify": "workspace:*",
     "@coremcp/server-stdio": "workspace:*",
+    "@coremcp/session-local": "workspace:*",
     "@modelcontextprotocol/server-everything": "2026.1.26",
     "@modelcontextprotocol/server-everything-stateless": "npm:@modelcontextprotocol/server-everything@2.5.0",
     "tsx": "catalog:test",

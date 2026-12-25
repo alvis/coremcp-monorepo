@@ -1,4 +1,4 @@
-import { SessionStore } from '..';
+import { appendEvents, SessionStore } from '..';
 
 import type { SessionStoreOptions } from '..';
 
@@ -106,17 +106,13 @@ export class MemorySessionStore extends SessionStore {
       this.#addToOrder(sessionId);
     }
 
-    const now = Date.now();
-    const dataWithRecordedAt = {
-      ...data,
-      events: data.events.map((event) => ({
-        recordedAt: now,
-        ...event,
-      })),
-    };
-
     // add or update the session
-    this.#sessions.set(sessionId, dataWithRecordedAt);
+    const { events, newEvents } = appendEvents(
+      existingSession?.events ?? [],
+      data.events,
+    );
+    this.#sessions.set(sessionId, { ...data, events });
+    this.#notifyListeners(sessionId, newEvents);
 
     // cleanup excess sessions if needed
     this.#cleanup();
@@ -179,16 +175,12 @@ export class MemorySessionStore extends SessionStore {
       return [];
     }
 
-    // sort events by timestamp and filter events after lastEventId
-    const events = [...sessionData.events].sort(
-      (a, b) => a.occurredAt - b.occurredAt,
-    );
-
+    const { events } = sessionData;
     const lastEventIndex = events.findIndex(
       (event) => event.id === lastEventId,
     );
 
-    return lastEventIndex === -1 ? events : events.slice(lastEventIndex + 1);
+    return events.slice(lastEventIndex + 1);
   }
 
   /**
@@ -210,41 +202,14 @@ export class MemorySessionStore extends SessionStore {
       return [];
     }
 
-    const existingIds = new Set(sessionData.events.map(({ id }) => id));
-    const uniqueIncoming = events.filter(({ id }) => !existingIds.has(id));
-    if (uniqueIncoming.length === 0) {
-      return [];
-    }
-
-    const recordedAt = Date.now();
-    const merged = [
-      ...sessionData.events,
-      ...uniqueIncoming.map((event) => ({ recordedAt, ...event })),
-    ].toSorted(
-      (a, b) => a.occurredAt - b.occurredAt || a.recordedAt - b.recordedAt,
+    const { events: allEvents, newEvents } = appendEvents(
+      sessionData.events,
+      events,
     );
+    this.#sessions.set(sessionId, { ...sessionData, events: allEvents });
+    this.#notifyListeners(sessionId, newEvents);
 
-    const updated = { ...sessionData, events: merged };
-    this.#sessions.set(sessionId, updated);
-
-    const changeset = uniqueIncoming.toSorted(
-      (a, b) => a.occurredAt - b.occurredAt,
-    );
-
-    const listeners = this.#listeners.get(sessionId);
-    if (listeners?.size) {
-      for (const event of changeset) {
-        for (const listener of listeners) {
-          try {
-            listener(event);
-          } catch {
-            // ignore listener errors to avoid breaking store
-          }
-        }
-      }
-    }
-
-    return changeset;
+    return newEvents;
   }
 
   /**
@@ -268,6 +233,23 @@ export class MemorySessionStore extends SessionStore {
         this.#listeners.delete(sessionId);
       }
     };
+  }
+
+  /**
+   * tells listeners about new events
+   * @param sessionId session the events belong to
+   * @param events new events
+   */
+  #notifyListeners(sessionId: string, events: SessionEvent[]): void {
+    for (const event of events) {
+      for (const listener of this.#listeners.get(sessionId) ?? []) {
+        try {
+          listener(event);
+        } catch {
+          // ignore listener errors to avoid breaking store
+        }
+      }
+    }
   }
 
   /**

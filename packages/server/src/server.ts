@@ -23,6 +23,7 @@ import {
   replayUndeliveredEvents,
   streamSessionNotifications,
   validateSessionExists,
+  openNewSession,
   resumeSession,
   subscribeToResource,
   unsubscribeFromResource,
@@ -67,6 +68,8 @@ export class McpServer {
   #subscriptions: SubscriptionMap = new Map();
   /** active sessions map for broadcasting notifications */
   #activeSessions = new Map<string, Session>();
+  /** sessions being loaded, each settles once it is active or failed to load */
+  readonly #upcomingSessions = new Map<string, Promise<void>>();
   /** custom session ID generator function */
   #sessionIdGenerator?: () => string;
   /** answers requests that belong to no session */
@@ -157,10 +160,11 @@ export class McpServer {
     });
 
     // store the new session to the store
-    void this.#sessionStorage?.set(data);
+    await this.#sessionStorage?.set(data);
 
     const session = new Session(data, {
       store: this.#sessionStorage,
+      log: this.#log,
       hooks: {
         // subscription management //
         onSubscribe: async (uri) =>
@@ -169,10 +173,7 @@ export class McpServer {
           unsubscribeFromResource(this.#subscriptions, uri, data.id),
       },
     });
-    this.#sessionStorage?.subscribe(session.id, async (event) =>
-      // actively add event to the session if it supports push notification
-      session.addEvent(event, { skipSave: true }),
-    );
+    await openNewSession(session, context.channelId, this.#sessionStorage);
 
     // add previously registered subscriptions
     /* istanbul ignore next */
@@ -182,12 +183,6 @@ export class McpServer {
 
     // track active session for broadcasting
     this.#activeSessions.set(session.id, session);
-
-    // upsert the session
-    await session.addEvent({
-      type: 'channel-started',
-      channelId: context.channelId,
-    });
 
     this.#log?.('info', `client session initialized successfully`, {
       protocolVersion: session.protocolVersion,
@@ -306,6 +301,7 @@ export class McpServer {
       session,
       context,
       sessionStorage: this.#sessionStorage,
+      log: this.#log,
     });
 
     void context.waitUntilClosed.then(async () => {
@@ -316,18 +312,19 @@ export class McpServer {
       // record the channel closure without removing the session from
       // active sessions so that subsequent POST requests can still
       // find the session via resumeSession
-      await session.addEvent({
-        type: 'channel-ended',
-        channelId: context.channelId,
-      });
+      // the client is gone, so that nobody else would hear about a failure
+      await session
+        .addEvent({ type: 'channel-ended', channelId: context.channelId })
+        .catch((error: unknown) => {
+          this.#log?.('error', 'failed to record the end of a channel', {
+            sessionId,
+            error: jsonifyError(error),
+          });
+        });
     });
 
     /* istanbul ignore next */
-    const replayed = await replayUndeliveredEvents({
-      session,
-      context,
-      sessionStorage: this.#sessionStorage,
-    });
+    const replayed = await replayUndeliveredEvents({ session, context });
 
     /* istanbul ignore next */
     return replayed ?? context.waitUntilClosed;
@@ -430,6 +427,10 @@ export class McpServer {
 
   /** ends open streams and waits until their clients have been told */
   public async close(): Promise<void> {
+    for (const session of this.#activeSessions.values()) {
+      session.unwatchStore();
+    }
+
     await this.#stateless.close();
   }
 
@@ -439,6 +440,7 @@ export class McpServer {
    */
   public async pauseSession(session: Session): Promise<void> {
     await session.addEvent({ type: 'channel-ended' });
+    session.unwatchStore();
 
     // remove from active sessions
     this.#activeSessions.delete(session.id);
@@ -487,13 +489,12 @@ export class McpServer {
    * @returns the resumed or new session
    */
   async #resumeSession(context: ConnectionContext): Promise<Session> {
-    const session = await resumeSession(context, {
+    return resumeSession(context, {
       activeSessions: this.#activeSessions,
+      upcomingSessions: this.#upcomingSessions,
       subscriptions: this.#subscriptions,
       sessionStorage: this.#sessionStorage,
+      log: this.#log,
     });
-    this.#activeSessions.set(session.id, session);
-
-    return session;
   }
 }

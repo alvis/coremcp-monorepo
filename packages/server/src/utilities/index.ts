@@ -33,7 +33,7 @@ export { processRequest } from './request-processing';
 
 export { cleanupInactiveSessions } from './session-cleanup';
 
-export { resumeSession } from './session-resumption';
+export { openNewSession, resumeSession } from './session-resumption';
 
 export { replayUndeliveredEvents } from './message-resumption';
 

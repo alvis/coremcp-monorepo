@@ -6,7 +6,6 @@ import { updateActivityTimestamps } from './sync';
 import type { RequestId } from '@coremcp/protocol';
 
 import type {
-  EventHook,
   SessionEvent,
   SessionEventInput,
   SessionRequest,
@@ -21,8 +20,6 @@ export interface EventRecordingState {
   requests: Map<RequestId, SessionRequest>;
   /** activity timestamps to update */
   timestamps: SessionTimestamps;
-  /** optional hook told about the event */
-  onEvent?: EventHook;
 }
 
 /**
@@ -59,7 +56,7 @@ export function recordEvent(
   event: SessionEvent,
   state: EventRecordingState,
 ): void {
-  const { events, requests, timestamps, onEvent } = state;
+  const { events, requests, timestamps } = state;
   events.push(event);
 
   const updated = updateActivityTimestamps(
@@ -71,5 +68,4 @@ export function recordEvent(
   timestamps.last = updated.lastActivity;
 
   updateRequestFromEvent(requests, event);
-  onEvent?.(event);
 }

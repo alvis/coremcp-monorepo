@@ -6,9 +6,11 @@
  * @module
  */
 
+import { jsonifyError } from '@coremcp/core';
+
 import { DEFAULT_PULL_INTERVAL_MS } from '#constants/defaults';
 
-import type { Session, SessionEvent, SessionStore } from '@coremcp/core';
+import type { Log, Session, SessionEvent, SessionStore } from '@coremcp/core';
 
 import type { ConnectionContext } from '#types';
 
@@ -20,6 +22,8 @@ export interface StreamSessionNotificationsOptions {
   context: ConnectionContext;
   /** optional session storage backend for pull-based sync */
   sessionStorage?: SessionStore;
+  /** optional logger */
+  log?: Log;
 }
 
 /**
@@ -35,7 +39,7 @@ export interface StreamSessionNotificationsOptions {
 export function streamSessionNotifications(
   options: StreamSessionNotificationsOptions,
 ): () => void {
-  const { session, context, sessionStorage } = options;
+  const { session, context, sessionStorage, log } = options;
 
   // collect the channels of existing events so that notifications scoped to
   // channels that existed before this SSE stream opened are treated as stale
@@ -59,8 +63,13 @@ export function streamSessionNotifications(
 
   const interval =
     sessionStorage && !sessionStorage.capabilities.push
-      ? setInterval(async () => {
-          await session.sync();
+      ? setInterval(() => {
+          session.sync().catch((error: unknown) => {
+            log?.('error', 'failed to read new events of a session', {
+              sessionId: session.id,
+              error: jsonifyError(error),
+            });
+          });
         }, DEFAULT_PULL_INTERVAL_MS)
       : undefined;
 
