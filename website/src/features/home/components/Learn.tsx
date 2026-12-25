@@ -69,10 +69,10 @@ export const Learn: FC = () => (
         />
       </div>
       <div className={styles.samples}>
-        <CodeBlock className={styles.command} language="bash">
-          npm install @coremcp/server @coremcp/server-fastify
-        </CodeBlock>
         <CodeBlock language="ts">{samples.server}</CodeBlock>
+        <CodeBlock className={styles.command} language="bash">
+          node server.ts
+        </CodeBlock>
       </div>
     </div>
     <ul className={styles.guides}>

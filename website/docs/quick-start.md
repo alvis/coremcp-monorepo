@@ -3,18 +3,32 @@ title: Quick start
 description: Write a server with one tool, serve it over HTTP, and call it from a client.
 ---
 
-You need Node.js 22.18 or later, which runs TypeScript files as they are.
+You need Git and Node.js 22.18, 24, or 26 and later, which runs TypeScript files as they are.
 
 ## 1. Install
 
+Build the packages from the GitHub repository. This takes a minute or two.
+
 ```bash title="Terminal"
-npm init -y
-npm pkg set type=module
-npm install @coremcp/server @coremcp/server-fastify @coremcp/server-stdio
-npm install @coremcp/client @coremcp/client-stdio
+git clone --depth 1 https://github.com/alvis/coremcp-monorepo.git
+cd coremcp-monorepo
+npx --yes pnpm install
+npx pnpm --filter "./packages/*" run build
+npx pnpm --filter "./packages/*" pack --pack-destination ../coremcp-packages
+cd ..
 ```
 
-The first two packages are enough for a server on HTTP. The others are for steps 3 and 4.
+Then install them into a new project next to it:
+
+```bash title="Terminal"
+mkdir greeter
+cd greeter
+npm init -y
+npm pkg set type=module
+npm install ../coremcp-packages/*.tgz
+```
+
+On Windows, run these commands in Git Bash or WSL.
 
 ## 2. Write the server
 
