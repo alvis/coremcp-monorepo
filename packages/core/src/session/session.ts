@@ -2,10 +2,7 @@ import { JSONRPC_VERSION } from '@coremcp/protocol';
 
 import { SessionCatalog } from './catalog';
 import { createSessionEvent, recordEvent } from './event-manager';
-import {
-  getSortedEventsForRebuilding,
-  initializeFromEvents,
-} from './initializer';
+import { initializeFromEvents, sortEvents } from './initializer';
 import {
   cancelTracking,
   endTracking,
@@ -13,7 +10,7 @@ import {
   updateRequestFromEvent,
 } from './request-manager';
 import { subscribeResource, unsubscribeResource } from './resource-manager';
-import { getUnsyncedEvents, mergeEvents } from './sync';
+import { createFailureHandler } from './sync';
 
 import type {
   JsonifibleValue,
@@ -66,8 +63,15 @@ export class Session extends SessionCatalog {
   #instructions: string | undefined;
   /** subscribed resource URIs */
   #subscriptions: Set<string>;
-  #lastSyncedEventId: string | null = null;
+  /** last event read from the store, new ones are read from there */
+  #lastPulledEventId: string | null = null;
   #events: SessionEvent[] = [];
+  /** tells events that are known from new ones, as a store returns both */
+  readonly #eventIds = new Set<string>();
+  /** events the store does not have yet */
+  #unsavedEvents: SessionEvent[] = [];
+  /** ends the subscription to events that others add to the store */
+  #unsubscribe?: () => void;
   /** activity timestamps for first and last session activity */
   #timestamps: SessionTimestamps = { first: null, last: null };
   #requests = new Map<RequestId, SessionRequest>();
@@ -78,6 +82,8 @@ export class Session extends SessionCatalog {
   /** runtime event listeners for live notification forwarding */
   #listeners = new Set<EventHook>();
   #store?: SessionContext['store'];
+  /** handles a failure of work that nobody waits for */
+  readonly #reportFailure: (error: unknown) => void;
   #hooks?: SessionContext['hooks'];
 
   /** persists session state to store */
@@ -92,6 +98,7 @@ export class Session extends SessionCatalog {
     super(data);
 
     this.#store = context.store;
+    this.#reportFailure = createFailureHandler(data.id, context.log);
     this.save = async () => context.store?.set(this.toJSON());
     this.#hooks = context.hooks;
     this.#id = data.id;
@@ -106,9 +113,10 @@ export class Session extends SessionCatalog {
     const init = initializeFromEvents(data);
     this.#events = init.events;
     this.#timestamps = { first: init.firstActivity, last: init.lastActivity };
-    this.#lastSyncedEventId = init.lastSyncedEventId;
+    this.#lastPulledEventId = init.lastPulledEventId;
 
-    for (const event of getSortedEventsForRebuilding(init.events)) {
+    for (const event of init.events) {
+      this.#eventIds.add(event.id);
       updateRequestFromEvent(this.#requests, event);
     }
   }
@@ -282,7 +290,7 @@ export class Session extends SessionCatalog {
   public subscribeResource(uri: string): void {
     subscribeResource(this.#subscriptions, uri, this.#hooks?.onSubscribe);
     this.#timestamps.last = Date.now();
-    void this.save();
+    this.save().catch(this.#reportFailure);
   }
 
   /**
@@ -296,7 +304,7 @@ export class Session extends SessionCatalog {
     }
 
     this.#timestamps.last = Date.now();
-    void this.save();
+    this.save().catch(this.#reportFailure);
   }
 
   /**
@@ -310,15 +318,8 @@ export class Session extends SessionCatalog {
     options?: { skipSave?: boolean },
   ): Promise<void> {
     const event = createSessionEvent(partial, partial.channelId ?? '');
-    recordEvent(event, {
-      events: this.#events,
-      requests: this.#requests,
-      timestamps: this.#timestamps,
-      onEvent: this.#hooks?.onEvent,
-    });
-
-    for (const listener of this.#listeners) {
-      listener(event);
+    if (this.#record(event) && this.#store) {
+      this.#unsavedEvents.push(event);
     }
 
     if (!options?.skipSave) {
@@ -327,31 +328,59 @@ export class Session extends SessionCatalog {
   }
 
   /**
+   * adds events that come from the store, except those the session has already
+   * @param events events as the store returned them
+   * @returns events that are new to the session
+   */
+  public receiveEvents(events: SessionEvent[]): SessionEvent[] {
+    const newEvents = events.filter((event) => this.#record(event));
+
+    if (newEvents.length > 0) {
+      this.#events = sortEvents(this.#events);
+    }
+
+    return newEvents;
+  }
+
+  /**
    * synchronizes session events with the store
    * @returns array of new events retrieved from the store
    */
   public async sync(): Promise<SessionEvent[]> {
-    const unsyncedEvents = getUnsyncedEvents(
-      this.#events,
-      this.#lastSyncedEventId,
-    );
-    const newEvents =
+    const pulledEvents =
       (await this.#store?.pullEvents(
         this.#id,
         // an unknown id makes the store return every event
-        this.events.at(-1)?.id ?? '',
+        this.#lastPulledEventId ?? '',
       )) ?? [];
+    this.#lastPulledEventId =
+      pulledEvents.at(-1)?.id ?? this.#lastPulledEventId;
+    const newEvents = this.receiveEvents(pulledEvents);
 
-    for (const event of newEvents) {
-      await this.addEvent(event, { skipSave: true });
+    const savedEvents = new Set(this.#unsavedEvents);
+    if (savedEvents.size > 0) {
+      await this.#store?.pushEvents(this.#id, [...savedEvents]);
+      this.#unsavedEvents = this.#unsavedEvents.filter(
+        (event) => !savedEvents.has(event),
+      );
     }
-    await this.#store?.pushEvents(this.#id, unsyncedEvents);
-
-    const merged = mergeEvents(this.#events, newEvents);
-    this.#events = merged.events;
-    this.#lastSyncedEventId = merged.lastSyncedEventId;
 
     return newEvents;
+  }
+
+  /** follows the events that others add to the store, if it can tell */
+  public watchStore(): void {
+    if (this.#store?.capabilities.push) {
+      this.#unsubscribe ??= this.#store.subscribe(this.#id, (event) => {
+        this.receiveEvents([event]);
+      });
+    }
+  }
+
+  /** stops following the store, once the session is no longer in use */
+  public unwatchStore(): void {
+    this.#unsubscribe?.();
+    this.#unsubscribe = undefined;
   }
 
   /**
@@ -382,7 +411,7 @@ export class Session extends SessionCatalog {
    */
   public cancelRequest(id: RequestId): void {
     if (cancelTracking(this.#activeRequests, id)) {
-      void this.addEvent({ type: 'abort' });
+      this.addEvent({ type: 'abort' }).catch(this.#reportFailure);
     }
   }
 
@@ -411,12 +440,37 @@ export class Session extends SessionCatalog {
   }
 
   /**
+   * adds an event unless the session has it already
+   * @param event event to add
+   * @returns whether the event is new
+   */
+  #record(event: SessionEvent): boolean {
+    if (this.#eventIds.has(event.id)) {
+      return false;
+    }
+
+    this.#eventIds.add(event.id);
+    recordEvent(event, {
+      events: this.#events,
+      requests: this.#requests,
+      timestamps: this.#timestamps,
+      onEvent: this.#hooks?.onEvent,
+    });
+
+    for (const listener of this.#listeners) {
+      listener(event);
+    }
+
+    return true;
+  }
+
+  /**
    * updates activity timestamp and sends a notification
    * @param method the notification method to send
    */
   protected notifyListChanged(method: string): void {
     this.#timestamps.last = Date.now();
-    void this.save();
-    void this.notify({ method });
+    this.save().catch(this.#reportFailure);
+    this.notify({ method }).catch(this.#reportFailure);
   }
 }

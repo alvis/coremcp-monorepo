@@ -1,41 +1,8 @@
+import { jsonifyError } from '#error';
+
+import type { Log } from '#logging';
+
 import type { SessionEvent } from './types';
-
-/**
- * computes unsynced events from the event list
- * @param events all events in the session
- * @param lastSyncedEventId ID of the last synced event, or null if none
- * @returns array of events that haven't been synced yet
- */
-export function getUnsyncedEvents(
-  events: SessionEvent[],
-  lastSyncedEventId: string | null,
-): SessionEvent[] {
-  const lastSyncedEventIndex = events.findIndex(
-    ({ id }) => lastSyncedEventId && id === lastSyncedEventId,
-  );
-
-  return events.slice(lastSyncedEventIndex + 1);
-}
-
-/**
- * merges and sorts events, returning the new last synced ID
- * @param existingEvents current session events
- * @param newEvents events retrieved from the store
- * @returns merged events sorted by occurrence time and the new last synced ID
- */
-export function mergeEvents(
-  existingEvents: SessionEvent[],
-  newEvents: SessionEvent[],
-): { events: SessionEvent[]; lastSyncedEventId: string | null } {
-  const merged = [...existingEvents, ...newEvents].toSorted(
-    (a, b) => a.occurredAt - b.occurredAt,
-  );
-
-  return {
-    events: merged,
-    lastSyncedEventId: merged.at(-1)?.id ?? null,
-  };
-}
 
 /**
  * updates activity timestamps based on an event
@@ -52,5 +19,25 @@ export function updateActivityTimestamps(
   return {
     firstActivity: Math.min(firstActivity ?? Infinity, event.occurredAt),
     lastActivity: Math.max(lastActivity ?? 0, event.occurredAt),
+  };
+}
+
+/**
+ * handles failures of work that nobody waits for, which would end the process
+ *
+ * events that could not be saved are saved with the next one.
+ * @param sessionId session the work is for
+ * @param log optional logger
+ * @returns handler for the error
+ */
+export function createFailureHandler(
+  sessionId: string,
+  log?: Log,
+): (error: unknown) => void {
+  return (error) => {
+    log?.('error', 'failed to save the session', {
+      sessionId,
+      error: jsonifyError(error),
+    });
   };
 }

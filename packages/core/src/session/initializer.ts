@@ -5,7 +5,8 @@ export interface SessionInitResult {
   events: SessionEvent[];
   firstActivity: number | null;
   lastActivity: number | null;
-  lastSyncedEventId: string | null;
+  /** last event in the order of the store */
+  lastPulledEventId: string | null;
 }
 
 /**
@@ -19,28 +20,26 @@ export function initializeFromEvents(data: SessionData): SessionInitResult {
       events: [],
       firstActivity: null,
       lastActivity: null,
-      lastSyncedEventId: null,
+      lastPulledEventId: null,
     };
   }
 
-  const events = [...data.events];
+  const events = sortEvents(data.events);
   const timestamps = events.map((e) => e.occurredAt);
 
   return {
     events,
     firstActivity: Math.min(...timestamps),
     lastActivity: Math.max(...timestamps),
-    lastSyncedEventId: events.at(-1)?.id ?? null,
+    lastPulledEventId: data.events.at(-1)?.id ?? null,
   };
 }
 
 /**
- * gets sorted events for request rebuilding
+ * puts events in the order in which they occurred
  * @param events array of session events
- * @returns events sorted by occurrence time
+ * @returns sorted copy of the events
  */
-export function getSortedEventsForRebuilding(
-  events: SessionEvent[],
-): SessionEvent[] {
-  return [...events].sort((a, b) => a.occurredAt - b.occurredAt);
+export function sortEvents(events: SessionEvent[]): SessionEvent[] {
+  return events.toSorted((a, b) => a.occurredAt - b.occurredAt);
 }

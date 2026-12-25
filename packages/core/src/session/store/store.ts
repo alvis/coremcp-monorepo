@@ -14,7 +14,11 @@ export abstract class SessionStore {
     /** true if the store can emit event when new event arrived at the store */
     push: boolean;
   };
-  /** stores session data */
+  /**
+   * stores session data
+   *
+   * events of the session that are stored already are kept, even if they are missing in the data, since others may have added them.
+   */
   public abstract set(session: SessionData): Promise<void>;
   /**
    * retrieves session data
@@ -25,7 +29,7 @@ export abstract class SessionStore {
   /** deletes session data */
   public abstract drop(sessionId: string): Promise<void>;
   /**
-   * retrieves events after a given event
+   * retrieves events that were stored after a given event
    * @param sessionId session identifier
    * @param lastEventId ID of the last event already retrieved
    * @returns array of new events
