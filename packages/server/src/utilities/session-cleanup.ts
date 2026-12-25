@@ -47,9 +47,8 @@ export function cleanupInactiveSessions(
   let count = 0;
 
   for (const [sessionId, session] of activeSessions) {
-    // get last activity time from session events
-    const lastEvent = session.events.at(-1);
-    const lastActivity = lastEvent?.recordedAt ?? lastEvent?.occurredAt ?? now;
+    // the last event may be an old one that another server stored
+    const lastActivity = session.lastActivity ?? now;
 
     // a client that only listens leaves no events
     if (session.isInUse || now - lastActivity < inactivityTimeoutMs) {

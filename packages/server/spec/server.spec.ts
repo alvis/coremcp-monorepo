@@ -956,18 +956,11 @@ describe('cl:McpServer', () => {
       });
 
       getSession.mockResolvedValueOnce(null);
-      const inactiveSession = await server.initializeSession(
-        basicInitParams,
-        contextWithSession1Named,
-      );
-      const sixMinutesAgo = Date.now() - 6 * 60 * 1000;
-      await inactiveSession.addEvent({
-        type: 'channel-started',
-        channelId: 'test-channel-1',
-        recordedAt: sixMinutesAgo,
-      });
+      await server.initializeSession(basicInitParams, contextWithSession1Named);
 
       expect(server.status.totalSessions).toBe(1);
+
+      vi.advanceTimersByTime(6 * 60 * 1000);
 
       const count = server.cleanupInactiveSessions();
 
@@ -980,6 +973,32 @@ describe('cl:McpServer', () => {
       await server.initializeSession(basicInitParams, contextWithSession1Named);
 
       expect(server.cleanupInactiveSessions(0)).toBe(1);
+    });
+
+    it('should keep an active session that reads an old event of another server', async () => {
+      const store = new MemorySessionStore();
+      store.capabilities.push = false;
+      const server = new McpServer({
+        serverInfo: basicServerInfo,
+        sessionStore: store,
+      });
+      const session = await server.initializeSession(
+        basicInitParams,
+        connectionContext,
+      );
+      await store.pushEvents(session.id, [
+        {
+          id: 'old',
+          type: 'channel-started',
+          channelId: 'channel',
+          occurredAt: Date.now() - 600_000,
+        },
+      ]);
+
+      await session.notify({ method: 'notifications/tools/list_changed' });
+
+      expect(session.events.at(-1)?.id).toBe('old');
+      expect(server.cleanupInactiveSessions(300_000)).toBe(0);
     });
 
     it('should keep a session whose client still listens', async () => {
@@ -1010,18 +1029,11 @@ describe('cl:McpServer', () => {
       });
 
       getSession.mockResolvedValueOnce(null);
-      const inactiveSession = await server.initializeSession(
-        basicInitParams,
-        contextWithSession1Named,
-      );
-      const twoMinutesAgo = Date.now() - 2 * 60 * 1000;
-      await inactiveSession.addEvent({
-        type: 'channel-started',
-        channelId: 'test-channel-1',
-        recordedAt: twoMinutesAgo,
-      });
+      await server.initializeSession(basicInitParams, contextWithSession1Named);
 
       expect(server.status.totalSessions).toBe(1);
+
+      vi.advanceTimersByTime(2 * 60 * 1000);
 
       const count = server.cleanupInactiveSessions(60_000);
 
@@ -1040,37 +1052,26 @@ describe('cl:McpServer', () => {
         ...contextWithSession1Named,
         sessionId: 'active-session',
       });
-      await activeSession.addEvent({
-        type: 'channel-started',
-        channelId: 'test-channel-1',
-        recordedAt: Date.now(),
-      });
 
       getSession.mockResolvedValueOnce(null);
-      const inactiveSession1 = await server.initializeSession(basicInitParams, {
+      await server.initializeSession(basicInitParams, {
         ...contextWithSession1Named,
         sessionId: 'inactive-session-1',
       });
-      const sixMinutesAgo = Date.now() - 6 * 60 * 1000;
-      await inactiveSession1.addEvent({
-        type: 'channel-started',
-        channelId: 'test-channel-2',
-        recordedAt: sixMinutesAgo,
-      });
 
       getSession.mockResolvedValueOnce(null);
-      const inactiveSession2 = await server.initializeSession(basicInitParams, {
+      await server.initializeSession(basicInitParams, {
         ...contextWithSession1Named,
         sessionId: 'inactive-session-2',
       });
-      const sevenMinutesAgo = Date.now() - 7 * 60 * 1000;
-      await inactiveSession2.addEvent({
-        type: 'channel-started',
-        channelId: 'test-channel-3',
-        recordedAt: sevenMinutesAgo,
-      });
 
       expect(server.status.totalSessions).toBe(3);
+
+      vi.advanceTimersByTime(6 * 60 * 1000);
+      await activeSession.addEvent({
+        type: 'channel-started',
+        channelId: 'test-channel-1',
+      });
 
       const count = server.cleanupInactiveSessions(300_000);
 
@@ -1526,6 +1527,7 @@ describe('cl:McpServer', () => {
 
     it('should leave no session behind when its start cannot be stored', async () => {
       const store = new MemorySessionStore();
+      const set = vi.spyOn(store, 'set');
       const unsubscribe = vi.fn();
       vi.spyOn(store, 'subscribe').mockReturnValue(unsubscribe);
       vi.spyOn(store, 'pushEvents').mockRejectedValue(new Error('disk full'));
@@ -1540,6 +1542,8 @@ describe('cl:McpServer', () => {
 
       expect(server.status.totalSessions).toBe(0);
       expect(unsubscribe).toHaveBeenCalledOnce();
+      const [data] = set.mock.calls[0]!;
+      expect(await store.get(data.id)).toBeNull();
     });
 
     it('should stop following the store when it closes', async () => {

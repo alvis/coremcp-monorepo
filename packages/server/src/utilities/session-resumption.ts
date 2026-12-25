@@ -138,16 +138,33 @@ async function loadSession(
  * @param session session that is about to become active
  * @param channelId channel the client arrived on
  */
-export async function openSession(
-  session: Session,
-  channelId: string,
-): Promise<void> {
+async function openSession(session: Session, channelId: string): Promise<void> {
   session.watchStore();
 
   try {
     await session.addEvent({ type: 'channel-started', channelId });
   } catch (error) {
     session.unwatchStore();
+    throw error;
+  }
+}
+
+/**
+ * opens a session that was just stored, and removes it again when that fails
+ * @param session session that is about to become active
+ * @param channelId channel the client arrived on
+ * @param sessionStorage storage the session is in
+ */
+export async function openNewSession(
+  session: Session,
+  channelId: string,
+  sessionStorage?: SessionStore,
+): Promise<void> {
+  try {
+    await openSession(session, channelId);
+  } catch (error) {
+    // the client never learns of the session, so nobody else would remove it
+    await sessionStorage?.drop(session.id).catch(() => undefined);
     throw error;
   }
 }

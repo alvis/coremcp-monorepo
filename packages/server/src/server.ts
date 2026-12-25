@@ -23,7 +23,7 @@ import {
   replayUndeliveredEvents,
   streamSessionNotifications,
   validateSessionExists,
-  openSession,
+  openNewSession,
   resumeSession,
   subscribeToResource,
   unsubscribeFromResource,
@@ -173,7 +173,7 @@ export class McpServer {
           unsubscribeFromResource(this.#subscriptions, uri, data.id),
       },
     });
-    await openSession(session, context.channelId);
+    await openNewSession(session, context.channelId, this.#sessionStorage);
 
     // add previously registered subscriptions
     /* istanbul ignore next */
