@@ -34,11 +34,10 @@ On Windows, run these commands in Git Bash or WSL.
 
 A tool is a description and a name. One handler, `callTool`, receives every call.
 
-```ts title="server.ts"
+```ts title="greeter.ts"
 import { McpServer } from '@coremcp/server';
-import { HTTPTransport } from '@coremcp/server-fastify';
 
-const mcpServer = new McpServer({
+export const mcpServer = new McpServer({
   serverInfo: { name: 'greeter', version: '1.0.0' },
   tools: [
     {
@@ -57,6 +56,16 @@ const mcpServer = new McpServer({
     }),
   },
 });
+```
+
+The server doesn’t know yet how clients will reach it. That goes in a file of its own, so the same server can be reached in more than one way.
+
+## 3. Serve it over HTTP
+
+```ts title="server.ts"
+import { HTTPTransport } from '@coremcp/server-fastify';
+
+import { mcpServer } from './greeter.ts';
 
 await new HTTPTransport({ mcpServer, port: 3000 }).start();
 ```
@@ -67,21 +76,21 @@ Start it:
 node server.ts
 ```
 
-The server now answers at `http://localhost:3000/mcp`, and there is a health check at `/health`. Clients from version 2025-03-26 on can use the address. Clients from 2024-11-05 connect as in step 3, because this way of using HTTP came later.
+The server now answers at `http://localhost:3000/mcp`. Open `http://localhost:3000/health` in a browser to see that it is up. Clients from version 2025-03-26 on can use the address. Clients from 2024-11-05 connect as in step 4, because this way of using HTTP came later.
 
-## 3. Or run it on your own machine
+## 4. Call it from a client
 
-Desktop agents often start a server as a program instead of calling an address. Change the transport and keep everything else: replace the `HTTPTransport` import and the last line of `server.ts`.
+On your own machine, a client usually starts the server as a program instead of calling an address. Give it a second file to start:
 
-```ts title="server.ts"
+```ts title="server-stdio.ts"
 import { McpStdioServerTransport } from '@coremcp/server-stdio';
+
+import { mcpServer } from './greeter.ts';
 
 await new McpStdioServerTransport({ mcpServer }).start();
 ```
 
-## 4. Call it
-
-The client starts the program from step 3, works out which version it speaks, and calls the tool.
+The client starts that program, works out which version it speaks, and calls the tool.
 
 ```ts title="client.ts"
 import { McpClient } from '@coremcp/client';
@@ -95,20 +104,29 @@ await client.connect(
       ...params,
       name: 'greeter',
       command: 'node',
-      args: ['server.ts'],
+      args: ['server-stdio.ts'],
     }),
 );
 
-const tools = await client.listTools();
 const result = await client.callTool('greeter', 'greet', { who: 'Ada' });
-console.log(tools, result);
+console.log(result.content);
 
 await client.disconnectAll();
 ```
 
+Run it in a second terminal, in the same folder. The server from step 3 can keep running.
+
 ```bash title="Terminal"
 node client.ts
 ```
+
+The last line it prints is the answer:
+
+```text title="Output"
+[ { type: 'text', text: 'Hello, Ada!' } ]
+```
+
+You can ignore the lines about an “unknown format” above it.
 
 :::tip[Before you open it to the internet]
 

@@ -17,7 +17,7 @@ await client.connect(
       ...params,
       name: 'greeter',
       command: 'node',
-      args: ['server.ts'],
+      args: ['server-stdio.ts'],
     }),
 );
 
