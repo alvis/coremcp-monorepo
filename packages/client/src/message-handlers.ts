@@ -1,3 +1,4 @@
+import { jsonifyError } from '@coremcp/core';
 import { JSONRPC_VERSION, JsonRpcError } from '@coremcp/protocol';
 
 import type { Log } from '@coremcp/core';
@@ -116,6 +117,15 @@ function createRequestHandler(
 ): MessageHandlers['handleRequest'] {
   const { log, onRequest, send } = context;
 
+  // the server may be gone by now, and nobody waits for the answer to be sent
+  const reply = (message: JsonRpcMessage): void =>
+    void send(message).catch((error: unknown) =>
+      log?.('warn', 'failed to answer a request from the server', {
+        id: message.id,
+        error: jsonifyError(error),
+      }),
+    );
+
   return async (message) => {
     log?.('info', 'received a request from the server', {
       request: {
@@ -126,7 +136,7 @@ function createRequestHandler(
 
     // handle ping at protocol level — always respond with empty result
     if (message.method === 'ping') {
-      void send({
+      reply({
         jsonrpc: JSONRPC_VERSION,
         id: message.id,
         result: {},
@@ -140,7 +150,7 @@ function createRequestHandler(
       params: message.params,
     } as McpServerRequest);
 
-    void send({
+    reply({
       jsonrpc: JSONRPC_VERSION,
       id: message.id!,
       ...result,

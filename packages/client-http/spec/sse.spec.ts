@@ -589,6 +589,78 @@ describe('fn:handleStream', () => {
     await handlerPromise;
   });
 
+  it('should wait as long as the server asks for before reconnecting', async () => {
+    const setTimer = vi.spyOn(globalThis, 'setTimeout');
+    const abortController = new AbortController();
+    const getStream = vi.fn<GetStream>(async () =>
+      new Blob(['retry: 5000\n\n']).stream(),
+    );
+
+    const handler = handleStream({
+      getStream,
+      onMessage: vi.fn(),
+      abortSignal: abortController.signal,
+      isPersistent: true,
+    });
+    await vi.waitFor(() =>
+      expect(setTimer).toHaveBeenCalledWith(expect.anything(), 5000),
+    );
+    abortController.abort();
+    await handler;
+
+    expect(getStream).toHaveBeenCalledOnce();
+  });
+
+  it('should resume after the last event of a stream that broke off', async () => {
+    const encoder = new TextEncoder();
+    const breakOff = (): ReadableStream => {
+      let isSent = false;
+
+      return new ReadableStream({
+        pull: (controller) => {
+          if (isSent) {
+            controller.error(new Error('reset'));
+          } else {
+            controller.enqueue(encoder.encode('id: 7\ndata: {}\n\n'));
+            isSent = true;
+          }
+        },
+      });
+    };
+    const getStream = vi
+      .fn<GetStream>()
+      .mockResolvedValueOnce(new Blob(['id: 5\ndata: {}\n\n']).stream())
+      .mockResolvedValueOnce(breakOff())
+      .mockResolvedValue(null);
+
+    await handleStream({ getStream, onMessage: vi.fn(), isPersistent: true });
+
+    const resumedAfter = getStream.mock.calls.map(
+      ([{ lastEventId }]) => lastEventId,
+    );
+    expect(resumedAfter).toEqual([undefined, '5', '7']);
+  });
+
+  it('should close the stream when aborted', async () => {
+    const cancel = vi.fn();
+    const abortController = new AbortController();
+    const getStream = vi.fn<GetStream>(
+      async () => new ReadableStream({ cancel }),
+    );
+
+    const handler = handleStream({
+      getStream,
+      onMessage: vi.fn(),
+      abortSignal: abortController.signal,
+    });
+    await vi.waitFor(() => expect(getStream).toHaveBeenCalledOnce());
+    abortController.abort();
+    await handler;
+
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalledOnce());
+    expect(getStream).toHaveBeenCalledOnce();
+  });
+
   it('should handle getStream returning null to stop reconnection', async () => {
     const onMessage = vi.fn();
     const failingStream = new ReadableStream({
